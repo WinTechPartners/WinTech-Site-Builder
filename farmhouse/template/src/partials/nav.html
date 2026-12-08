@@ -1,0 +1,23 @@
+<!-- Shared nav, included on every page. Links use the U token (build.py header); site.js marks the current page with aria-current. -->
+<nav class="nav alt" id="nav" aria-label="Main">
+  <!--CONCEPT-->
+  <div class="wrap">
+    <a class="logo" href="{{U:}}" aria-label="[[PARTNER_NAME]] home">
+      <img src="{{P}}img/logo.svg" alt="[[PARTNER_NAME]] logo" width="40" height="40">
+      <span>[[LOGO_WORD]]<small>[[LOGO_SUBWORD]]</small></span>
+    </a>
+    <ul class="nav-links" id="navLinks">
+      <li><a href="{{U:services}}">Services</a></li>
+      <li><a href="{{U:industries}}">[[NAV_INDUSTRIES e.g. Who we serve]]</a></li>
+      <li><a href="{{U:about}}">About</a></li>
+      <li><a href="{{U:faq}}">FAQ</a></li>
+      <li class="menu-only"><a href="{{U:contact}}">[[PRIMARY_CTA]]</a></li>
+      <li class="menu-only"><a href="tel:[[PHONE_TEL]]">Call [[PHONE_DISPLAY]]</a></li>
+    </ul>
+    <div class="nav-cta">
+      <a class="phone" href="tel:[[PHONE_TEL]]"><span>[[PHONE_LABEL]]</span>[[PHONE_DISPLAY]]</a>
+      <a class="btn btn-primary" href="{{U:contact}}">[[PRIMARY_CTA]]</a>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="navLinks" aria-label="Open menu"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</nav>

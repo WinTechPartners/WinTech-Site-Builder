@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en-US" data-slug="{{SLUG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Every page: its own title (10 to 60 characters) and description. Canonical and og:url point at the PARTNER's
+     matching real page when one exists, otherwise at their home page. Never at wintechpartners.com. -->
+<title>[[SERVICES_TITLE e.g. Managed IT Services in CITY | PARTNER]]</title>
+<meta name="description" content="[[SERVICES_DESCRIPTION]]">
+<link rel="canonical" href="[[PARTNER_SERVICES_URL_OR_HOME]]">
+<link rel="icon" type="image/svg+xml" href="{{P}}favicon.svg">
+<meta property="og:type" content="website">
+<meta property="og:url" content="[[PARTNER_SERVICES_URL_OR_HOME]]">
+<meta property="og:site_name" content="[[PARTNER_NAME]]">
+<meta property="og:title" content="[[SERVICES_TITLE e.g. Managed IT Services in CITY | PARTNER]]">
+<meta property="og:description" content="[[SERVICES_DESCRIPTION]]">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {"@type": "LocalBusiness", "@id": "[[PARTNER_HOME_URL]]#business", "name": "[[PARTNER_NAME]]", "url": "[[PARTNER_HOME_URL]]", "telephone": "[[PHONE_E164_DASHED]]"},
+    {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "[[SERVICE_FAQ_QUESTION]]", "acceptedAnswer": {"@type": "Answer", "text": "[[SERVICE_FAQ_ANSWER_VERBATIM]]"}}]},
+    {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "[[PARTNER_HOME_URL]]"}, {"@type": "ListItem", "position": 2, "name": "Services", "item": "[[PARTNER_SERVICES_URL_OR_HOME]]"}]}
+  ]
+}
+</script>
+<style>
+{{CSS}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<!--@include partials/nav.html-->
+
+<header class="page-hero alt" id="top">
+  <div class="wrap">
+    <p class="crumbs"><a href="{{U:}}">Home</a> <span aria-hidden="true">/</span> Services</p>
+    <span class="eyebrow">[[SERVICES_EYEBROW]]</span>
+    <h1>[[SERVICES_H1]]</h1>
+    <p class="lead">[[SERVICES_LEAD]]</p>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- One section per service, in the partner's own words, with what is included. The id is what the home page and
+     footer link to ({{U:services}}#id). If the partner has its own page for a service, add a link to it. Repeat per service. -->
+<section class="detail" id="[[service-id]]" aria-labelledby="[[service-id]]-h">
+  <div class="wrap split reveal">
+    <div>
+      <span class="eyebrow">[[SERVICE_GROUP]]</span>
+      <h2 id="[[service-id]]-h">[[SERVICE_NAME]]</h2>
+      <p class="lead">[[SERVICE_DESCRIPTION_FROM_THEIR_SITE]]</p>
+      <a class="btn btn-primary" href="{{U:contact}}">[[SERVICE_CTA]]</a>
+    </div>
+    <ul class="ticks"><li>[[WHAT_IS_INCLUDED]]</li><li>[[WHAT_IS_INCLUDED]]</li><li>[[WHAT_IS_INCLUDED]]</li></ul>
+  </div>
+</section>
+
+<!-- SERVICE QUESTIONS: the partner's FAQs about their services, verbatim, with the same questions in this page's
+     FAQPage JSON-LD. With them the services page scores on its own (question headings, schema, 1,000+ words). -->
+<section class="alt" id="service-questions" aria-labelledby="sq-h">
+  <div class="wrap faq">
+    <div class="reveal">
+      <span class="eyebrow">Questions</span>
+      <h2 id="sq-h">Questions about our services</h2>
+      <p class="lead">[[SQ_LEAD]] <a href="{{U:faq}}">See every question</a>.</p>
+    </div>
+    <div class="reveal">
+      <details open><summary>[[SERVICE_FAQ_QUESTION]]</summary><p>[[SERVICE_FAQ_ANSWER_VERBATIM]]</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- TOOL:CHECK START (self-check quiz; rewrite the questions around this partner's services) -->
+<section class="alt" id="check" aria-labelledby="check-h">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="eyebrow">[[CHECK_EYEBROW]]</span>
+      <h2 id="check-h">[[CHECK_HEADLINE]]</h2>
+      <p class="lead">[[CHECK_LEAD: N yes-or-no questions. Your answers stay in your browser.]]</p>
+    </div>
+    <div class="hc reveal">
+      <form class="hc-qs" id="hcForm" aria-describedby="hcNote" data-base="[[PARTNER_HOME_URL]]">
+        <fieldset class="hq" data-fix="[[FIX_TEXT_IF_NO]]" data-page="[[partner-page-slug]]"><legend><span class="hq-n">01</span>[[QUESTION_1]]</legend><div class="hq-opts"><input type="radio" id="q-1-yes" name="q-1" value="yes"><label for="q-1-yes">Yes</label><input type="radio" id="q-1-no" name="q-1" value="no"><label for="q-1-no">No</label></div></fieldset>
+        <fieldset class="hq" data-fix="[[FIX_TEXT_IF_NO]]" data-page="[[partner-page-slug]]"><legend><span class="hq-n">02</span>[[QUESTION_2_WITH_NA]]</legend><div class="hq-opts"><input type="radio" id="q-2-yes" name="q-2" value="yes"><label for="q-2-yes">Yes</label><input type="radio" id="q-2-no" name="q-2" value="no"><label for="q-2-no">No</label><input type="radio" id="q-2-na" name="q-2" value="na"><label for="q-2-na">Not applicable</label></div></fieldset>
+      </form>
+      <aside class="hc-result card" aria-live="polite">
+        <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="ring-bg"/><circle cx="60" cy="60" r="52" class="ring-fg" id="hcRing"/></svg>
+        <div class="hc-score"><strong id="hcScore">0</strong><span>/100</span></div>
+        <p class="hc-grade" id="hcGrade">Answer the questions to see your score</p>
+        <p class="hc-progress" id="hcProgress">0 answered</p>
+        <div id="hcFixes" hidden><h3 class="hc-fh">Your top fixes</h3><ol class="hc-list" id="hcList"></ol></div>
+        <a class="btn btn-primary" href="{{U:contact}}">[[CHECK_CTA]]</a>
+        <p class="fine" id="hcNote">A self-check to start a conversation, not a security audit.</p>
+      </aside>
+    </div>
+  </div>
+</section>
+<!-- TOOL:CHECK END -->
+
+</main>
+
+<!--@include partials/footer.html-->
+</body>
+</html>

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en-US" data-slug="{{SLUG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Every page: its own title (10 to 60 characters) and description. Canonical and og:url point at the PARTNER's
+     matching real page when one exists, otherwise at their home page. Never at wintechpartners.com. -->
+<title>[[CONTACT_TITLE]]</title>
+<meta name="description" content="[[CONTACT_DESCRIPTION]]">
+<link rel="canonical" href="[[PARTNER_CONTACT_URL_OR_HOME]]">
+<link rel="icon" type="image/svg+xml" href="{{P}}favicon.svg">
+<meta property="og:type" content="website">
+<meta property="og:url" content="[[PARTNER_CONTACT_URL_OR_HOME]]">
+<meta property="og:site_name" content="[[PARTNER_NAME]]">
+<meta property="og:title" content="[[CONTACT_TITLE]]">
+<meta property="og:description" content="[[CONTACT_DESCRIPTION]]">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {"@type": "LocalBusiness", "@id": "[[PARTNER_HOME_URL]]#business", "name": "[[PARTNER_NAME]]", "url": "[[PARTNER_HOME_URL]]", "telephone": "[[PHONE_E164_DASHED]]"},
+    {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "[[PARTNER_HOME_URL]]"}, {"@type": "ListItem", "position": 2, "name": "Contact", "item": "[[PARTNER_CONTACT_URL_OR_HOME]]"}]}
+  ]
+}
+</script>
+<style>
+{{CSS}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<!--@include partials/nav.html-->
+
+<header class="page-hero alt" id="top">
+  <div class="wrap">
+    <p class="crumbs"><a href="{{U:}}">Home</a> <span aria-hidden="true">/</span> Contact</p>
+    <span class="eyebrow">Contact</span>
+    <h1>[[CONTACT_H1]]</h1>
+    <p class="lead">[[CONTACT_LEAD]]</p>
+  </div>
+</header>
+
+<main id="main">
+
+<section id="contact" aria-labelledby="contact-h">
+  <div class="wrap cta-grid">
+    <div class="reveal">
+      <span class="eyebrow">Get started</span>
+      <h2 id="contact-h">[[CTA_HEADLINE]]</h2>
+      <p class="lead">[[CTA_LEAD]]</p>
+      <div class="ctas">
+        <a class="btn btn-primary" href="tel:[[PHONE_TEL]]">Call [[PHONE_DISPLAY]]</a>
+        <a class="btn btn-ghost" href="mailto:[[EMAIL]]">[[EMAIL]]</a>
+      </div>
+    </div>
+    <form class="form card reveal" data-preview-msg="Preview only. No information was sent or stored. Please call [[PHONE_DISPLAY]] or email [[EMAIL]].">
+      <div><label for="f-name">Your name</label><input id="f-name" name="name" autocomplete="name" required></div>
+      <div><label for="f-company">Business name</label><input id="f-company" name="company" autocomplete="organization"></div>
+      <div><label for="f-email">Email</label><input id="f-email" name="email" type="email" autocomplete="email" required></div>
+      <div><label for="f-phone">Phone</label><input id="f-phone" name="phone" type="tel" autocomplete="tel"></div>
+      <div class="full"><label for="f-msg">[[FORM_MESSAGE_LABEL]]</label><textarea id="f-msg" name="message"></textarea></div>
+      <div class="full"><button class="btn btn-primary" type="submit">[[FORM_SUBMIT]]</button></div>
+      <p class="note full">[[REPLY_PROMISE_IF_THEY_PUBLISH_ONE]] See our <a href="[[PRIVACY_URL]]">privacy policy</a>.</p>
+    </form>
+  </div>
+</section>
+
+</main>
+
+<!--@include partials/footer.html-->
+</body>
+</html>

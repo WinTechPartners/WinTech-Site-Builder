@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en-US" data-slug="{{SLUG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Every page: its own title (10 to 60 characters) and description. Canonical and og:url point at the PARTNER's
+     matching real page when one exists, otherwise at their home page. Never at wintechpartners.com. -->
+<title>[[FAQ_TITLE]]</title>
+<meta name="description" content="[[FAQ_DESCRIPTION]]">
+<link rel="canonical" href="[[PARTNER_FAQ_URL_OR_HOME]]">
+<link rel="icon" type="image/svg+xml" href="{{P}}favicon.svg">
+<meta property="og:type" content="website">
+<meta property="og:url" content="[[PARTNER_FAQ_URL_OR_HOME]]">
+<meta property="og:site_name" content="[[PARTNER_NAME]]">
+<meta property="og:title" content="[[FAQ_TITLE]]">
+<meta property="og:description" content="[[FAQ_DESCRIPTION]]">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {"@type": "Question", "name": "[[FAQ_1_QUESTION]]", "acceptedAnswer": {"@type": "Answer", "text": "[[FAQ_1_ANSWER_VERBATIM]]"}}
+      ]
+    },
+    {"@type": "LocalBusiness", "@id": "[[PARTNER_HOME_URL]]#business", "name": "[[PARTNER_NAME]]", "url": "[[PARTNER_HOME_URL]]", "telephone": "[[PHONE_E164_DASHED]]"},
+    {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "[[PARTNER_HOME_URL]]"}, {"@type": "ListItem", "position": 2, "name": "FAQ", "item": "[[PARTNER_FAQ_URL_OR_HOME]]"}]}
+  ]
+}
+</script>
+<style>
+{{CSS}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<!--@include partials/nav.html-->
+
+<header class="page-hero alt" id="top">
+  <div class="wrap">
+    <p class="crumbs"><a href="{{U:}}">Home</a> <span aria-hidden="true">/</span> FAQ</p>
+    <span class="eyebrow">[[FAQ_EYEBROW]]</span>
+    <h1>[[FAQ_H1]]</h1>
+    <p class="lead">[[FAQ_LEAD]]</p>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- FAQ: every FAQ on their site, real answers, grouped. Same questions in the FAQPage JSON-LD. -->
+<section class="alt" id="faq" aria-labelledby="faq-h">
+  <div class="wrap faq">
+    <div class="reveal">
+      <span class="eyebrow">[[FAQ_EYEBROW]]</span>
+      <h2 id="faq-h">[[FAQ_HEADLINE]]</h2>
+      <p class="lead">[[FAQ_LEAD]]</p>
+    </div>
+    <div class="reveal">
+      <h3 class="faq-group">[[FAQ_GROUP_1]]</h3>
+      <details open><summary>[[FAQ_1_QUESTION]]</summary><p>[[FAQ_1_ANSWER_VERBATIM]]</p></details>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!--@include partials/footer.html-->
+</body>
+</html>

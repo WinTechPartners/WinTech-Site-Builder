@@ -1,0 +1,394 @@
+[
+  {
+    "n": 1,
+    "sheetRow": 26,
+    "name": "1903 Solutions",
+    "domain": "1903solutions.com",
+    "vendors": "Bitdefender, Proofpoint",
+    "status": "built, not deployed"
+  },
+  {
+    "n": 2,
+    "sheetRow": 899,
+    "name": "Abba Technologies",
+    "domain": "abbatech.com",
+    "vendors": "ESET",
+    "status": "queued"
+  },
+  {
+    "n": 3,
+    "sheetRow": 960,
+    "name": "ABC TECHNOLOGY SERVICES",
+    "domain": "abctechnologyservices.com",
+    "vendors": "Barracuda",
+    "status": "queued"
+  },
+  {
+    "n": 4,
+    "sheetRow": 1394,
+    "name": "ACTSmart IT",
+    "domain": "goamerican.com",
+    "vendors": "VIPRE (old blog posts only)",
+    "status": "queued"
+  },
+  {
+    "n": 5,
+    "sheetRow": 1698,
+    "name": "Advanced Computer Concepts Inc",
+    "domain": "acc.net",
+    "vendors": "Barracuda (one name in a long vendor list)",
+    "status": "queued"
+  },
+  {
+    "n": 6,
+    "sheetRow": 1769,
+    "name": "Advanced Network Solutions, LLC",
+    "domain": "ansnetworks.com",
+    "vendors": "Bitdefender",
+    "status": "queued"
+  },
+  {
+    "n": 7,
+    "sheetRow": 2987,
+    "name": "Advanced Systems Integrators LLC",
+    "domain": "asiopen.com",
+    "vendors": "Barracuda",
+    "status": "queued"
+  },
+  {
+    "n": 8,
+    "sheetRow": 3607,
+    "name": "After Hours Support Services",
+    "domain": "ahs2.co",
+    "vendors": "ESET",
+    "status": "queued"
+  },
+  {
+    "n": 9,
+    "sheetRow": 5022,
+    "name": "Advanced Business Networks",
+    "domain": "netabn.com",
+    "vendors": "Barracuda",
+    "status": "queued"
+  },
+  {
+    "n": 10,
+    "sheetRow": 5514,
+    "name": "Abraxas Cyber Solutions",
+    "domain": "abraxascybersolutions.com",
+    "vendors": "Guardz",
+    "status": "queued"
+  },
+  {
+    "n": 11,
+    "sheetRow": 6054,
+    "name": "Advanced Technology Group",
+    "domain": "atrg.com",
+    "vendors": "Barracuda",
+    "status": "queued"
+  },
+  {
+    "n": 12,
+    "sheetRow": 6138,
+    "name": "3Qube Consulting",
+    "domain": "3qubeconsulting.com",
+    "vendors": "Barracuda (only a report cited in a blog post)",
+    "status": "queued"
+  },
+  {
+    "n": 13,
+    "sheetRow": 6505,
+    "name": "Accelops Inc.",
+    "domain": "accelops.com",
+    "vendors": "ESET, Barracuda (logos on their partners page)",
+    "status": "queued"
+  },
+  {
+    "n": 14,
+    "sheetRow": 6707,
+    "name": "2 Redundant",
+    "domain": "2redundant.com",
+    "vendors": "Barracuda",
+    "status": "queued"
+  },
+  {
+    "n": 15,
+    "sheetRow": 6767,
+    "name": "4QuartersIT",
+    "domain": "4quartersit.com",
+    "vendors": "Proofpoint (blog mention only)",
+    "status": "queued"
+  },
+  {
+    "n": 16,
+    "sheetRow": 6891,
+    "name": "Adtech-IT",
+    "domain": "adtech-it.com",
+    "vendors": "VIPRE",
+    "status": "queued"
+  },
+  {
+    "n": 17,
+    "sheetRow": 7316,
+    "name": "Ability Technologies",
+    "domain": "ability.tech",
+    "vendors": "Heimdal (only a name in a blog list)",
+    "status": "queued"
+  },
+  {
+    "n": 18,
+    "sheetRow": 7466,
+    "name": "AdvancedNet",
+    "domain": "advancednc.com",
+    "vendors": "Proofpoint",
+    "status": "queued"
+  },
+  {
+    "n": 19,
+    "sheetRow": 7623,
+    "name": "Advantage Micro Corporation",
+    "domain": "advantage77.com",
+    "vendors": "Bitdefender; ESET and VIPRE only in a list of products its installer removes",
+    "status": "queued"
+  },
+  {
+    "n": 20,
+    "sheetRow": 7822,
+    "name": "1845 Solutions",
+    "domain": "1845solutions.com",
+    "vendors": "Bitdefender",
+    "status": "queued"
+  },
+  {
+    "n": 21,
+    "sheetRow": 7880,
+    "name": "A.D. Microcircuit Computers",
+    "domain": "admicro.net",
+    "vendors": "ESET",
+    "status": "queued"
+  },
+  {
+    "n": 22,
+    "sheetRow": 8129,
+    "name": "Ace Cloud Hosting",
+    "domain": "acecloudhosting.com",
+    "vendors": "Proofpoint",
+    "status": "queued"
+  },
+  {
+    "n": 23,
+    "sheetRow": 8163,
+    "name": "aerify.io",
+    "domain": "aerify.io",
+    "vendors": "Proofpoint (blog mention only)",
+    "status": "queued"
+  },
+  {
+    "n": 24,
+    "sheetRow": 8255,
+    "name": "A PC Geek",
+    "domain": "a-pc-geek.net",
+    "vendors": "Proofpoint (only a link to a Proofpoint article)",
+    "status": "queued"
+  },
+  {
+    "n": 25,
+    "sheetRow": 8319,
+    "name": "Acture Solutions",
+    "domain": "acturesolutions.com",
+    "vendors": "Barracuda, Atera (only a link to an Atera article)",
+    "status": "queued"
+  },
+  {
+    "n": 26,
+    "sheetRow": 8334,
+    "name": "Agility Networks",
+    "domain": "agilitynetworks.com",
+    "vendors": "Proofpoint (their recommended setup, in a blog post), Barracuda (cited in a blog post only)",
+    "status": "queued"
+  },
+  {
+    "n": 27,
+    "sheetRow": 17469,
+    "name": "Advent Technologies, Inc.",
+    "domain": "adventtechnologies.net",
+    "vendors": "Proofpoint (blog mention only)",
+    "status": "queued"
+  },
+  {
+    "n": 28,
+    "sheetRow": 17526,
+    "name": "Absolute Technology Solutions",
+    "domain": "getabsolute.com",
+    "vendors": "Bitdefender, Barracuda",
+    "status": "queued"
+  },
+  {
+    "n": 29,
+    "sheetRow": 17730,
+    "name": "AE Backoffice",
+    "domain": "aebackoffice.com",
+    "vendors": "VIPRE (an old 2018 blog post only)",
+    "status": "queued"
+  },
+  {
+    "n": 30,
+    "sheetRow": 18145,
+    "name": "Alias Technologies",
+    "domain": "aliasnow.com",
+    "vendors": "ESET",
+    "status": "queued"
+  },
+  {
+    "n": 31,
+    "sheetRow": 18257,
+    "name": "AbleAdmins",
+    "domain": "ableadmins.com",
+    "vendors": "Bitdefender, Proofpoint (passing mentions only)",
+    "status": "queued"
+  },
+  {
+    "n": 32,
+    "sheetRow": 18455,
+    "name": "Advantage Technology",
+    "domain": "advantage.tech",
+    "vendors": "Barracuda, Proofpoint (blog link only)",
+    "status": "queued"
+  },
+  {
+    "n": 33,
+    "sheetRow": 18745,
+    "name": "3SG Plus",
+    "domain": "3sgplus.com",
+    "vendors": "Guardz",
+    "status": "queued"
+  },
+  {
+    "n": 34,
+    "sheetRow": 18933,
+    "name": "ALDRIDGE",
+    "domain": "aldridge.com",
+    "vendors": "ESET (blog mention only)",
+    "status": "queued"
+  },
+  {
+    "n": 35,
+    "sheetRow": 19375,
+    "name": "5ironCyber",
+    "domain": "5iron.com",
+    "vendors": "Proofpoint (named in a job ad and news posts)",
+    "status": "queued"
+  },
+  {
+    "n": 36,
+    "sheetRow": 19534,
+    "name": "2W Technologies, INC",
+    "domain": "2wtechnologies.com",
+    "vendors": "Bitdefender (only a study cited in a blog post)",
+    "status": "queued"
+  },
+  {
+    "n": 37,
+    "sheetRow": 19752,
+    "name": "360it",
+    "domain": "360it.com",
+    "vendors": "Bitdefender",
+    "status": "queued"
+  },
+  {
+    "n": 38,
+    "sheetRow": 19890,
+    "name": "3KeyLogic",
+    "domain": "3keylogic.com",
+    "vendors": "Barracuda",
+    "status": "queued"
+  },
+  {
+    "n": 39,
+    "sheetRow": 20420,
+    "name": "10D Tech",
+    "domain": "10dtech.com",
+    "vendors": "Proofpoint (only a source link in a blog post)",
+    "status": "queued"
+  },
+  {
+    "n": 40,
+    "sheetRow": 20421,
+    "name": "1Staff",
+    "domain": "go1staff.com",
+    "vendors": "Barracuda, Proofpoint (only in a list of systems they connect to)",
+    "status": "queued"
+  },
+  {
+    "n": 41,
+    "sheetRow": 20459,
+    "name": "Alexaur Technology Services",
+    "domain": "alexaur.com",
+    "vendors": "Proofpoint, Keepnet (blog mentions only)",
+    "status": "queued"
+  },
+  {
+    "n": 42,
+    "sheetRow": 21137,
+    "name": "Aegis Digital Defense",
+    "domain": "aegisdigitaldefense.com",
+    "vendors": "Guardz",
+    "status": "queued"
+  },
+  {
+    "n": 43,
+    "sheetRow": 21242,
+    "name": "Acunett",
+    "domain": "acunett.com",
+    "vendors": "Proofpoint (blog mention only)",
+    "status": "queued"
+  },
+  {
+    "n": 44,
+    "sheetRow": 21404,
+    "name": "Action Datatel",
+    "domain": "flyinghound.com",
+    "vendors": "ESET (old blog posts only)",
+    "status": "queued"
+  },
+  {
+    "n": 45,
+    "sheetRow": 21458,
+    "name": "A Better Choice Network Solutions Inc.",
+    "domain": "abcnetfl.com",
+    "vendors": "Bitdefender (blog mention only)",
+    "status": "queued"
+  },
+  {
+    "n": 46,
+    "sheetRow": 21619,
+    "name": "Accentconsulting",
+    "domain": "accentconsulting.com",
+    "vendors": "Bitdefender (passing mention in an article)",
+    "status": "queued"
+  },
+  {
+    "n": 47,
+    "sheetRow": 21882,
+    "name": "Advanced Computer Technologies, Inc.",
+    "domain": "actweb.com",
+    "vendors": "Proofpoint (partner logo), Barracuda, ESET (blog mentions only)",
+    "status": "queued"
+  },
+  {
+    "n": 48,
+    "sheetRow": 21939,
+    "name": "Alhambrait",
+    "domain": "alhambrait.com",
+    "vendors": "Barracuda (logo on their partners page)",
+    "status": "queued"
+  },
+  {
+    "n": 49,
+    "sheetRow": 22153,
+    "name": "AccessIT Group",
+    "domain": "accessitgroup.com",
+    "vendors": "Proofpoint",
+    "status": "queued"
+  }
+]

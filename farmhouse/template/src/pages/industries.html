@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en-US" data-slug="{{SLUG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Every page: its own title (10 to 60 characters) and description. Canonical and og:url point at the PARTNER's
+     matching real page when one exists, otherwise at their home page. Never at wintechpartners.com. -->
+<title>[[INDUSTRIES_TITLE]]</title>
+<meta name="description" content="[[INDUSTRIES_DESCRIPTION]]">
+<link rel="canonical" href="[[PARTNER_INDUSTRIES_URL_OR_HOME]]">
+<link rel="icon" type="image/svg+xml" href="{{P}}favicon.svg">
+<meta property="og:type" content="website">
+<meta property="og:url" content="[[PARTNER_INDUSTRIES_URL_OR_HOME]]">
+<meta property="og:site_name" content="[[PARTNER_NAME]]">
+<meta property="og:title" content="[[INDUSTRIES_TITLE]]">
+<meta property="og:description" content="[[INDUSTRIES_DESCRIPTION]]">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {"@type": "LocalBusiness", "@id": "[[PARTNER_HOME_URL]]#business", "name": "[[PARTNER_NAME]]", "url": "[[PARTNER_HOME_URL]]", "telephone": "[[PHONE_E164_DASHED]]"},
+    {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "[[PARTNER_HOME_URL]]"}, {"@type": "ListItem", "position": 2, "name": "[[NAV_INDUSTRIES]]", "item": "[[PARTNER_INDUSTRIES_URL_OR_HOME]]"}]}
+  ]
+}
+</script>
+<style>
+{{CSS}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<!--@include partials/nav.html-->
+
+<header class="page-hero alt" id="top">
+  <div class="wrap">
+    <p class="crumbs"><a href="{{U:}}">Home</a> <span aria-hidden="true">/</span> [[NAV_INDUSTRIES]]</p>
+    <span class="eyebrow">[[INDUSTRIES_EYEBROW]]</span>
+    <h1>[[INDUSTRIES_H1]]</h1>
+    <p class="lead">[[INDUSTRIES_LEAD]]</p>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- INDUSTRIES: tabs, one panel per industry the partner actually names. Give each panel the id the home teasers link to. -->
+<section id="industries-tabs" aria-labelledby="serve-h">
+  <div class="wrap reveal">
+    <span class="eyebrow">[[SERVE_EYEBROW]]</span>
+    <h2 id="serve-h">[[SERVE_HEADLINE]]</h2>
+    <p class="lead">[[SERVE_LEAD]]</p>
+    <div class="tabs" role="tablist" aria-label="Industries">
+      <button class="tab" type="button" role="tab" id="t0" aria-controls="p0" aria-selected="true">[[INDUSTRY_1]]</button>
+      <button class="tab" type="button" role="tab" id="t1" aria-controls="p1" aria-selected="false">[[INDUSTRY_2]]</button>
+    </div>
+    <div class="panel" role="tabpanel" id="p0" aria-labelledby="t0">
+      <div><h3>[[INDUSTRY_1_HEADLINE]]</h3><p>[[INDUSTRY_1_TEXT]]</p>
+        <ul><li>[[POINT]]</li><li>[[POINT]]</li><li>[[POINT]]</li></ul>
+        <a class="btn btn-primary" href="[[PARTNER_INDUSTRY_1_URL]]">[[INDUSTRY_1_LINK_TEXT]]</a></div>
+      <div class="panel-art"><img class="art-img" src="{{P}}img/[[industry-1]].webp" alt="[[ALT]]" width="1024" height="768" loading="lazy"><div><div class="big">[[BIG_WORD]]</div><div class="cap">[[CAPTION]]</div></div></div>
+    </div>
+    <div class="panel" role="tabpanel" id="p1" aria-labelledby="t1" hidden>
+      <div><h3>[[INDUSTRY_2_HEADLINE]]</h3><p>[[INDUSTRY_2_TEXT]]</p>
+        <ul><li>[[POINT]]</li><li>[[POINT]]</li><li>[[POINT]]</li></ul>
+        <a class="btn btn-primary" href="[[PARTNER_INDUSTRY_2_URL]]">[[INDUSTRY_2_LINK_TEXT]]</a></div>
+      <div class="panel-art"><img class="art-img" src="{{P}}img/[[industry-2]].webp" alt="[[ALT]]" width="1024" height="768" loading="lazy"><div><div class="big">[[BIG_WORD]]</div><div class="cap">[[CAPTION]]</div></div></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!--@include partials/footer.html-->
+</body>
+</html>

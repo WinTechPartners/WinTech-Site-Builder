@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en-US" data-slug="{{SLUG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Every page: its own title (10 to 60 characters) and description. Canonical and og:url point at the PARTNER's
+     matching real page when one exists, otherwise at their home page. Never at wintechpartners.com. -->
+<title>[[TITLE_UNDER_60_CHARS]]</title>
+<meta name="description" content="[[META_DESCRIPTION_140_TO_160_CHARS]]">
+<link rel="canonical" href="[[PARTNER_HOME_URL]]">
+<link rel="icon" type="image/svg+xml" href="{{P}}favicon.svg">
+<meta property="og:type" content="website">
+<meta property="og:url" content="[[PARTNER_HOME_URL]]">
+<meta property="og:site_name" content="[[PARTNER_NAME]]">
+<meta property="og:title" content="[[TITLE_UNDER_60_CHARS]]">
+<meta property="og:description" content="[[META_DESCRIPTION_140_TO_160_CHARS]]">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "LocalBusiness",
+      "@id": "[[PARTNER_HOME_URL]]#business",
+      "name": "[[PARTNER_NAME]]",
+      "url": "[[PARTNER_HOME_URL]]",
+      "description": "[[ONE_SENTENCE_DESCRIPTION]]",
+      "telephone": "[[PHONE_E164_DASHED]]",
+      "email": "[[EMAIL]]",
+      "foundingDate": "[[YEAR_FOUNDED]]",
+      "address": {"@type": "PostalAddress", "streetAddress": "[[STREET]]", "addressLocality": "[[CITY]]", "addressRegion": "[[STATE_CODE]]", "postalCode": "[[ZIP]]", "addressCountry": "US"},
+      "areaServed": ["[[CITY, ST]]"],
+      "sameAs": ["[[LINKEDIN_OR_OTHER_PROFILE_URL]]"]
+    },
+    {"@type": "WebSite", "@id": "[[PARTNER_HOME_URL]]#website", "url": "[[PARTNER_HOME_URL]]", "name": "[[PARTNER_NAME]]", "publisher": {"@id": "[[PARTNER_HOME_URL]]#business"}},
+    {
+      "@type": "HowTo",
+      "name": "How to get started with [[PARTNER_NAME]]",
+      "step": [
+        {"@type": "HowToStep", "position": 1, "name": "[[STEP_1_TITLE]]", "text": "[[STEP_1_TEXT]]"},
+        {"@type": "HowToStep", "position": 2, "name": "[[STEP_2_TITLE]]", "text": "[[STEP_2_TEXT]]"},
+        {"@type": "HowToStep", "position": 3, "name": "[[STEP_3_TITLE]]", "text": "[[STEP_3_TEXT]]"}
+      ]
+    },
+    {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "[[PARTNER_HOME_URL]]"}]}
+  ]
+}
+</script>
+<style>
+{{CSS}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<!--@include partials/nav.html-->
+
+<!-- HERO: one signature concept per brand. Text over imagery sits on a scrim that passes 4.5:1 worst case. -->
+<header class="hero alt" id="top">
+  <img class="hero-bg" src="{{P}}img/hero.webp" alt="[[HERO_IMAGE_ALT]]" width="1792" height="1024" fetchpriority="high">
+  <canvas id="heroCanvas" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <span class="eyebrow">[[HERO_EYEBROW]]</span>
+    <h1>[[HERO_HEADLINE_FROM_THEIR_POSITIONING]]</h1>
+    <p class="lead">[[HERO_SUBHEAD]]</p>
+    <div class="ctas">
+      <a class="btn btn-primary" href="{{U:contact}}">[[PRIMARY_CTA]]</a>
+      <a class="btn btn-ghost" href="#calc">[[SECONDARY_CTA_TO_TOOL]]</a>
+    </div>
+    <div class="trust">
+      <div class="trust-item"><strong>[[TRUST_1_BIG]]</strong>[[TRUST_1_SMALL]]</div>
+      <div class="trust-item"><strong>[[TRUST_2_BIG]]</strong>[[TRUST_2_SMALL]]</div>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- PROOF STRIP: only claims the partner publishes. Say where they come from. -->
+<section class="proof" aria-label="[[PROOF_LABEL]]">
+  <div class="wrap">
+    <ul class="proof-grid">
+      <li class="reveal"><strong><span data-count="[[N]]">[[N]]</span> [[UNIT]]</strong><span>[[CLAIM_1]]</span></li>
+      <li class="reveal"><strong>[[CLAIM_2_BIG]]</strong><span>[[CLAIM_2]]</span></li>
+      <li class="reveal"><strong>[[CLAIM_3_BIG]]</strong><span>[[CLAIM_3]]</span></li>
+      <li class="reveal"><strong>[[CLAIM_4_BIG]]</strong><span>[[CLAIM_4]]</span></li>
+    </ul>
+    <p class="proof-src fine">[[SOURCE_LINE e.g. Figures from PARTNER's published FAQ.]]</p>
+  </div>
+</section>
+
+<!-- WHOM WE SERVE (teaser): one card per industry, each linking to its tab on the industries page. -->
+<section id="serve" aria-labelledby="serve-h">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="eyebrow">[[SERVE_EYEBROW]]</span>
+      <h2 id="serve-h">[[SERVE_HEADLINE]]</h2>
+      <p class="lead">[[SERVE_LEAD]]</p>
+    </div>
+    <ul class="teasers">
+      <li class="reveal"><a href="{{U:industries}}#[[industry-1-id]]"><strong>[[INDUSTRY_1]]</strong><span>[[ONE_LINE]]</span></a></li>
+      <li class="reveal"><a href="{{U:industries}}#[[industry-2-id]]"><strong>[[INDUSTRY_2]]</strong><span>[[ONE_LINE]]</span></a></li>
+    </ul>
+  </div>
+</section>
+
+<!-- SERVICES OVERVIEW: every service in one line, each card linking to its section on the Services page. -->
+<section class="alt" id="services" aria-labelledby="services-h">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="eyebrow">[[SERVICES_EYEBROW]]</span>
+      <h2 id="services-h">[[SERVICES_HEADLINE]]</h2>
+      <p class="lead">[[SERVICES_LEAD]]</p>
+    </div>
+    <div class="services">
+      <article class="svc reveal"><div class="ico">[[INLINE_SVG_ICON aria-hidden="true"]]</div><h3><a href="{{U:services}}#[[service-id]]">[[SERVICE_NAME]]</a></h3><p>[[SERVICE_ONE_LINER]]</p></article>
+    </div>
+    <p class="more reveal"><a class="btn btn-ghost" href="{{U:services}}">[[ALL_SERVICES_LINK e.g. See every service in detail]]</a></p>
+  </div>
+</section>
+
+<!-- TOOL:CALC START (delete this block if the partner does not get a calculator) -->
+<section id="calc" aria-labelledby="calc-h">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="eyebrow">[[CALC_EYEBROW]]</span>
+      <h2 id="calc-h">[[CALC_HEADLINE]]</h2>
+      <p class="lead">[[CALC_LEAD: say every default comes from a cited source below]]</p>
+    </div>
+    <div class="calc reveal">
+      <div class="card">
+        <div class="field">
+          <label class="lbl" for="staff">Staff members <output id="staffOut" for="staff">12</output></label>
+          <input type="range" id="staff" min="1" max="150" value="12" data-out="staffOut">
+        </div>
+        <div class="field">
+          <label class="lbl" for="mins">Minutes lost per person, per day <output id="minsOut" for="mins">22</output></label>
+          <input type="range" id="mins" min="5" max="60" value="22" data-out="minsOut">
+          <small>Default: 22 minutes, the average US office workers reported losing to tech issues each day.<sup><a href="#src1">1</a></sup></small>
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label class="lbl" for="rate">Hourly cost per employee <output id="rateOut" for="rate">$47</output></label>
+          <input type="range" id="rate" min="15" max="150" value="47" data-out="rateOut" data-prefix="$">
+          <small>Default: $46.89, the average employer cost per hour worked (wages plus benefits) in US private industry, rounded.<sup><a href="#src2">2</a></sup></small>
+        </div>
+      </div>
+      <div class="result" aria-live="polite">
+        <div>
+          <span class="eyebrow">Estimated yearly cost of IT friction</span>
+          <div class="money" id="money">$0</div>
+          <p id="hours">0 hours a year</p>
+          <p class="formula" id="formula"></p>
+        </div>
+        <div>
+          <a class="btn btn-primary" href="{{U:contact}}" style="margin-top:24px">[[CALC_CTA]]</a>
+          <p class="fine" style="margin-top:16px">An illustrative estimate, not a quote. The 22-minute figure is self-reported survey data, and your team may lose more or less.</p>
+        </div>
+      </div>
+    </div>
+    <ol class="sources reveal">
+      <li id="src1">Robert Half Technology survey of 300+ US office workers, <a href="https://press.roberthalf.com/2016-03-22-Wasted-Workday-Employees-Lose-Over-Two-Weeks-Each-Year-Due-To-IT-Related-Issues" target="_blank" rel="noopener">"Wasted Workday"</a>, March 2016. Annualized the way the survey did: 5 days a week, 50 weeks a year.</li>
+      <li id="src2">US Bureau of Labor Statistics, <a href="https://www.bls.gov/opub/ted/2026/compensation-costs-for-private-industry-workers-averaged-46-89-per-hour-worked-in-june-2026.htm" target="_blank" rel="noopener">Employer Costs for Employee Compensation</a>, private industry, June 2026.</li>
+    </ol>
+  </div>
+</section>
+<!-- TOOL:CALC END -->
+
+<section id="start" aria-labelledby="start-h">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="eyebrow">How to get started</span>
+      <h2 id="start-h">[[STEPS_HEADLINE]]</h2>
+      <p class="lead">[[STEPS_LEAD]]</p>
+    </div>
+    <ol class="steps">
+      <li class="step reveal"><h3>[[STEP_1_TITLE]]</h3><p>[[STEP_1_TEXT]]</p></li>
+      <li class="step reveal"><h3>[[STEP_2_TITLE]]</h3><p>[[STEP_2_TEXT]]</p></li>
+      <li class="step reveal"><h3>[[STEP_3_TITLE]]</h3><p>[[STEP_3_TEXT]]</p></li>
+    </ol>
+  </div>
+</section>
+
+<!-- REVIEWS: real reviews only, names exactly as publicly shown. Copy the rating text they publish. -->
+<section id="reviews" aria-labelledby="reviews-h">
+  <div class="wrap reveal">
+    <span class="eyebrow">[[REVIEWS_EYEBROW]]</span>
+    <h2 id="reviews-h">[[REVIEWS_HEADLINE]]</h2>
+    <div class="rating"><strong>[[RATING_WORD_OR_NUMBER]]</strong><span class="stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span><span>[[RATING_SOURCE e.g. Based on N Google reviews.]] <a href="[[REVIEWS_URL]]">[[READ_ALL]]</a></span></div>
+  </div>
+  <div class="marquee"><div class="track" id="track">
+    <figure class="quote"><span class="stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span><p>"[[REVIEW_TEXT_VERBATIM]]"</p><figcaption class="who"><span class="avatar" aria-hidden="true">[[IN]]</span>[[REVIEWER_NAME]]</figcaption></figure>
+  </div></div>
+</section>
+
+<!-- BUYER QUESTIONS: 3 or 4 real FAQs as question headings with their verbatim answers. The scanner looks for
+     question-style headings on the scanned page, and the FAQ page alone does not count for the home page. -->
+<section class="alt" id="questions" aria-labelledby="questions-h">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="eyebrow">Questions</span>
+      <h2 id="questions-h">[[QUESTIONS_HEADLINE e.g. What buyers ask us first]]</h2>
+      <p class="lead">[[QUESTIONS_LEAD]] <a href="{{U:faq}}">See every question</a>.</p>
+    </div>
+    <div class="qa-grid">
+      <div class="qa reveal"><h3>[[FAQ_QUESTION_ENDING_IN_?]]</h3><p>[[FAQ_ANSWER_VERBATIM]]</p></div>
+      <div class="qa reveal"><h3>[[FAQ_QUESTION_ENDING_IN_?]]</h3><p>[[FAQ_ANSWER_VERBATIM]]</p></div>
+      <div class="qa reveal"><h3>[[FAQ_QUESTION_ENDING_IN_?]]</h3><p>[[FAQ_ANSWER_VERBATIM]]</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA: a short quote form on the home page too. The scanner checks the scanned page for a lead form. -->
+<section id="contact-cta" aria-labelledby="cta-h">
+  <div class="wrap cta-grid">
+    <div class="reveal">
+      <span class="eyebrow">[[PRIMARY_CTA]]</span>
+      <h2 id="cta-h">[[CTA_HEADLINE]]</h2>
+      <p class="lead">[[CTA_LEAD]]</p>
+      <div class="ctas">
+        <a class="btn btn-primary" href="tel:[[PHONE_TEL]]">Call [[PHONE_DISPLAY]]</a>
+        <a class="btn btn-ghost" href="{{U:contact}}">All the ways to reach us</a>
+      </div>
+    </div>
+    <form class="form card reveal" data-preview-msg="Preview only. No information was sent or stored. Please call [[PHONE_DISPLAY]] or email [[EMAIL]].">
+      <div><label for="h-name">Your name</label><input id="h-name" name="name" autocomplete="name" required></div>
+      <div><label for="h-email">Email</label><input id="h-email" name="email" type="email" autocomplete="email" required></div>
+      <div class="full"><label for="h-msg">[[FORM_MESSAGE_LABEL]]</label><textarea id="h-msg" name="message"></textarea></div>
+      <div class="full"><button class="btn btn-primary" type="submit">[[FORM_SUBMIT]]</button></div>
+      <p class="note full">See our <a href="[[PRIVACY_URL]]">privacy policy</a>.</p>
+    </form>
+  </div>
+</section>
+
+</main>
+
+<!--@include partials/footer.html-->
+</body>
+</html>

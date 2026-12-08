@@ -1,0 +1,57 @@
+/* brand.css: EVERYTHING that makes this partner look like itself. Replace all of it.
+   The values below are a plain grayscale wireframe so an unfinished brand is obvious.
+   Rules: every text token passes 4.5:1 on its surface (build.py checks the pairs),
+   no text under 13px, no opacity on text, fonts are self-hosted woff2 in fonts/. */
+
+/* Fonts: fetch with tools/fetch-fonts.sh, then uncomment and rename.
+@font-face{font-family:Display;src:url({{P}}fonts/display.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:Body;src:url({{P}}fonts/body.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+*/
+
+:root{
+  /* Type */
+  --f-display:Georgia,"Times New Roman",serif;
+  --f-body:system-ui,"Segoe UI",Arial,sans-serif;
+  --display-weight:700;
+  --display-tracking:-.01em;
+  --body-size:17px;
+
+  /* Shape: change these per brand (sharp vs soft is part of the identity) */
+  --r-btn:6px; --r-card:14px; --r-chip:6px;
+  --nav-h:76px; --max:1180px;
+
+  /* Main surface */
+  --bg:#f5f5f2; --surface:#ffffff; --line:#c4c4be;
+  --text:#1c1c1e; --muted:#4b4b50; --accent:#3a3a8c; --link:#2e2e7a;
+  --btn:#1c1c1e; --btn-ink:#ffffff; --ring:#3a3a8c;
+  /* The nav sits on the hero's surface (both .alt here), so its scrolled background is alt-based. */
+  --nav-bg:rgba(31,31,36,.94);
+
+  /* Alternate surface (.alt sections, hero, result panels, panel art) */
+  --alt-bg:#1f1f24; --alt-surface:#2a2a31; --alt-line:#4a4a55;
+  --alt-text:#f2f2f0; --alt-muted:#c8c8cc; --alt-accent:#c9c9ff; --alt-link:#d8d8ff;
+  --alt-btn:#f2f2f0; --alt-btn-ink:#1f1f24; --alt-ring:#c9c9ff;
+
+  /* Always-light cards (forms, quotes, tab panels, quiz result) */
+  --card-bg:#ffffff; --card-text:#1c1c1e; --card-muted:#4b4b50;
+  --card-accent:#3a3a8c; --card-link:#2e2e7a; --card-line:#dedede;
+
+  /* Quiz chips and score ring */
+  --yes-bg:#1f6b3a; --yes-ink:#ffffff; --no-bg:#9b2c22; --no-ink:#ffffff;
+  --ok:#1f6b3a; --warn:#8a5a00; --bad:#9b2c22;
+
+  /* Map: match the surface of the section it sits in (the template puts it in an .alt section).
+     Labels use --muted on --map-land and --text on --map-served, so both pairs need 4.5:1. */
+  --map-land:#2a2a31; --map-edge:#4a4a55; --map-served:#3a3a5c; --map-served-edge:#c9c9ff;
+
+  /* Imagery */
+  --art-scrim:linear-gradient(180deg,rgba(31,31,36,.35) 0%,rgba(31,31,36,.6) 40%,#1f1f24 80%);
+  --check-icon:url({{P}}img/check.svg);
+}
+
+/* HERO: replace with this brand's own concept (see the playbook, "Art direction").
+   Text over an image needs a scrim that passes 4.5:1 even if the pixel under it is pure white. */
+.hero::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(31,31,36,.92) 0%,rgba(31,31,36,.86) 55%,rgba(31,31,36,.74) 100%)}
+@media (max-width:760px){.hero::after{background:rgba(31,31,36,.86)}} /* text spans the full width on phones */
+.hero canvas{z-index:2}
+footer{background:var(--alt-bg)}

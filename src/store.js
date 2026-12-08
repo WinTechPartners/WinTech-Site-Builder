@@ -10,8 +10,15 @@ export class Store {
       CREATE TABLE IF NOT EXISTS jobs (id TEXT PRIMARY KEY, url TEXT UNIQUE NOT NULL, state TEXT NOT NULL, data TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS calls (id TEXT PRIMARY KEY, job TEXT NOT NULL, model TEXT NOT NULL, purpose TEXT NOT NULL, reserved INTEGER NOT NULL, charged INTEGER NOT NULL, state TEXT NOT NULL, detail TEXT, created TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS public_names (slug TEXT PRIMARY KEY, job TEXT UNIQUE NOT NULL);
-      CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);`);
+      CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS farmhouse (id TEXT PRIMARY KEY, slug TEXT UNIQUE NOT NULL, state TEXT NOT NULL, data TEXT NOT NULL);`);
   }
+  // Farmhouse template builds (src/farmhouse.js). They share the calls ledger and per-site budget cap.
+  fhGet(id) { const row = this.db.prepare('SELECT data FROM farmhouse WHERE id=?').get(id); return row ? JSON.parse(row.data) : null; }
+  fhList() { return this.db.prepare('SELECT data FROM farmhouse ORDER BY rowid ASC').all().map(r => JSON.parse(r.data)); }
+  fhCreate(job) { this.db.prepare('INSERT INTO farmhouse VALUES (?,?,?,?)').run(job.id, job.slug, job.state, JSON.stringify(job)); return job; }
+  fhSave(job) { job.updated = new Date().toISOString(); this.db.prepare('UPDATE farmhouse SET state=?,data=? WHERE id=?').run(job.state, JSON.stringify(job), job.id); return job; }
+  fhEvent(job, phase, detail = '') { job.phase = phase; job.events.push({ at: new Date().toISOString(), phase, detail }); job.events = job.events.slice(-80); return this.fhSave(job); }
   get(id) { const row = this.db.prepare('SELECT data FROM jobs WHERE id=?').get(id); return row ? JSON.parse(row.data) : null; }
   list() { return this.db.prepare('SELECT data FROM jobs ORDER BY rowid DESC').all().map(r => JSON.parse(r.data)); }
   create(url, order) {
@@ -30,12 +37,12 @@ export class Store {
     const cap=this.cap(id);
     return { cap: cap/1e6, accounted: r.charged / 1e6, reserved: r.reserved / 1e6, remaining: Math.max(0, (cap - r.charged) / 1e6), calls: this.db.prepare('SELECT id,model,purpose,reserved,charged,state,detail,created FROM calls WHERE job=?').all(id) };
   }
-  cap(id){const cap=this.get(id)?.budgetCapMicro??BUDGET_MICRO;if(!Number.isSafeInteger(cap)||cap<1000||cap>900000)throw new Error('Invalid prospect budget cap');return cap;}
+  cap(id){const cap=(this.get(id)||this.fhGet(id))?.budgetCapMicro??BUDGET_MICRO;if(!Number.isSafeInteger(cap)||cap<1000||cap>900000)throw new Error('Invalid prospect budget cap');return cap;}
   paidEligible(job){const allowed=(process.env.PAID_GENERATION_RESUME_JOB_IDS||'').split(',').map(s=>s.trim());if(job?.id&&allowed.includes(job.id))return true;const cutoff=process.env.PAID_GENERATION_NEW_URLS_AFTER;return !cutoff||(Number.isFinite(Date.parse(cutoff))&&Date.parse(job?.created)>=Date.parse(cutoff));}
   reserve(job, model, purpose, micro, imageUpgrade=false) {
     const upgrade=this.get(job)?.imageUpgrade;
     const scoped=imageUpgrade&&upgrade?.state==='running'&&!upgrade.call&&model==='runware/'+upgrade.model&&micro<=40000&&purpose==='Original Runware hero image';
-    if(!scoped&&!this.paidEligible(this.get(job)))throw new Error('EXISTING_PROSPECT_PROTECTED: New paid calls are enabled only for newly submitted URLs; saved work remains available');
+    if(!scoped&&!this.paidEligible(this.get(job)||this.fhGet(job)))throw new Error('EXISTING_PROSPECT_PROTECTED: New paid calls are enabled only for newly submitted URLs; saved work remains available');
     if (!Number.isSafeInteger(micro) || micro <= 0) throw new Error('Invalid budget reservation');
     this.db.exec('BEGIN IMMEDIATE');
     try {

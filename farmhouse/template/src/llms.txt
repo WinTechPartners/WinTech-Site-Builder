@@ -1,0 +1,14 @@
+# [[PARTNER_NAME]]
+
+> [[ONE_PARAGRAPH: who they are, where, since when, what they do, for whom. Their facts only.]]
+
+Contact: [[PHONE_DISPLAY]], [[EMAIL]]
+Address: [[STREET]], [[CITY]], [[STATE_CODE]] [[ZIP]]
+Hours: [[HOURS]]
+Service area: [[CITIES_AND_REMOTE_COVERAGE]]
+
+## Services
+[[ONE_LINE_PER_SERVICE: - [Service name](https://partner.com/service-page/): one-line description]]
+
+## Industries
+[[ONE_LINE_PER_INDUSTRY: - [Industry name](https://partner.com/industry-page/)]]

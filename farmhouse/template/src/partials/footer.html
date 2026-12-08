@@ -1,0 +1,32 @@
+<!-- Shared footer, cookie notice and script, included on every page. -->
+<footer class="alt">
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a class="logo" href="{{U:}}"><img src="{{P}}img/logo.svg" alt="[[PARTNER_NAME]] logo" width="40" height="40" loading="lazy"><span>[[LOGO_WORD]]<small>[[LOGO_SUBWORD]]</small></span></a>
+        <p style="margin-top:16px;max-width:320px">[[FOOTER_BLURB]]</p>
+        <p style="margin-top:16px"><a href="[[LINKEDIN_OR_OTHER_PROFILE_URL]]" target="_blank" rel="noopener">[[SOCIAL_LINK_TEXT]]</a></p>
+      </div>
+      <div>
+        <h2 class="fh">Services</h2>
+        <ul><li><a href="{{U:services}}#[[service-id]]">[[SERVICE_NAME]]</a></li></ul>
+      </div>
+      <div>
+        <h2 class="fh">Company</h2>
+        <ul><li><a href="{{U:about}}">About</a></li><li><a href="{{U:industries}}">[[NAV_INDUSTRIES]]</a></li><li><a href="{{U:faq}}">FAQ</a></li><li><a href="{{U:contact}}">Contact</a></li></ul>
+      </div>
+      <div>
+        <h2 class="fh">Visit or call</h2>
+        <ul><li>[[STREET]]<br>[[CITY]], [[STATE_CODE]] [[ZIP]]</li><li>[[HOURS]]</li><li><a href="tel:[[PHONE_TEL]]">[[PHONE_DISPLAY]]</a></li><li><a href="mailto:[[EMAIL]]">[[EMAIL]]</a></li></ul>
+      </div>
+    </div>
+    <div class="legal"><span>&copy; [[YEAR_FOUNDED]]-2026 [[PARTNER_NAME]]. All rights reserved.</span><span><a href="[[TERMS_URL]]">Terms</a> &middot; <a href="[[PRIVACY_URL]]">Privacy Policy</a></span></div>
+  </div>
+</footer>
+
+<div id="cookie-notice" role="region" aria-label="Cookie notice" hidden>
+  <p>We use only essential cookies to run this site. No tracking. See our <a href="[[PRIVACY_URL]]">privacy policy</a>.</p>
+  <button class="btn" type="button" id="cookie-ok">Got it</button>
+</div>
+
+<script src="{{P}}site.js" defer></script>

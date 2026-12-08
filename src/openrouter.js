@@ -49,7 +49,8 @@ export class Router {
   resume(jobId){this.controllers.set(jobId,new AbortController());}
   async call(jobId,modelId,purpose,messages,maxTokens=18000) {
     if(this.signalFor(jobId).aborted)throw new Error('CANCELLED: Stopped by user');
-    const model=MODELS.find(m=>m.id===modelId);if(!model)throw new Error('Model is not in the approved configured pool');
+    // extraModels: Farmhouse builder IDs (OPENROUTER_BUILDER_ID_1 to _5) with price ceilings from OpenRouter's model list.
+    const model=MODELS.find(m=>m.id===modelId)||this.extraModels?.get(modelId);if(!model)throw new Error('Model is not in the approved configured pool');
     const requestHash=crypto.createHash('sha256').update(JSON.stringify({jobId,modelId,purpose,messages,maxTokens,reasoning:model.reasoning,format:responseFormat(purpose)})).digest('hex');
     const cachedId=this.store.setting('paid-result:'+requestHash);
     if(/^[a-f0-9-]{36}$/.test(cachedId||'')){
