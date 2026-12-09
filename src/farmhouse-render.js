@@ -57,7 +57,7 @@ export function iconFor(name){const key=(ICON_RULES.find(([re])=>re.test(name))|
 const VERB_RULES=[[/secur|cyber|threat|firewall/i,'Secured'],[/backup|recover|continuity|disaster/i,'Protected'],[/complian|hipaa|pci|cmmc|audit/i,'Compliant'],[/cloud|365|azure|migrat|hosting/i,'Migrated'],[/\bai\b|artificial|automation/i,'Enabled'],[/co-?managed/i,'Shared'],[/consult|vcio|strateg|advis/i,'Planned'],[/network|wi-?fi|wireless|cabl/i,'Connected'],[/voip|phone|telecom|voice/i,'Connected'],[/hardware|device|desktop|laptop|printer|repair|computer/i,'Maintained'],[/software|develop|web/i,'Built'],[/managed|help ?desk|support/i,'Managed']];
 const OK_VERB=/^(Managed|Secured|Protected|Migrated|Connected|Monitored|Supported|Installed|Built|Planned|Maintained|Recovered|Compliant|Trained|Hosted|Designed|Automated|Delivered|Enabled|Shared)$/i;
 // Sentences that only say a service exists. They pad a page without telling the buyer anything, so they are removed.
-const FILLER=/(is|are) (also )?(a |an )?(listed|named|offered|available)|listed (as|service|offering|among)|is listed|contact [^.]{0,70} to (discuss|learn|find out)|among the company'?s|as a core competenc/i;
+const FILLER=/\b(is|are) (also )?(a |an )?(listed|named)\b|\blisted (as|service|offering|among)|\b(is|are) (also )?(a |an )?(offered|available) (service|offering)|contact [^.]{0,70} to (discuss|learn|find out)|among the company'?s|\bas a core competenc/i;
 export const unfill=s=>String(s||'').split(/(?<=[.!?])\s+/).filter(x=>!FILLER.test(x)).join(' ').trim();
 const verbFor=name=>(VERB_RULES.find(([re])=>re.test(name))||[,'Delivered'])[1];
 
