@@ -50,9 +50,68 @@ if (nav) addEventListener('scroll', () => nav.classList.toggle('scrolled', scrol
   $('#cookie-ok').addEventListener('click', () => { box.hidden = true; try { localStorage.setItem(key, '1'); } catch (e) {} });
 })();
 
-/* HERO: write this brand's signature interaction here, drawing into #heroCanvas (or an SVG).
-   Use loopWhenVisible, cap the work per frame, and respect `reduce`. Delete the canvas if unused.
-   Ideas per brand are in the playbook; do not reuse Farmhouse's node network. */
+/* Hero canvas: living network that reacts to the cursor */
+(() => {
+  const c = document.getElementById('heroCanvas'); if (!c) return;
+  const x = c.getContext('2d'), host = c.parentElement;
+  let W, H, nodes = [], mouse = {x:-999, y:-999}, sparks = [];
+  const col = {s:c.dataset.s||'125,220,151', b:c.dataset.b||'124,196,255', w:c.dataset.w||'240,191,85'};
+  function resize(){
+    const DPR = Math.min(devicePixelRatio || 1, 2);
+    W = c.clientWidth; H = c.clientHeight;
+    c.width = W * DPR; c.height = H * DPR; x.setTransform(DPR,0,0,DPR,0,0);
+    const n = Math.round(Math.min(110, W * H / 13000));
+    nodes = Array.from({length:n}, () => ({
+      x: Math.random()*W, y: Math.random()*H,
+      vx: (Math.random()-.5)*.3, vy: (Math.random()-.5)*.3,
+      r: Math.random()*1.8 + 1, glow: 0,
+      hue: Math.random() < .2 ? 'w' : (Math.random() < .5 ? 's' : 'b')
+    }));
+  }
+  addEventListener('resize', resize); resize();
+  host.addEventListener('pointermove', e => { const r = c.getBoundingClientRect(); mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; });
+  host.addEventListener('pointerleave', () => { mouse.x = mouse.y = -999; });
+  host.addEventListener('click', e => {
+    if (e.target.closest('a,button')) return;
+    const r = c.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+    for (let k=0;k<30;k++){ const a=Math.random()*Math.PI*2, s=Math.random()*3+1; sparks.push({x:px,y:py,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1}); }
+    for (let k=0;k<4;k++) nodes.push({x:px+(Math.random()-.5)*40,y:py+(Math.random()-.5)*40,vx:(Math.random()-.5)*.6,vy:(Math.random()-.5)*.6,r:2.6,glow:1,hue:'w'});
+  });
+  function frame(){
+    x.clearRect(0,0,W,H);
+    const L = 150;
+    for (const p of nodes){
+      p.x += p.vx; p.y += p.vy;
+      if (p.x<0||p.x>W) p.vx*=-1; if (p.y<0||p.y>H) p.vy*=-1;
+      const d = Math.hypot(p.x-mouse.x, p.y-mouse.y);
+      p.glow = Math.max(p.glow*.97, d < 180 ? 1 - d/180 : 0);
+      if (d < 180 && d > 40){ p.x += (mouse.x-p.x)*.004; p.y += (mouse.y-p.y)*.004; }
+    }
+    for (let i=0;i<nodes.length;i++) for (let j=i+1;j<nodes.length;j++){
+      const a=nodes[i], b=nodes[j], d=Math.hypot(a.x-b.x,a.y-b.y);
+      if (d<L){
+        const g = Math.max(a.glow,b.glow);
+        x.strokeStyle = g > .05 ? `rgba(${col.w},${(1-d/L)*(.2+g*.6)})` : `rgba(${col.s},${(1-d/L)*.16})`;
+        x.lineWidth = g > .05 ? 1.2 : .8;
+        x.beginPath(); x.moveTo(a.x,a.y); x.quadraticCurveTo((a.x+b.x)/2,(a.y+b.y)/2+8,b.x,b.y); x.stroke();
+      }
+    }
+    if (mouse.x > -1) for (const p of nodes){
+      const d = Math.hypot(p.x-mouse.x,p.y-mouse.y);
+      if (d < 180){ x.strokeStyle=`rgba(${col.w},${.45*(1-d/180)})`; x.lineWidth=1; x.beginPath(); x.moveTo(mouse.x,mouse.y); x.lineTo(p.x,p.y); x.stroke(); }
+    }
+    for (const p of nodes){
+      x.fillStyle = `rgba(${col[p.hue]},${.55+p.glow*.45})`;
+      x.shadowColor = `rgba(${col[p.hue]},1)`; x.shadowBlur = 6 + p.glow*18;
+      x.beginPath(); x.arc(p.x,p.y,p.r+p.glow*2.5,0,Math.PI*2); x.fill();
+    }
+    x.shadowBlur = 0;
+    sparks = sparks.filter(s => (s.life -= .02) > 0);
+    for (const s of sparks){ s.x+=s.vx; s.y+=s.vy; s.vy+=.05; x.fillStyle=`rgba(${col.w},${s.life})`; x.fillRect(s.x,s.y,2.5,2.5); }
+    if (nodes.length > 170) nodes.splice(0, nodes.length-170);
+  }
+  loopWhenVisible(c, frame);
+})();
 
 /* Typewriter: <span class="rotator" id="rot" data-words="first|second|third">first</span> */
 (() => {
@@ -82,7 +141,9 @@ if (nav) addEventListener('scroll', () => nav.classList.toggle('scrolled', scrol
     t.addEventListener('click', () => show(i));
     t.addEventListener('keydown', e => { const k = {ArrowRight:1, ArrowLeft:-1}[e.key]; if (k){ const n = (i + k + tabs.length) % tabs.length; show(n); tabs[n].focus(); } });
   });
-  show(0);
+  // Multi-page: a link like industries#p2 opens that tab
+  const fromHash = panels.findIndex(p => p && '#' + p.id === location.hash);
+  show(fromHash > 0 ? fromHash : 0);
 })();
 
 /* Cost calculator. EDIT the formula and the copy for this partner; every default needs a cited source. */
@@ -143,6 +204,33 @@ if (nav) addEventListener('scroll', () => nav.classList.toggle('scrolled', scrol
   const show = (c, on) => { const i = cities.indexOf(c); c.classList.toggle('on', on); listLinks[i]?.classList.toggle('on', on); if (on) tip.textContent = c.dataset.city + (c.classList.contains('hq') ? ' (headquarters)' : ''); };
   cities.forEach(c => { ['mouseenter','focus'].forEach(ev => c.addEventListener(ev, () => show(c, true))); ['mouseleave','blur'].forEach(ev => c.addEventListener(ev, () => show(c, false))); });
   listLinks.forEach((a, i) => { a.addEventListener('mouseenter', () => show(cities[i], true)); a.addEventListener('mouseleave', () => show(cities[i], false)); });
+})();
+
+/* Service cards: 3D tilt + spotlight */
+(() => {
+  if (!matchMedia('(hover:hover)').matches || reduce) return;
+  document.querySelectorAll('.svc').forEach(el => {
+    el.addEventListener('pointermove', e => {
+      const r = el.getBoundingClientRect(), px = (e.clientX-r.left)/r.width, py = (e.clientY-r.top)/r.height;
+      el.style.setProperty('--mx', px*100+'%'); el.style.setProperty('--my', py*100+'%');
+      el.style.transform = `perspective(800px) rotateY(${(px-.5)*10}deg) rotateX(${(.5-py)*10}deg) translateY(-4px)`;
+    });
+    el.addEventListener('pointerleave', () => el.style.transform = '');
+  });
+})();
+
+/* Advantage wheel: each .adv-item carries data-big and data-cap for the center of the ring */
+(() => {
+  const items = [...document.querySelectorAll('.adv-item')]; if (!items.length) return;
+  const big = document.getElementById('wheelBig'), cap = document.getElementById('wheelCap'), arc = document.getElementById('arc');
+  let cur = 0, timer;
+  function set(i){ cur=i; items.forEach((el,j)=>{ el.classList.toggle('on',i===j); el.setAttribute('aria-expanded', i===j); });
+    if (big) big.textContent=items[i].dataset.big||''; if (cap) cap.textContent=items[i].dataset.cap||'';
+    if (arc){ arc.style.transition='stroke-dashoffset 1s ease'; arc.style.strokeDashoffset = 1068*(1-(i+1)/items.length); } }
+  items.forEach((el,i)=>el.addEventListener('click',()=>{ clearInterval(timer); set(i); }));
+  set(0); if (!reduce) timer = setInterval(()=>set((cur+1)%items.length), 5000);
+  const orbit = document.getElementById('orbit'); let a = 0;
+  if (orbit) loopWhenVisible(orbit, () => { a = (a+.3)%360; orbit.setAttribute('transform',`rotate(${a} 200 200)`); });
 })();
 
 /* Testimonials: duplicate the row for a seamless loop (copies hidden from screen readers) */
