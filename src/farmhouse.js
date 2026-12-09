@@ -239,12 +239,12 @@ export class FarmhouseBuilder{
     if(!colors){try{colors=await gatherColors(this.fetcher,research.sourceUrl);}catch(e){colors=[];this.event(job,'Live site colors unavailable',e.message);}writeJSON(file('colors.json'),colors);}
     this.checkpoint(job);
     let profile=readJSON(file('profile.json'));
-    if(!profile){job.state='planning';this.event(job,'Extracting source-backed facts',job.builder);profile=validateProfile(await this.ask(job,'Farmhouse company brief',[{role:'system',content:PROFILE_SYSTEM},{role:'user',content:JSON.stringify(evidencePacket(research))}],6000),research);writeJSON(file('profile.json'),profile);}
+    if(!profile){job.state='planning';this.event(job,'Extracting source-backed facts',job.builder);profile=validateProfile(await this.ask(job,'Farmhouse company brief',[{role:'system',content:PROFILE_SYSTEM},{role:'user',content:JSON.stringify(evidencePacket(research))}],16000),research);writeJSON(file('profile.json'),profile);}
     if(!fs.existsSync(file('src'))){fs.cpSync(path.join(TEMPLATE,'src'),file('src'),{recursive:true});fs.mkdirSync(file('tools'),{recursive:true});fs.copyFileSync(path.join(TEMPLATE,'tools','build.py'),file('tools/build.py'));job.filled=[];}
     let images=readJSON(file('images.json'));
     if(!images){images=await this.fetchImages(job,research,dir);writeJSON(file('images.json'),images);}
     let plan=readJSON(file('plan.json'));
-    if(!plan){job.state='planning';this.event(job,'Planning pages, services and brand colors',job.builder);plan=validatePlan(await this.ask(job,'Farmhouse site plan',[{role:'system',content:PLAN_SYSTEM},{role:'user',content:JSON.stringify({PROFILE:{...profile,sourceInventory:undefined},LIVE_SITE_COLORS:colors,IMAGES:images.map(({file,alt,role})=>({file,alt,role})),SOURCES:evidencePacket(research).map(s=>({...s,text:s.text.slice(0,4000)}))})}],9000),research,colors);writeJSON(file('plan.json'),plan);}
+    if(!plan){job.state='planning';this.event(job,'Planning pages, services and brand colors',job.builder);plan=validatePlan(await this.ask(job,'Farmhouse site plan',[{role:'system',content:PLAN_SYSTEM},{role:'user',content:JSON.stringify({PROFILE:{...profile,sourceInventory:undefined},LIVE_SITE_COLORS:colors,IMAGES:images.map(({file,alt,role})=>({file,alt,role})),SOURCES:evidencePacket(research).map(s=>({...s,text:s.text.slice(0,4000)}))})}],16000),research,colors);writeJSON(file('plan.json'),plan);}
     for(const page of ['industries','faq'])if(!plan.pages.includes(page))fs.rmSync(file(`src/pages/${page}.html`),{force:true});
     const ctx={plan,profile,images};job.filled||=[];
     for(const name of siteFiles(plan)){
