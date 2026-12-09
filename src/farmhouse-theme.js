@@ -139,5 +139,7 @@ footer{background:${theme.footer}}
 .adv-item.on p{max-height:260px;margin-top:10px}
 @media (max-width:860px){.adv{grid-template-columns:1fr}}
 .area-only{max-width:760px}
+.also{margin-top:28px;font-size:16px;color:var(--muted)}
+.also a{color:var(--link);font-weight:600}
 `;
 }

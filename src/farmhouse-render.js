@@ -55,6 +55,10 @@ const ICON={
 const ICON_RULES=[[/secur|cyber|threat|firewall|protect|antivirus|soc\b/i,'security'],[/backup|recover|continuity|disaster/i,'backup'],[/complian|hipaa|pci|cmmc|audit|govern/i,'compliance'],[/cloud|365|azure|aws|google workspace|hosting|migrat/i,'cloud'],[/\bai\b|artificial|automation|copilot/i,'chip'],[/co-?managed|staff|consult|vcio|cio|advis|strateg|training/i,'people'],[/network|wi-?fi|wireless|cabl|infrastructure|internet/i,'network'],[/voip|phone|telecom|voice|unified comm/i,'phone'],[/camera|surveillance|video|access control/i,'camera'],[/software|develop|web|app\b|website/i,'code'],[/hardware|device|desktop|laptop|printer|repair|procure|computer/i,'device'],[/report|analytic|data\b|monitor/i,'chart'],[/managed|help ?desk|support|msp/i,'managed']];
 export function iconFor(name){const key=(ICON_RULES.find(([re])=>re.test(name))||[,'gear'])[1];return `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[key]}</svg>`;}
 const VERB_RULES=[[/secur|cyber|threat|firewall/i,'Secured'],[/backup|recover|continuity|disaster/i,'Protected'],[/complian|hipaa|pci|cmmc|audit/i,'Compliant'],[/cloud|365|azure|migrat|hosting/i,'Migrated'],[/\bai\b|artificial|automation/i,'Enabled'],[/co-?managed/i,'Shared'],[/consult|vcio|strateg|advis/i,'Planned'],[/network|wi-?fi|wireless|cabl/i,'Connected'],[/voip|phone|telecom|voice/i,'Connected'],[/hardware|device|desktop|laptop|printer|repair|computer/i,'Maintained'],[/software|develop|web/i,'Built'],[/managed|help ?desk|support/i,'Managed']];
+const OK_VERB=/^(Managed|Secured|Protected|Migrated|Connected|Monitored|Supported|Installed|Built|Planned|Maintained|Recovered|Compliant|Trained|Hosted|Designed|Automated|Delivered|Enabled|Shared)$/i;
+// Sentences that only say a service exists. They pad a page without telling the buyer anything, so they are removed.
+const FILLER=/(is|are) (also )?(a |an )?(listed|named|offered|available)|listed (as|service|offering|among)|is listed|contact [^.]{0,70} to (discuss|learn|find out)|among the company'?s|as a core competenc/i;
+export const unfill=s=>String(s||'').split(/(?<=[.!?])\s+/).filter(x=>!FILLER.test(x)).join(' ').trim();
 const verbFor=name=>(VERB_RULES.find(([re])=>re.test(name))||[,'Delivered'])[1];
 
 export function pagesFor(plan,questions){return ['services',...(plan.industries.length>=2?['industries']:[]),'about',...(questions.length>=3?['faq']:[]),'contact'];}
@@ -102,9 +106,13 @@ export function completeCopy(plan,raw={}){
   };
   for(const svc of plan.services){
     const c=(s.items||{})[svc.id]||{};
-    const ticks=list(c.ticks,8,180);
-    services.items[svc.id]={verb:clean(c.verb,14)||verbFor(svc.name),lead:clean(c.lead,700).length>=80?clean(c.lead,700):first(clean(svc.detail,700),sentence(svc.summary)),ticks:ticks.length>=3?ticks:list(svc.points,8,180),summary:clean(c.summary,170)||clean(svc.summary,170)||clean(svc.detail,170)};
+    const own=list(c.ticks,8,180).map(unfill).filter(Boolean),ticks=own.length>=3?own:list(svc.points,8,180).map(unfill).filter(Boolean);
+    const written=unfill(clean(c.lead,700)),lead=written.length>=80?written:first(unfill(clean(svc.detail,700)),written);
+    // A service the sources only name gets a line in the "also offered" list instead of a padded card and section.
+    const thin=lead.length<100&&ticks.length<3;
+    services.items[svc.id]={verb:OK_VERB.test(clean(c.verb,14))?clean(c.verb,14):verbFor(svc.name),lead,ticks,thin,summary:unfill(clean(c.summary,170))||unfill(clean(svc.summary,170))||(thin?'':clean((lead.match(/^.*?[.!?](?=\s|$)/)||[lead])[0],170))};
   }
+  if(plan.services.filter(x=>!services.items[x.id].thin).length<3)for(const x of plan.services)if(services.items[x.id].lead||services.items[x.id].summary)services.items[x.id].thin=false;
   const industries={
     title:title(ind.title,`Industries We Serve | ${name}`),description:description(ind.description,`${name} works with ${lower(plan.industries.slice(0,5).map(x=>x.name).join(', '))}. See what is handled for each.`),
     h1:clean(ind.h1,70)||home.serveHeadline,lead:clean(ind.lead,300)||home.serveLead,tabsHeadline:clean(ind.tabsHeadline,90)||plan.industries.slice(0,5).map(x=>x.name).join(', '),
@@ -398,8 +406,9 @@ ${proofStrip(plan)}${serve}
       <p class="lead">${esc(h.servicesLead)}</p>
     </div>
     <div class="services" id="svcGrid">
-      ${plan.services.slice(0,12).map(s=>`<article class="svc reveal"><div class="ico">${iconFor(s.name)}</div><span class="verb">${esc(copy.services.items[s.id].verb)}</span><h3><a href="{{U:services}}#${s.id}">${esc(s.name)}</a></h3><p>${esc(copy.services.items[s.id].summary)}</p></article>`).join('\n      ')}
+      ${plan.services.filter(s=>!copy.services.items[s.id].thin).slice(0,12).map(s=>`<article class="svc reveal"><div class="ico">${iconFor(s.name)}</div><span class="verb">${esc(copy.services.items[s.id].verb)}</span><h3><a href="{{U:services}}#${s.id}">${esc(s.name)}</a></h3><p>${esc(copy.services.items[s.id].summary)}</p></article>`).join('\n      ')}
     </div>
+    ${plan.services.some(s=>copy.services.items[s.id].thin)?`<p class="also reveal">Also offered: ${plan.services.filter(s=>copy.services.items[s.id].thin).map(s=>`<a href="{{U:services}}#${s.id}">${esc(s.name)}</a>`).join(', ')}.</p>`:''}
     <p class="more reveal"><a class="btn btn-ghost" href="{{U:services}}">See every service in detail</a></p>
   </div>
 </section>
@@ -498,7 +507,7 @@ ${reviews}${qa}
 
 function servicesPage(plan,copy,images){
   const s=copy.services;
-  return head(plan,{title:s.title,description:s.description,canonical:sameSite(plan.services[0]?.sourceUrl,plan)||plan.homeUrl})+pageHero('Services',copy.home.servicesEyebrow,s.h1,s.lead)+plan.services.map((svc,i)=>{
+  return head(plan,{title:s.title,description:s.description,canonical:sameSite(plan.services[0]?.sourceUrl,plan)||plan.homeUrl})+pageHero('Services',copy.home.servicesEyebrow,s.h1,s.lead)+plan.services.filter(svc=>!s.items[svc.id].thin).map((svc,i)=>{
     const c=s.items[svc.id],more=sameSite(svc.sourceUrl,plan);
     return `
 <section class="detail${i%2?' alt':''}" id="${svc.id}" aria-labelledby="${svc.id}-h">
@@ -512,7 +521,19 @@ function servicesPage(plan,copy,images){
     ${ticks(c.ticks)}
   </div>
 </section>
-`;}).join('')+FOOT;
+`;}).join('')+(plan.services.some(svc=>s.items[svc.id].thin)?`
+<section class="detail" id="more-services" aria-labelledby="more-h">
+  <div class="wrap split reveal">
+    <div>
+      <span class="eyebrow">Also offered</span>
+      <h2 id="more-h">More from ${esc(plan.partnerName)}</h2>
+      <p class="lead">${esc(plan.partnerName)} also provides the services listed here. Ask about any of them and the team will tell you what is involved.</p>
+      <div class="ctas"><a class="btn btn-primary" href="{{U:contact}}">${esc(plan.primaryCta)}</a></div>
+    </div>
+    <ul class="ticks">${plan.services.filter(svc=>s.items[svc.id].thin).map(svc=>`<li id="${svc.id}"><strong>${esc(svc.name)}</strong>${s.items[svc.id].summary?' '+esc(s.items[svc.id].summary):''}</li>`).join('')}</ul>
+  </div>
+</section>
+`:'')+FOOT;
 }
 
 function industriesPage(plan,copy,images){
