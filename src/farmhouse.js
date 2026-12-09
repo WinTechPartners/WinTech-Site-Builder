@@ -13,12 +13,13 @@ import {safeFetch,normalizeTarget} from './network.js';
 import {buildTheme} from './farmhouse-theme.js';
 import {renderSite,completeCopy,imageSlots,guardNumbers,corpusOf,clean,stripDashes,kebab} from './farmhouse-render.js';
 import {generateImage,validCities,buildMap,STATES} from './farmhouse-assets.js';
+import {reviewSite} from './farmhouse-qa.js';
 export {stripDashes};
 
 export const TEMPLATE=path.join(ROOT,'farmhouse','template');
 export const QUEUE_FILE=path.join(ROOT,'farmhouse','queue.json');
 export const WORK=path.join(DATA,'farmhouse');
-export const RUNNING=['researching','planning','writing','illustrating','building','repairing'];
+export const RUNNING=['researching','planning','writing','illustrating','building','repairing','reviewing'];
 const MAX_IMAGES=8;
 const ID_PATTERN=/^[-a-zA-Z0-9_.]+\/[-a-zA-Z0-9_.:]+$/;
 const STOP_RETRY=/BUDGET_CAP|BILLING_ANOMALY|CANCELLED|MODEL_CALLS_DISABLED|Prompt too large|EXISTING_PROSPECT_PROTECTED/;
@@ -197,7 +198,7 @@ export class FarmhouseBuilder{
       if(this.store.fhList().some(j=>j.domain===domain))continue;
       let slug=slugFor(domain);while(this.store.fhList().some(j=>j.slug===slug))slug+='-2';
       const now=new Date().toISOString();
-      const job={id:crypto.randomUUID(),token:crypto.randomBytes(24).toString('hex'),slug,name:String(entry.name||domain).slice(0,120),domain,url,state:'queued',created:now,updated:now,events:[],builder:null,budgetCapMicro:cap,gate:null,preview:null,error:null,approved:null};
+      const job={id:crypto.randomUUID(),token:crypto.randomBytes(24).toString('hex'),slug,name:String(entry.name||domain).slice(0,120),domain,url,state:entry.waiting?'waiting':'queued',request:entry.request||null,created:now,updated:now,events:[],builder:null,budgetCapMicro:cap,gate:null,preview:null,error:null,approved:null};
       this.store.fhCreate(job);created.push(job);
     }
     return created;
@@ -228,6 +229,16 @@ export class FarmhouseBuilder{
       catch(e){last=e;if(STOP_RETRY.test(e.message))throw e;this.event(job,'Trying the next builder',`${id}: ${e.message}`);}
     }
     throw last||new Error('No usable builder model');
+  }
+  // The QA read goes to a different builder slot than the one that wrote the copy, when there is one.
+  async review(job,messages){
+    const ids=[...this.router.extraModels.keys()],order=[...ids.filter(id=>id!==job.builder),job.builder];let last;
+    for(const id of order.slice(0,3)){
+      this.checkpoint(job);
+      try{return {model:id,value:await this.router.call(job.id,id,'Farmhouse QA review',messages,6000)};}
+      catch(e){last=e;if(STOP_RETRY.test(e.message))throw e;}
+    }
+    throw last||new Error('No reviewer model');
   }
   // The partner's real logo, shown on a white chip in the header. Falls back to a lettermark when it cannot be read.
   async fetchLogo(job,research,imgDir){
@@ -306,7 +317,15 @@ export class FarmhouseBuilder{
       job.pages=site.pages;job.photos=Object.keys(images).length;
       if(fs.existsSync(file('out/desktop/index.html')))job.preview=`/fh/${job.token}/`;
       this.store.fhSave(job);
-      if(result.passed){job.state='ready';this.event(job,'Gates passed. Waiting for your review',`${result.summary.join('; ')}. ${job.photos} photo(s). ${result.warns.length} warning(s).`);return;}
+      if(result.passed){
+        this.event(job,'Gates passed',`${result.summary.join('; ')}. ${job.photos} photo(s). ${result.warns.length} warning(s).`);
+        job.state='reviewing';this.event(job,'QA review');
+        job.qa=await reviewSite(job,dir,research,messages=>this.review(job,messages));
+        // A site a prospect asked for is held when QA blocks it, so nothing unreviewed is emailed. Batch sites stay with you either way.
+        job.state=job.qa.passed||!job.request?'ready':'held';
+        this.event(job,job.qa.passed?'QA passed. Waiting for your review':job.request?'QA held this site for you':'QA found issues. Waiting for your review',job.qa.issues.filter(i=>i.severity==='block').map(i=>i.text).slice(0,4).join(' | '));
+        return;
+      }
     }
     throw new Error(`BUILD_GATES_FAILING: ${job.gate.fails.slice(0,5).join(' | ')}`);
   }

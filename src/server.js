@@ -17,6 +17,7 @@ import {importMigration} from './migration.js';
 import {verifyFontAssets} from './font-assets.js';
 import {stagePublicCatalog,PREVIEW_CONTROLS,publicOrigin,PublicPublisher} from './public-site.js';
 import {FarmhouseBuilder,loadQueue,builderModels,WORK} from './farmhouse.js';
+import {requestSite,promoteWaiting,deliverPending,publicStatus,visitorHash} from './offer.js';
 
 const MIME={'.woff2':'font/woff2','.json':'application/json; charset=utf-8','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.xml':'application/xml; charset=utf-8','.txt':'text/plain; charset=utf-8'};
 function send(res,status,body,type='application/json; charset=utf-8'){res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(typeof body==='object'&&!Buffer.isBuffer(body)?JSON.stringify(body):body);}
@@ -52,6 +53,18 @@ export function createServers(options={}){
       const u=new URL(req.url,'http://localhost');
       if(u.pathname==='/ws'||u.pathname.startsWith('/ws/')||u.pathname.startsWith('/p/')||u.pathname.startsWith('/fh/')||u.pathname.startsWith('/fonts/')||u.pathname==='/preview-controls.js')return preview.emit('request',req,res);
       if(u.pathname==='/api/health')return send(res,200,{ok:true,paidCallsEnabled:process.env.MODEL_CALLS_ENABLED!=='false',workerEnabled:process.env.WORKER_ENABLED!=='false',scannerPassMark:80,keyConfigured:!!router.getKey(),budgetCap:0.5,previewOrigin:PREVIEW_ORIGIN,publicPreview:/^https:\/\//.test(PREVIEW_ORIGIN),models:MODELS,publicSiteOrigin:publicOrigin(),publicPublishing:process.env.PUBLIC_PUBLISH_ENABLED==='true'});
+      // Public offer page. No management token: it can only queue one limited build per request and never returns a preview link.
+      const offerHost=String(req.headers.host||'').split(':')[0].toLowerCase()===String(process.env.OFFER_HOST||'sitebuilder.wintechpartners.com').toLowerCase();
+      if(req.method==='POST'&&u.pathname==='/offer/request'){
+        if(req.headers.origin&&req.headers.origin!==`http://${req.headers.host}`&&req.headers.origin!==`https://${req.headers.host}`)return send(res,403,{error:'Cross-origin request blocked'});
+        const body=await readBody(req,4000);
+        if(body.fax)return send(res,202,{status:'building',id:null});
+        const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim();
+        const result=requestSite(farmhouse,store,{email:body.email,domain:body.domain,visitor:visitorHash(ip,localAdminToken)});
+        farmhouse.tick();return send(res,202,result);
+      }
+      if(req.method==='GET'&&u.pathname==='/offer/status'){const id=u.searchParams.get('id')||'';return send(res,200,{status:/^[a-f0-9-]{36}$/.test(id)?publicStatus(store.fhGet(id)):'unknown'});}
+      if(req.method==='GET'&&(u.pathname==='/start'||(offerHost&&u.pathname==='/')))return send(res,200,fs.readFileSync(path.join(ROOT,'public/offer.html')),MIME['.html']);
       if(u.pathname.startsWith('/api/')){
         if(req.headers.authorization!==`Bearer ${localAdminToken}`)return send(res,401,{error:'Management access required'});
         if(req.headers.origin && req.headers.origin!==`http://${req.headers.host}` && req.headers.origin!==`https://${req.headers.host}`)return send(res,403,{error:'Cross-origin management request blocked'});
@@ -92,10 +105,10 @@ export function createServers(options={}){
         if(fh&&req.method==='POST'){
           const job=store.fhGet(fh[1]);if(!job)return send(res,404,{error:'Farmhouse site not found'});
           if(fh[2]==='stop')return send(res,202,farmhouseJob(farmhouse.cancel(job.id),store));
-          if(fh[2]==='retry'){if(!['failed','cancelled','ready'].includes(job.state))return send(res,409,{error:'Only a stopped, failed or finished site can be rebuilt'});job.state='queued';job.cancelRequested=false;job.error=null;store.fhSave(job);farmhouse.tick();return send(res,202,farmhouseJob(job,store));}
+          if(fh[2]==='retry'){if(!['failed','cancelled','ready','held'].includes(job.state))return send(res,409,{error:'Only a stopped, failed or finished site can be rebuilt'});job.state='queued';job.cancelRequested=false;job.error=null;store.fhSave(job);farmhouse.tick();return send(res,202,farmhouseJob(job,store));}
           const body=await readBody(req);if(body.confirm!=='approve-farmhouse-site')return send(res,400,{error:'Explicit approval required'});
-          if(job.state!=='ready')return send(res,409,{error:'Only a site that passed the build gates can be approved'});
-          job.state='approved';job.approved={at:new Date().toISOString()};store.fhEvent(job,'Approved by you','Ready to deploy with tools/deploy.sh from the WinTech website checkout');return send(res,200,farmhouseJob(job,store));
+          if(!['ready','held'].includes(job.state))return send(res,409,{error:'Only a site that passed the build gates can be approved'});
+          job.state='approved';job.approved={at:new Date().toISOString()};store.fhEvent(job,'Approved by you',job.request?'The preview link is emailed to the prospect within a minute':'Ready to deploy with tools/deploy.sh from the WinTech website checkout');return send(res,200,farmhouseJob(job,store));
         }
         const match=u.pathname.match(/^\/api\/jobs\/([a-f0-9-]+)(\/(?:retry|stop|verify|publish-draft|upgrade-images))?$/);
         if(match){const job=store.get(match[1]);if(!job)return send(res,404,{error:'Job not found'});
@@ -144,7 +157,7 @@ export function createServers(options={}){
         const html=fs.readFileSync(path.join(ROOT,'public/farmhouse.html'),'utf8').replace('__LOCAL_TOKEN__',HOST==='127.0.0.1'?JSON.stringify(localAdminToken):'null');
         return send(res,200,html,MIME['.html']);
       }
-      if(['/app.js','/style.css','/farmhouse.js'].includes(u.pathname))return send(res,200,fs.readFileSync(path.join(ROOT,'public',u.pathname.slice(1))),MIME[path.extname(u.pathname)]);
+      if(['/app.js','/style.css','/farmhouse.js','/offer.js'].includes(u.pathname))return send(res,200,fs.readFileSync(path.join(ROOT,'public',u.pathname.slice(1))),MIME[path.extname(u.pathname)]);
       return send(res,404,'Not found','text/plain');
     }catch(e){return send(res,400,{error:e.message});}
   });
@@ -190,9 +203,10 @@ export function createServers(options={}){
       send(res,200,req.method==='HEAD'?'':fs.readFileSync(filename),MIME[path.extname(name)]||'application/octet-stream');
     }catch{return send(res,400,'Invalid preview request','text/plain');}
   });
-  const timer=setInterval(()=>{if(!migrationActive){worker.tick();farmhouse.tick();}},1500);timer.unref();
+  const timer=setInterval(()=>{if(!migrationActive){worker.tick();farmhouse.tick();}},1500);
+  const offerTimer=setInterval(()=>{if(migrationActive)return;try{promoteWaiting(store);}catch{}deliverPending(store,options.mail||fetch).catch(()=>{});},20000);offerTimer.unref();timer.unref();
   const publishTimer=setInterval(()=>{if(!migrationActive)publisher.tick();},30000);publishTimer.unref();publisher.tick();
-  return {admin,preview,store,worker,farmhouse,token:localAdminToken,close:async()=>{clearInterval(timer);clearInterval(publishTimer);await closeBrowser();await Promise.all([new Promise(r=>admin.close(r)),new Promise(r=>preview.close(r))]);store.db.close();}};
+  return {admin,preview,store,worker,farmhouse,token:localAdminToken,close:async()=>{clearInterval(timer);clearInterval(offerTimer);clearInterval(publishTimer);await closeBrowser();await Promise.all([new Promise(r=>admin.close(r)),new Promise(r=>preview.close(r))]);store.db.close();}};
 }
 function farmhouseJob(job,store){const{calls,...budget}=store.budget(job.id);return {...job,events:job.events.slice(-12),budget,callCount:calls.length};}
 function publicJob(job,store){const{designCss,...rest}=job;if(rest.preview)rest.preview=`${PREVIEW_ORIGIN}/p/${job.token}/`;const draftPreview=fs.existsSync(path.join(DATA,'previews',job.token,'index.html'))?`${PREVIEW_ORIGIN}/p/${job.token}/`:null;return {...rest,draftPreview,publicSlug:store.publicSlug(job.id),publicUrl:publicOrigin()+'/ws/'+store.publicSlug(job.id),budget:store.budget(job.id)};}

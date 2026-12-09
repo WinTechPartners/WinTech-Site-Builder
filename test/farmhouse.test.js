@@ -71,3 +71,47 @@ test('a budget stop is not retried on another builder',async()=>{
   assert.equal(store.fhGet(job.id).state,'failed');assert.deepEqual(models,['a/1']);
   fs.rmSync(path.join(WORK,'budget-fixture'),{recursive:true,force:true});
 });
+
+// Public offer page: limits, waiting list, QA hold and the email guard.
+const {requestSite,promoteWaiting,deliverable,deliverPending,publicStatus}=await import('../src/offer.js');
+const quiet={research:async()=>researchFixture,models:async()=>[{id:'a/1',slot:1,usable:true,input:1,output:1},{id:'b/2',slot:2,usable:true,input:1,output:1}],fetcher:async()=>({url:'https://example.org/',text:''}),build:async()=>({passed:true,fails:[],warns:[],summary:[]})};
+test('a prospect gets one build a day, the daily total is capped, and the rest wait until the allowance opens',()=>{
+  const store=new Store(':memory:'),fh=new FarmhouseBuilder(store,{resume(){},cancel(){}},quiet),day1=new Date('2026-12-10T15:00:00Z');
+  assert.throws(()=>requestSite(fh,store,{email:'nope',domain:'one.example.com',visitor:'v1'},day1),/valid email/);
+  assert.throws(()=>requestSite(fh,store,{email:'a@one.example.com',domain:'not a domain',visitor:'v1'},day1),/website address/);
+  const first=requestSite(fh,store,{email:'a@one.example.com',domain:'https://www.one.example.com/about',visitor:'v1'},day1);
+  assert.equal(first.status,'building');assert.equal(store.fhGet(first.id).state,'queued');assert.equal(store.fhGet(first.id).domain,'one.example.com');
+  const second=requestSite(fh,store,{email:'a@one.example.com',domain:'two.example.com',visitor:'v9'},day1);
+  assert.equal(second.status,'waitlist','same email, second site the same day');assert.equal(store.fhGet(second.id).state,'waiting');
+  assert.equal(requestSite(fh,store,{email:'b@x.example.com',domain:'one.example.com',visitor:'v2'},day1).id,null,'another person never gets a handle on an existing domain');
+  for(let i=0;i<49;i++)assert.equal(requestSite(fh,store,{email:`p${i}@x.example.com`,domain:`site${i}.example.com`,visitor:'w'+i},day1).status,'building');
+  const over=requestSite(fh,store,{email:'late@x.example.com',domain:'late.example.com',visitor:'late'},day1);
+  assert.equal(over.status,'waitlist','the 51st build of the day waits');assert.equal(publicStatus(store.fhGet(over.id)),'waitlist');
+  assert.equal(promoteWaiting(store,day1).length,0,'nothing starts while the day is full');
+  const promoted=promoteWaiting(store,new Date('2026-12-11T00:05:00Z')).map(j=>j.domain);
+  assert.deepEqual(promoted,['two.example.com','late.example.com']);assert.equal(store.fhGet(over.id).state,'queued');
+});
+test('a requested site that QA blocks is held and never emailed, and a passed or approved one is emailed once',async()=>{
+  const store=new Store(':memory:');let verdict={pass:false,issues:[{severity:'block',page:'home',text:'Invented award'}]};
+  const router={extraModels:null,resume(){},cancel(){},async call(jobId,model,purpose){
+    if(purpose==='Farmhouse company brief')return {name:'Fixture IT',facts,services:[],industries:[],vendors:[]};
+    if(purpose==='Farmhouse site plan')return {services:[{name:'Managed IT'}],industries:[],faqs:[],steps:[],colors:{}};
+    if(purpose==='Farmhouse QA review'){assert.equal(model,'b/2','QA uses a different slot than the builder');return verdict;}
+    return {};
+  }};
+  const slug='qa-fixture-'+process.pid,dir=path.join(WORK,slug);fs.rmSync(dir,{recursive:true,force:true});
+  const page='<main>'+['top','services','calc','start','advantage','contact-cta','heroCanvas'].map(id=>`<section id="${id}">`).join('')+' word'.repeat(300)+'</main>';
+  const fh=new FarmhouseBuilder(store,router,{...quiet,build:async()=>{fs.mkdirSync(path.join(dir,'out/desktop/img'),{recursive:true});fs.writeFileSync(path.join(dir,'out/desktop/index.html'),page);for(const f of ['hero.webp','start.webp','about.webp'])fs.writeFileSync(path.join(dir,'out/desktop/img',f),'x');return {passed:true,fails:[],warns:[],summary:[]};}});
+  const {id}=requestSite(fh,store,{email:'owner@qa.example.com',domain:slug+'.example.com',visitor:'v'});
+  await fh.tick();
+  let job=store.fhGet(id);assert.equal(job.state,'held',job.error);assert.equal(job.qa.passed,false);assert.equal(deliverable(job),false);assert.equal(publicStatus(job),'review');
+  const sent=[];process.env.RESEND_API_KEY='re_test';process.env.RESEND_FROM='Sites <sites@example.com>';
+  const mail=async(url,init)=>{sent.push(JSON.parse(init.body));return {ok:true,async json(){return {id:'mail-1'};}};};
+  await deliverPending(store,mail);assert.equal(sent.length,0,'a held site is not emailed');
+  job.state='approved';store.fhSave(job);await deliverPending(store,mail);await deliverPending(store,mail);
+  assert.equal(sent.length,1,'approval sends exactly one email');assert.deepEqual(sent[0].to,['owner@qa.example.com']);assert.ok(sent[0].text.includes('/fh/'+job.token+'/'));
+  assert.equal(publicStatus(store.fhGet(id)),'sent');
+  verdict={pass:true,issues:[]};job=store.fhGet(id);job.state='queued';job.delivered=null;job.delivery=null;store.fhSave(job);await fh.tick();
+  job=store.fhGet(id);assert.equal(job.state,'ready');assert.equal(deliverable(job),true,'a QA pass is deliverable without a person');
+  delete process.env.RESEND_API_KEY;delete process.env.RESEND_FROM;fs.rmSync(dir,{recursive:true,force:true});
+});
