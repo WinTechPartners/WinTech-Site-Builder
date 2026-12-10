@@ -5,7 +5,7 @@ import { Router } from '../src/openrouter.js';
 import { Worker } from '../src/worker.js';
 import { createServers } from '../src/server.js';
 import { getBrowser } from '../src/checks.js';
-import { MODELS,PREVIEW_PORT,PREVIEW_ORIGIN,DESIGN_REVIEW_MODELS } from '../src/config.js';
+import { MODELS,PREVIEW_PORT,PREVIEW_ORIGIN } from '../src/config.js';
 import { DATA } from '../src/config.js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -30,12 +30,12 @@ test('URL to real rendered preview with native scanner, isolated server, form an
  const submitted=await fetch(origin+'/api/jobs',{method:'POST',headers:{Authorization:`Bearer ${app.token}`,'Content-Type':'application/json'},body:JSON.stringify({url:'https://example.org/'})});assert.equal(submitted.status,202);
  const data=await submitted.json();
  for(let i=0;i<900;i++){const j=store.get(data.id);if(['failed','provisional','ready'].includes(j.state))break;await new Promise(r=>setTimeout(r,200));}
- const job=store.get(data.id);assert.equal(job.state,'provisional',job.error||job.phase);assert.equal(job.attempts,1);assert.equal(job.latestScan.report.verified,false);assert.equal(job.firstPass.scores.overall,job.latestScan.report.scores.overall);assert.equal(job.latestScan.browser.screenshots.length,9);assert.equal(store.budget(job.id).calls.length,4+DESIGN_REVIEW_MODELS.length);assert.ok(store.budget(job.id).accounted<.5);assert.ok(job.preview);
+ const job=store.get(data.id);assert.equal(job.state,'provisional',job.error||job.phase);assert.equal(job.attempts,1);assert.equal(job.latestScan.report.verified,false);assert.equal(job.firstPass.scores.overall,job.latestScan.report.scores.overall);assert.equal(job.latestScan.browser.screenshots.length,9);assert.equal(store.budget(job.id).calls.length,3,'a site that passes the scanner target publishes without paid review calls');assert.ok(store.budget(job.id).accounted<.5);assert.ok(job.preview);
  const response=await fetch(job.preview);assert.equal(response.status,200);assert.match(response.headers.get('x-robots-tag'),/noindex/);assert.match(response.headers.get('content-security-policy'),/form-action 'none'/);assert.ok(!(await response.text()).includes('fixture-key'));
  assert.equal((await fetch(`${PREVIEW_ORIGIN}/api/jobs`)).status,404);
  assert.equal((await fetch(job.preview+'services')).status,200);
  const page=await(await getBrowser()).newPage();await page.goto(job.preview);assert.equal(await page.$eval('.type-probe',e=>getComputedStyle(e).fontSize),'23px','renderer must preserve the designer typography');assert.equal(await page.$eval('.brand-kicker',e=>getComputedStyle(e).fontSize),'12px','utility labels retain their intentional hierarchy');await page.type('#name','Fixture Person');await page.type('#email','fixture@example.org');await page.click('button[type="submit"]');await page.waitForSelector('[role="status"]');assert.match(await page.$eval('[role="status"]',e=>e.textContent),/No information was sent/);await page.close();
- const duplicate=await(await fetch(origin+'/api/jobs',{method:'POST',headers:{Authorization:`Bearer ${app.token}`,'Content-Type':'application/json'},body:JSON.stringify({url:'https://example.org/'})})).json();assert.equal(duplicate.id,job.id);assert.equal(requests,4+DESIGN_REVIEW_MODELS.length);
+ const duplicate=await(await fetch(origin+'/api/jobs',{method:'POST',headers:{Authorization:`Bearer ${app.token}`,'Content-Type':'application/json'},body:JSON.stringify({url:'https://example.org/'})})).json();assert.equal(duplicate.id,job.id);assert.equal(requests,3);
 });
 
 
