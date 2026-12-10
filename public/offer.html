@@ -60,7 +60,13 @@ ol.how{margin:0 0 44px;padding:0;list-style:none;display:grid;gap:14px}
 ol.how li{background:#F5F3FB;border:1px solid #D9D2EF;border-radius:12px;padding:18px 20px}
 ol.how strong{display:block;font-size:18px;margin:0 0 4px}
 ol.how span{font-size:16px;color:#131623}
-details.research{background:#F5F3FB;border:1px solid #D9D2EF;border-radius:14px}
+.why{background:#0B0A33;color:#ffffff;border-radius:16px;border-top:6px solid #C238AB;padding:34px 28px 28px;scroll-margin-top:16px}
+.why-label{font-size:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#B79BF2;margin:0 0 8px}
+.why h2{font-size:clamp(28px,4vw,40px);line-height:1.15;font-weight:300;color:#ffffff;margin:0 0 14px}
+.why h2 strong{font-weight:600;color:#B79BF2}
+.why-text{font-size:19px;color:#ffffff;margin:0 0 24px;max-width:40em}
+details.research{background:#ffffff;color:#131623;border:1px solid #D9D2EF;border-radius:12px}
+details.research summary{border-left:6px solid #6D36C4;border-radius:12px}
 details.research summary{cursor:pointer;padding:20px 24px;font-size:20px;font-weight:600;color:#131623}
 details.research summary span{display:block;font-size:16px;font-weight:400;color:#131623;margin-top:2px}
 .paper{padding:4px 24px 28px;max-width:46em}
@@ -98,7 +104,7 @@ ol.refs li{font-size:16px;margin:0 0 12px;color:#131623;overflow-wrap:anywhere}
           <p class="count" id="statCount" aria-live="polite"></p>
         </div>
 
-        <p class="proof">We are not making this up. <a href="#research" id="openResearch">Read the research and the sources</a>.</p>
+        <p class="proof">We are not making this up. <a href="#why-h" id="openResearch">Read the research and the sources</a>.</p>
       </div>
 
       <div>
@@ -114,7 +120,7 @@ ol.refs li{font-size:16px;margin:0 0 12px;color:#131623;overflow-wrap:anywhere}
             <div class="trap" aria-hidden="true"><label for="fax">Leave this empty</label><input id="fax" name="fax" type="text" tabindex="-1" autocomplete="off"></div>
             <button type="submit" id="go">Build my preview</button>
           </form>
-          <p class="note">Building takes 15 to 20 minutes. We check every site before it goes out, then email you a private link. Nothing on your live website changes.</p>
+          <p class="note">Building takes 15 to 20 minutes. This is an early look, not a finished site. We give it a quick check, then email you a private link. Nothing on your live website changes.</p>
         </section>
 
         <section class="panel result" id="resultPanel" aria-live="polite" hidden>
@@ -131,13 +137,17 @@ ol.refs li{font-size:16px;margin:0 0 12px;color:#131623;overflow-wrap:anywhere}
   <div class="wrap">
     <h2 class="sec">How the preview works</h2>
     <ol class="how">
-      <li><strong>1. We research your business</strong><span>Your services, industries, location and brand colors, taken from your own website.</span></li>
-      <li><strong>2. We build the preview</strong><span>A full multi-page site with photos, written only from what you publish.</span></li>
-      <li><strong>3. We check it, then email you</strong><span>Each site is reviewed before the private link is sent to you.</span></li>
+      <li><strong>1. We research you, specifically</strong><span>We already know the IT channel. This step is about you: the services you offer, the industries you serve, where you work and your brand colors, all taken from your own website.</span></li>
+      <li><strong>2. We build a first look</strong><span>This is not even a version one. It shows what your site could be, using only what is on your current site. We make no recommendations yet. We have them, and they would make it better.</span></li>
+      <li><strong>3. We let you know when it is finished</strong><span>The preview gets a quick check first, only to confirm it meets a minimum standard. Treat it as an idea of what is possible. Once we can work with you and tune it, it will most likely be a much better site.</span></li>
     </ol>
 
+    <section class="why" aria-labelledby="why-h">
+      <p class="why-label">Why we build this way</p>
+      <h2 id="why-h">Our sites are built on <strong>research, not guesswork</strong></h2>
+      <p class="why-text">Most website builders hand the job to AI and accept whatever comes back. We did the research first, then gave our AI a set of rules to follow. Every choice on a site we build has a reason behind it, and here you can check those reasons yourself.</p>
     <details class="research" id="research">
-      <summary>The research behind these numbers<span>Why an up-to-date website matters for IT providers, with every source listed.</span></summary>
+      <summary>Read the research and every source<span>Why an up-to-date website matters for IT providers. 44 statistics, 11 references.</span></summary>
       <div class="paper">
         <p class="meta">Research summary, December 2026. Every figure below was checked against the page it comes from. Where a source is a small poll or does not name its underlying study, we say so.</p>
 
@@ -188,6 +198,7 @@ ol.refs li{font-size:16px;margin:0 0 12px;color:#131623;overflow-wrap:anywhere}
         </ol>
       </div>
     </details>
+    </section>
   </div>
 </main>
 <script src="/offer.js" defer></script>
