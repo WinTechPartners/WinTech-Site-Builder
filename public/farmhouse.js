@@ -18,11 +18,13 @@ async function refresh(){
     const tr=el('tr');
     const who=el('td');who.append(el('strong',j.name),el('span',j.domain,'detail'));
     const state=el('td');state.append(el('span',j.state,'state '+j.state),el('span',j.error||j.phase||'','detail'));
+    if(j.state==='held')for(const i of(j.qa?.issues||[]).filter(i=>i.severity==='block'))state.append(el('span',`QA (${i.page}): ${i.text}`,'detail'));
     const gate=el('td');if(j.gate){gate.append(el('span',j.gate.passed?'PASS':`FAIL (${j.gate.fails.length})`,'state '+(j.gate.passed?'ready':'failed')));for(const f of j.gate.fails.slice(0,3))gate.append(el('span',f,'detail'));if(j.gate.summary?.[1])gate.append(el('span',j.gate.summary[1],'detail'));}
     const actions=el('td');const box=el('div',null,'actions');
     if(j.preview){const a=el('a','Open preview');a.href=j.preview;a.target='_blank';a.rel='noopener';box.append(a);}
     if(['queued','researching','planning','writing','building','repairing'].includes(j.state))box.append(button('Stop',()=>api(`/api/farmhouse/${j.id}/stop`,{method:'POST'}),true));
-    if(['failed','cancelled'].includes(j.state))box.append(button('Retry',()=>api(`/api/farmhouse/${j.id}/retry`,{method:'POST'}),true));
+    if(['failed','cancelled','held'].includes(j.state))box.append(button(j.state==='held'?'Rebuild':'Retry',()=>api(`/api/farmhouse/${j.id}/retry`,{method:'POST'}),true));
+    if(j.state==='held')box.append(button('Approve and email',()=>confirm(`Approve the ${j.name} site and email the preview link to ${j.request?.email||'the prospect'}?`)&&api(`/api/farmhouse/${j.id}/approve`,{method:'POST',body:JSON.stringify({confirm:'approve-farmhouse-site'})})));
     if(j.state==='ready')box.append(button('Approve',()=>confirm(`Approve the ${j.name} site for deployment?`)&&api(`/api/farmhouse/${j.id}/approve`,{method:'POST',body:JSON.stringify({confirm:'approve-farmhouse-site'})})));
     actions.append(box);
     tr.append(who,state,el('td',j.builder||'not yet'),gate,el('td',`$${j.budget.accounted.toFixed(3)} of $${j.budget.cap.toFixed(2)}`),actions);
