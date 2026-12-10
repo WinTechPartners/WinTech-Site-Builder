@@ -23,6 +23,34 @@
       }).catch(function(){poll(id,email);});
     },30000);
   }
+  // Rotating statistics. Every figure here is cited in the research section of offer.html.
+  var STATS=[
+    ['83%','of people judge a website\'s credibility in under 20 seconds.','Clutch consumer survey, 2025'],
+    ['87%','have left a website immediately because it did not look trustworthy.','Clutch consumer survey, 2025'],
+    ['57%','of IT providers polled are not confident their website turns visitors into qualified leads.','IN2communications audience poll, 2026'],
+    ['60%','of reseller websites do not accurately represent the vendors they work with.','ChannelBridge analysis of reseller websites, 2025'],
+    ['68%','of tech companies studied had messaging that AI engines struggled to interpret.','Study of 370 UK startups, reported by IT Europa'],
+    ['1.38B','websites were online at the end of 2025. Yours has to stand out from all of them.','Netcraft Web Server Survey, December 2025'],
+    ['252,000','new websites launch every day, about one every three seconds.','Siteefy, cited by Figma, 2026']
+  ];
+  var stat=document.getElementById('stat'),statNum=document.getElementById('statNum'),statText=document.getElementById('statText'),statSrc=document.getElementById('statSrc');
+  var toggle=document.getElementById('statToggle'),dots=document.getElementById('statDots'),at=0,paused=false,hover=false;
+  STATS.forEach(function(){dots.appendChild(document.createElement('i'));});
+  function paint(){
+    var s=STATS[at];statNum.textContent=s[0];statText.textContent=s[1];statSrc.textContent=s[2];
+    for(var i=0;i<dots.children.length;i++)dots.children[i].className=i===at?'on':'';
+    stat.classList.remove('in');void stat.offsetWidth;stat.classList.add('in');
+  }
+  paint();
+  setInterval(function(){if(paused||hover||document.hidden)return;at=(at+1)%STATS.length;paint();},5000);
+  stat.addEventListener('mouseenter',function(){hover=true;});
+  stat.addEventListener('mouseleave',function(){hover=false;});
+  toggle.addEventListener('click',function(){paused=!paused;toggle.textContent=paused?'Play':'Pause';toggle.setAttribute('aria-pressed',String(paused));});
+  var research=document.getElementById('research');
+  function openResearch(){research.open=true;}
+  document.getElementById('openResearch').addEventListener('click',openResearch);
+  if(location.hash==='#research')openResearch();
+
   form.addEventListener('submit',function(event){
     event.preventDefault();error.hidden=true;
     var body={domain:form.domain.value,email:form.email.value,fax:form.fax.value};

@@ -5,65 +5,169 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>See your website rebuilt | WinTech Site Builder</title>
-<meta name="description" content="Enter your website address and WinTech builds a private preview of a new site from what you already publish. Ready in 15 to 20 minutes.">
+<meta name="description" content="Buyers judge a website in seconds. Enter your website address and WinTech builds a private preview of an up-to-date site from what you already publish. Ready in 15 to 20 minutes.">
 <style>
 *{box-sizing:border-box}
 body{margin:0;font:17px/1.6 system-ui,"Segoe UI",Arial,sans-serif;color:#16181d;background:#f4f5f7}
-main{max-width:720px;margin:0 auto;padding:48px 20px 64px}
-.brand{font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#1d3f8a;margin:0 0 20px}
-h1{font-size:clamp(30px,6vw,44px);line-height:1.15;margin:0 0 14px;letter-spacing:-.01em}
-p.lead{font-size:19px;color:#2b3140;margin:0 0 28px}
-.panel{background:#ffffff;border:1px solid #c9ced8;border-radius:14px;padding:26px}
+a{color:#1d3f8a}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.hero{background:#0c1a3d;color:#ffffff;padding:36px 0 56px}
+.brand{font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#cfe0ff;margin:0 0 28px}
+.hero-grid{display:grid;gap:36px;align-items:start}
+@media (min-width:920px){.hero-grid{grid-template-columns:1.1fr .9fr;gap:56px}}
+h1{font-size:clamp(32px,5.2vw,52px);line-height:1.1;margin:0 0 16px;letter-spacing:-.015em}
+p.lead{font-size:19px;color:#e6ecf8;margin:0 0 28px;max-width:34em}
+.stat{border-left:4px solid #7fb0ff;padding:4px 0 4px 20px;min-height:236px}
+.stat-label{font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#cfe0ff;margin:0 0 4px}
+.stat-num{display:inline-block;font-size:clamp(60px,12vw,104px);font-weight:800;line-height:1;letter-spacing:-.03em;color:#ffffff;margin:0;transform-origin:left center;animation:pulse 2.4s ease-in-out infinite}
+.stat-text{font-size:21px;line-height:1.35;font-weight:600;color:#ffffff;margin:10px 0 8px;max-width:24em}
+.stat-src{font-size:14px;color:#cfe0ff;margin:0}
+.stat.in .stat-body{animation:rise .55s cubic-bezier(.2,.7,.2,1)}
+@keyframes pulse{0%,100%{transform:scale(1);text-shadow:0 0 0 rgba(127,176,255,0)}50%{transform:scale(1.045);text-shadow:0 0 28px rgba(127,176,255,.75)}}
+@keyframes rise{from{transform:translateY(22px)}to{transform:translateY(0)}}
+.stat-ctl{display:flex;align-items:center;gap:14px;margin:14px 0 0}
+.dots{display:flex;gap:6px}
+.dots i{width:22px;height:5px;border-radius:3px;background:#4a5f96}
+.dots i.on{background:#ffffff}
+button.ghost{width:auto;min-height:36px;padding:6px 14px;font-size:14px;font-weight:700;border-radius:8px;border:1px solid #cfe0ff;background:#0c1a3d;color:#ffffff;cursor:pointer}
+.proof{margin:26px 0 0;font-size:17px;color:#e6ecf8}
+.proof a{color:#ffffff;font-weight:700}
+.panel{background:#ffffff;color:#16181d;border:1px solid #c9ced8;border-radius:14px;padding:26px}
+.panel h2{font-size:24px;line-height:1.2;margin:0 0 6px}
+.panel .sub{font-size:16px;color:#2b3140;margin:0 0 18px}
 label{display:block;font-size:15px;font-weight:700;color:#16181d;margin:0 0 6px}
 input{width:100%;font:inherit;padding:12px 14px;border:1px solid #6b7282;border-radius:8px;margin:0 0 18px;background:#ffffff;color:#16181d}
+input::placeholder{color:#5a6172}
 button{font:inherit;font-weight:700;width:100%;min-height:52px;padding:12px 18px;border-radius:8px;border:1px solid #1d3f8a;background:#1d3f8a;color:#ffffff;cursor:pointer}
 button[disabled]{background:#4a5568;border-color:#4a5568;cursor:wait}
-button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #c2410c;outline-offset:2px}
+button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
 .trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .note{font-size:15px;color:#3b4150;margin:16px 0 0}
 .msg{margin:0 0 18px;padding:14px 16px;border-radius:8px;font-weight:600}
 .msg.error{background:#fdecea;border:1px solid #9b2c22;color:#7a1f17}
-.result h2{font-size:26px;line-height:1.2;margin:0 0 10px}
 .result p{margin:0 0 12px;color:#2b3140}
 .status{font-size:15px;font-weight:700;color:#1d3f8a}
-ol.how{margin:36px 0 0;padding:0;list-style:none;display:grid;gap:14px}
-ol.how li{background:#ffffff;border:1px solid #c9ced8;border-radius:12px;padding:16px 18px}
-ol.how strong{display:block;font-size:17px}
+main{padding:44px 0 72px}
+h2.sec{font-size:28px;line-height:1.2;margin:0 0 18px}
+ol.how{margin:0 0 44px;padding:0;list-style:none;display:grid;gap:14px}
+@media (min-width:760px){ol.how{grid-template-columns:repeat(3,1fr)}}
+ol.how li{background:#ffffff;border:1px solid #c9ced8;border-radius:12px;padding:18px 20px}
+ol.how strong{display:block;font-size:18px;margin:0 0 4px}
 ol.how span{font-size:16px;color:#2b3140}
-a{color:#1d3f8a}
+details.research{background:#ffffff;border:1px solid #c9ced8;border-radius:14px}
+details.research summary{cursor:pointer;padding:20px 24px;font-size:20px;font-weight:700;color:#16181d}
+details.research summary span{display:block;font-size:16px;font-weight:400;color:#2b3140;margin-top:2px}
+.paper{padding:4px 24px 28px;max-width:46em}
+.paper h3{font-size:21px;line-height:1.25;margin:28px 0 8px}
+.paper p{margin:0 0 14px;color:#22262f}
+.paper sup{font-size:13px;font-weight:700;line-height:0}
+.paper sup a{text-decoration:none;padding:0 2px}
+.paper .meta{font-size:15px;color:#3b4150}
+ol.refs{padding-left:22px;margin:0}
+ol.refs li{font-size:16px;margin:0 0 12px;color:#22262f;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){.stat-num,.stat.in .stat-body{animation:none}}
 </style>
 </head>
 <body>
+<header class="hero">
+  <div class="wrap">
+    <p class="brand">WinTech Site Builder</p>
+    <div class="hero-grid">
+      <div>
+        <h1>Buyers judge your website before they ever call you</h1>
+        <p class="lead">An out-of-date site loses people in seconds, and most of them never tell you. Here is what the research says, and a way to see your own site brought up to date.</p>
+
+        <div class="stat" id="stat" aria-label="Website statistics, changing every 5 seconds">
+          <p class="stat-label">Why it matters</p>
+          <div class="stat-body">
+            <p class="stat-num" id="statNum">83%</p>
+            <p class="stat-text" id="statText">of people judge a website's credibility in under 20 seconds.</p>
+            <p class="stat-src" id="statSrc">Clutch consumer survey, 2025</p>
+          </div>
+        </div>
+        <div class="stat-ctl">
+          <button type="button" class="ghost" id="statToggle" aria-pressed="false">Pause</button>
+          <div class="dots" id="statDots" aria-hidden="true"></div>
+        </div>
+
+        <p class="proof">We are not making this up. <a href="#research" id="openResearch">Read the research and the sources</a>.</p>
+      </div>
+
+      <div>
+        <section class="panel" id="formPanel" aria-labelledby="form-h">
+          <h2 id="form-h">See your website rebuilt</h2>
+          <p class="sub">We read what you already publish and build a private preview of a new site for your business.</p>
+          <div class="msg error" id="error" role="alert" hidden></div>
+          <form id="offerForm" novalidate>
+            <label for="domain">Your website address</label>
+            <input id="domain" name="domain" type="text" inputmode="url" autocomplete="url" placeholder="yourcompany.com" required>
+            <label for="email">Email to send the preview to</label>
+            <input id="email" name="email" type="email" autocomplete="email" placeholder="you@yourcompany.com" required>
+            <div class="trap" aria-hidden="true"><label for="fax">Leave this empty</label><input id="fax" name="fax" type="text" tabindex="-1" autocomplete="off"></div>
+            <button type="submit" id="go">Build my preview</button>
+          </form>
+          <p class="note">Building takes 15 to 20 minutes. We check every site before it goes out, then email you a private link. Nothing on your live website changes.</p>
+        </section>
+
+        <section class="panel result" id="resultPanel" aria-live="polite" hidden>
+          <h2 id="resultTitle"></h2>
+          <p id="resultText"></p>
+          <p class="status" id="resultStatus"></p>
+        </section>
+      </div>
+    </div>
+  </div>
+</header>
+
 <main>
-  <p class="brand">WinTech Site Builder</p>
-  <h1>See your website rebuilt</h1>
-  <p class="lead">Enter your website address. We read what you already publish and build a private preview of a new site for your business.</p>
+  <div class="wrap">
+    <h2 class="sec">How the preview works</h2>
+    <ol class="how">
+      <li><strong>1. We research your business</strong><span>Your services, industries, location and brand colors, taken from your own website.</span></li>
+      <li><strong>2. We build the preview</strong><span>A full multi-page site with photos, written only from what you publish.</span></li>
+      <li><strong>3. We check it, then email you</strong><span>Each site is reviewed before the private link is sent to you.</span></li>
+    </ol>
 
-  <section class="panel" id="formPanel" aria-labelledby="form-h">
-    <h2 id="form-h" style="font-size:22px;margin:0 0 16px">Build my preview</h2>
-    <div class="msg error" id="error" role="alert" hidden></div>
-    <form id="offerForm" novalidate>
-      <label for="domain">Your website address</label>
-      <input id="domain" name="domain" type="text" inputmode="url" autocomplete="url" placeholder="yourcompany.com" required>
-      <label for="email">Email to send the preview to</label>
-      <input id="email" name="email" type="email" autocomplete="email" placeholder="you@yourcompany.com" required>
-      <div class="trap" aria-hidden="true"><label for="fax">Leave this empty</label><input id="fax" name="fax" type="text" tabindex="-1" autocomplete="off"></div>
-      <button type="submit" id="go">Build my preview</button>
-    </form>
-    <p class="note">Building takes 15 to 20 minutes. We check every site before it goes out, then email you a private link. Nothing on your live website changes.</p>
-  </section>
+    <details class="research" id="research">
+      <summary>The research behind these numbers<span>Why an up-to-date website matters for IT providers, with every source listed.</span></summary>
+      <div class="paper">
+        <p class="meta">Research summary, December 2026. Every figure below was checked against the page it comes from. Where a source is a small poll or does not name its underlying study, we say so.</p>
 
-  <section class="panel result" id="resultPanel" aria-live="polite" hidden>
-    <h2 id="resultTitle"></h2>
-    <p id="resultText"></p>
-    <p class="status" id="resultStatus"></p>
-  </section>
+        <h3>1. The web is crowded</h3>
+        <p>Netcraft's December 2025 Web Server Survey counted 1,389,596,802 websites.<sup><a href="#ref1">[1]</a></sup> Figma's 2026 roundup of web design statistics, citing Siteefy, puts new launches at about 252,000 a day, roughly one every three seconds.<sup><a href="#ref2">[2]</a></sup></p>
+        <p>Your website is not only compared with the provider across town. It is compared with every other site a buyer has seen that week, and their sense of what a current website looks like moves every year.</p>
 
-  <ol class="how">
-    <li><strong>1. We research your business</strong><span>Your services, industries, location and brand colors, taken from your own website.</span></li>
-    <li><strong>2. We build the preview</strong><span>A full multi-page site with photos, written only from what you publish.</span></li>
-    <li><strong>3. We check it, then email you</strong><span>Each site is reviewed before the private link is sent to you.</span></li>
-  </ol>
+        <h3>2. Visitors decide fast, and they decide on how the site looks</h3>
+        <p>Clutch surveyed 263 US consumers in June 2025.<sup><a href="#ref3">[3]</a></sup> It found that 83% judge a website's credibility in under 20 seconds: 28% almost immediately and 55% within 10 to 20 seconds. In the same survey, 87% said they had left a website immediately because it did not look trustworthy.</p>
+        <p>This was a survey of consumers, not of IT buyers specifically. But the person choosing an IT provider is the same person who closes a tab when a site looks neglected. Twenty seconds is not enough time to read your service pages. It is enough time to notice a dated layout, an old copyright year or a stock photo from another decade.</p>
+
+        <h3>3. IT providers know their sites are underperforming</h3>
+        <p>IN2communications, a marketing firm that works with the IT channel, polled its audience and found that 57% were not confident their website turns visitors into qualified leads.<sup><a href="#ref4">[4]</a></sup> The same article reports that 62% of IT buyers say their website experience directly affects their buying decision, and that 68% of B2B buyers prefer to research on their own before they speak to sales. The article does not name the studies behind those two figures, so treat them as directional.</p>
+        <p>ChannelBridge analyzed thousands of reseller websites (MSPs, MSSPs, VARs and similar) and reported that 60% do not accurately represent the vendors those companies work with.<sup><a href="#ref5">[5]</a></sup> A site that lists the wrong partners, or leaves out the ones you sell today, tells a buyer the rest of the page may be out of date too.</p>
+
+        <h3>4. AI tools now read your site before the buyer does</h3>
+        <p>More buyers start with a question to an AI assistant. The assistant reads a set of websites, summarizes them and names a few options. If your site does not say plainly what you do and who you do it for, you are harder to include in that answer.</p>
+        <p>IT Europa reported on research covering 370 funded UK technology startups, 30 of them in IT services, hosting, telecoms or MSP-related work. It found that 68% had messaging that AI engines struggled to interpret, with an average clarity score of 45.5 out of 75.<sup><a href="#ref6">[6]</a></sup> The pattern the researchers describe is familiar in the channel: pages that list technologies instead of the business results a client gets.</p>
+
+        <h3>5. What an up-to-date site does differently</h3>
+        <p>Taken together, the research points to four things. The site looks current in the first few seconds. It states the outcomes you deliver in plain language. It shows the services and vendors you sell today. And its text is clear enough for both a person and an AI assistant to understand without guessing.</p>
+        <p>The preview we build is meant to show you that version of your own business. It is written only from what you already publish, so nothing in it is invented.</p>
+
+        <h3>6. What we left out</h3>
+        <p>Some numbers that circulate widely did not make it onto this page. The claim that 94% of first impressions are design related is repeated everywhere, but we could not confirm it at a primary source, so we do not use it. We also left out vendor claims about AI chat closing sales several times faster, because we could not trace them to a study.</p>
+
+        <h3>References</h3>
+        <ol class="refs">
+          <li id="ref1">Netcraft. <em>December 2025 Web Server Survey.</em> Published December 31, 2025. <a href="https://www.netcraft.com/blog/december-2025-web-server-survey" target="_blank" rel="noopener">netcraft.com/blog/december-2025-web-server-survey</a></li>
+          <li id="ref2">Figma. <em>60+ Web Design Statistics for 2026.</em> Cites Netcraft (2025) for the total and Siteefy (2026) for new sites per day. <a href="https://www.figma.com/resource-library/web-design-statistics/" target="_blank" rel="noopener">figma.com/resource-library/web-design-statistics</a></li>
+          <li id="ref3">Clutch. <em>What Trustworthy Websites Look Like in 2025 (According to Consumers).</em> Survey of 263 US consumers, June 24, 2025; updated March 24, 2026. <a href="https://clutch.co/resources/what-trustworthy-websites-look-like-2025" target="_blank" rel="noopener">clutch.co/resources/what-trustworthy-websites-look-like-2025</a></li>
+          <li id="ref4">IN2communications. <em>Why Your Website Isn't Generating IT and Cybersecurity Leads and How to Fix It.</em> January 16, 2026. The 57% figure is IN2's own audience poll; sample size not stated. <a href="https://in2communications.com/why-your-website-isnt-generating-it-and-cybersecurity-leads/" target="_blank" rel="noopener">in2communications.com/why-your-website-isnt-generating-it-and-cybersecurity-leads</a></li>
+          <li id="ref5">ChannelBridge. <em>Scaling Content Distribution: A Must-Do for Channel Marketing Leaders That Want To Grow Revenue.</em> January 19, 2025. ChannelBridge's own analysis; exact sample size not stated. <a href="https://www.channelbridge.ai/blog-scaling-content-distribution-a-must-do/" target="_blank" rel="noopener">channelbridge.ai/blog-scaling-content-distribution-a-must-do</a></li>
+          <li id="ref6">IT Europa. <em>AI messaging service targets growth opportunity for MSPs and VARs.</em> Reports research on 370 funded UK startups, released with the agency Positive and Fast Growth Advisors. <a href="https://www.iteuropa.com/news/ai-messaging-service-targets-growth-opportunity-msps-and-vars" target="_blank" rel="noopener">iteuropa.com/news/ai-messaging-service-targets-growth-opportunity-msps-and-vars</a></li>
+        </ol>
+      </div>
+    </details>
+  </div>
 </main>
 <script src="/offer.js" defer></script>
 </body>
