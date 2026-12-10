@@ -17,7 +17,7 @@ a{color:#1d3f8a}
 @media (min-width:920px){.hero-grid{grid-template-columns:1.1fr .9fr;gap:56px}}
 h1{font-size:clamp(32px,5.2vw,52px);line-height:1.1;margin:0 0 16px;letter-spacing:-.015em}
 p.lead{font-size:19px;color:#e6ecf8;margin:0 0 28px;max-width:34em}
-.stat{border-left:4px solid #7fb0ff;padding:4px 0 4px 20px;min-height:236px}
+.stat{border-left:4px solid #7fb0ff;padding:4px 0 4px 20px;min-height:290px}
 .stat-label{font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#cfe0ff;margin:0 0 4px}
 .stat-num{display:inline-block;font-size:clamp(60px,12vw,104px);font-weight:800;line-height:1;letter-spacing:-.03em;color:#ffffff;margin:0;transform-origin:left center;animation:pulse 2.4s ease-in-out infinite}
 .stat-text{font-size:21px;line-height:1.35;font-weight:600;color:#ffffff;margin:10px 0 8px;max-width:24em}
@@ -25,11 +25,11 @@ p.lead{font-size:19px;color:#e6ecf8;margin:0 0 28px;max-width:34em}
 .stat.in .stat-body{animation:rise .55s cubic-bezier(.2,.7,.2,1)}
 @keyframes pulse{0%,100%{transform:scale(1);text-shadow:0 0 0 rgba(127,176,255,0)}50%{transform:scale(1.045);text-shadow:0 0 28px rgba(127,176,255,.75)}}
 @keyframes rise{from{transform:translateY(22px)}to{transform:translateY(0)}}
-.stat-ctl{display:flex;align-items:center;gap:14px;margin:14px 0 0}
-.dots{display:flex;gap:6px}
-.dots i{width:22px;height:5px;border-radius:3px;background:#4a5f96}
-.dots i.on{background:#ffffff}
-button.ghost{width:auto;min-height:36px;padding:6px 14px;font-size:14px;font-weight:700;border-radius:8px;border:1px solid #cfe0ff;background:#0c1a3d;color:#ffffff;cursor:pointer}
+.stat-ctl{display:flex;align-items:center;gap:10px;margin:14px 0 0;flex-wrap:wrap}
+.count{font-size:15px;font-weight:700;color:#cfe0ff;margin:0}
+button.ghost{width:auto;min-height:44px;padding:6px 16px;font-size:15px;font-weight:700;border-radius:8px;border:1px solid #cfe0ff;background:#0c1a3d;color:#ffffff;cursor:pointer}
+button.ghost:hover{background:#1d3f8a}
+button.ghost.arrow{min-width:48px;font-size:22px;line-height:1;padding:6px 12px}
 .proof{margin:26px 0 0;font-size:17px;color:#e6ecf8}
 .proof a{color:#ffffff;font-weight:700}
 .panel{background:#ffffff;color:#16181d;border:1px solid #c9ced8;border-radius:14px;padding:26px}
@@ -86,8 +86,10 @@ ol.refs li{font-size:16px;margin:0 0 12px;color:#22262f;overflow-wrap:anywhere}
           </div>
         </div>
         <div class="stat-ctl">
+          <button type="button" class="ghost arrow" id="statPrev" aria-label="Previous statistic">&larr;</button>
           <button type="button" class="ghost" id="statToggle" aria-pressed="false">Pause</button>
-          <div class="dots" id="statDots" aria-hidden="true"></div>
+          <button type="button" class="ghost arrow" id="statNext" aria-label="Next statistic">&rarr;</button>
+          <p class="count" id="statCount" aria-live="polite"></p>
         </div>
 
         <p class="proof">We are not making this up. <a href="#research" id="openResearch">Read the research and the sources</a>.</p>
@@ -134,18 +136,22 @@ ol.refs li{font-size:16px;margin:0 0 12px;color:#22262f;overflow-wrap:anywhere}
         <p class="meta">Research summary, December 2026. Every figure below was checked against the page it comes from. Where a source is a small poll or does not name its underlying study, we say so.</p>
 
         <h3>1. The web is crowded</h3>
-        <p>Netcraft's December 2025 Web Server Survey counted 1,389,596,802 websites.<sup><a href="#ref1">[1]</a></sup> Figma's 2026 roundup of web design statistics, citing Siteefy, puts new launches at about 252,000 a day, roughly one every three seconds.<sup><a href="#ref2">[2]</a></sup></p>
+        <p>Netcraft's December 2025 Web Server Survey counted 1,389,596,802 websites.<sup><a href="#ref1">[1]</a></sup> Most of them are abandoned: Siteefy, working from Netcraft's 2026 figures, reports that only about 15% of all websites are active and about 85% are not.<sup><a href="#ref2">[2]</a></sup></p>
         <p>Your website is not only compared with the provider across town. It is compared with every other site a buyer has seen that week, and their sense of what a current website looks like moves every year.</p>
 
         <h3>2. Visitors decide fast, and they decide on how the site looks</h3>
         <p>Clutch surveyed 263 US consumers in June 2025.<sup><a href="#ref3">[3]</a></sup> It found that 83% judge a website's credibility in under 20 seconds: 28% almost immediately and 55% within 10 to 20 seconds. In the same survey, 87% said they had left a website immediately because it did not look trustworthy.</p>
-        <p>This was a survey of consumers, not of IT buyers specifically. But the person choosing an IT provider is the same person who closes a tab when a site looks neglected. Twenty seconds is not enough time to read your service pages. It is enough time to notice a dated layout, an old copyright year or a stock photo from another decade.</p>
+        <p>Age shows. In that survey 45% said they distrust a website with an outdated or clunky design. A separate DreamHost survey of 1,201 US consumers in November 2025 found that 60% say an outdated-looking website hurts their perception of a business, and 69% say a website is essential for a local business to be credible.<sup><a href="#ref7">[7]</a></sup> DreamHost sells web hosting, so read that as a vendor survey.</p>
+        <p>These were surveys of consumers, not of IT buyers specifically. But the person choosing an IT provider is the same person who closes a tab when a site looks neglected. Twenty seconds is not enough time to read your service pages. It is enough time to notice a dated layout, an old copyright year or a stock photo from another decade.</p>
 
         <h3>3. IT providers know their sites are underperforming</h3>
         <p>IN2communications, a marketing firm that works with the IT channel, polled its audience and found that 57% were not confident their website turns visitors into qualified leads.<sup><a href="#ref4">[4]</a></sup> The same article reports that 62% of IT buyers say their website experience directly affects their buying decision, and that 68% of B2B buyers prefer to research on their own before they speak to sales. The article does not name the studies behind those two figures, so treat them as directional.</p>
         <p>ChannelBridge analyzed thousands of reseller websites (MSPs, MSSPs, VARs and similar) and reported that 60% do not accurately represent the vendors those companies work with.<sup><a href="#ref5">[5]</a></sup> A site that lists the wrong partners, or leaves out the ones you sell today, tells a buyer the rest of the page may be out of date too.</p>
 
+        <p>The buyer has usually made up most of their mind before you hear from them. The 6sense 2025 Buyer Experience Report, a study of nearly 4,000 B2B buyers, found that first contact with a seller comes 61% of the way through the buying journey, and that the vendor who wins was already on the buyer's day-one shortlist 95% of the time.<sup><a href="#ref8">[8]</a></sup> Your website is doing the selling during the part you never see.</p>
+
         <h3>4. AI tools now read your site before the buyer does</h3>
+        <p>G2 surveyed 1,076 B2B software buyers in March 2026 and found that 51% start their research with an AI chatbot more often than with Google, up from 29% a year earlier.<sup><a href="#ref9">[9]</a></sup> Forrester's 2025 Buyers' Journey Survey puts the share of business buyers using AI somewhere in their buying process at 94%.<sup><a href="#ref10">[10]</a></sup> Pew Research Center tracked 900 US adults in March 2025: when Google showed an AI summary, people clicked a search result in 8% of visits, against 15% when it did not.<sup><a href="#ref11">[11]</a></sup></p>
         <p>More buyers start with a question to an AI assistant. The assistant reads a set of websites, summarizes them and names a few options. If your site does not say plainly what you do and who you do it for, you are harder to include in that answer.</p>
         <p>IT Europa reported on research covering 370 funded UK technology startups, 30 of them in IT services, hosting, telecoms or MSP-related work. It found that 68% had messaging that AI engines struggled to interpret, with an average clarity score of 45.5 out of 75.<sup><a href="#ref6">[6]</a></sup> The pattern the researchers describe is familiar in the channel: pages that list technologies instead of the business results a client gets.</p>
 
@@ -154,16 +160,25 @@ ol.refs li{font-size:16px;margin:0 0 12px;color:#22262f;overflow-wrap:anywhere}
         <p>The preview we build is meant to show you that version of your own business. It is written only from what you already publish, so nothing in it is invented.</p>
 
         <h3>6. What we left out</h3>
-        <p>Some numbers that circulate widely did not make it onto this page. The claim that 94% of first impressions are design related is repeated everywhere, but we could not confirm it at a primary source, so we do not use it. We also left out vendor claims about AI chat closing sales several times faster, because we could not trace them to a study.</p>
+        <p>Some numbers that circulate widely did not make it onto this page. The claim that 94% of first impressions are design related is repeated everywhere, but we could not confirm it at a primary source, so we do not use it. The same goes for a figure of 252,000 new websites a day: the source it is credited to does not show that number. We also left out vendor claims about AI chat closing sales several times faster, because we could not trace them to a study.</p>
+
+        <h3>Every statistic shown on this page</h3>
+        <p>Each number in the rotation at the top, with a link to where it comes from. Where a figure is quoted second hand, the label says who cites it.</p>
+        <ol class="refs" id="allStats"></ol>
 
         <h3>References</h3>
         <ol class="refs">
           <li id="ref1">Netcraft. <em>December 2025 Web Server Survey.</em> Published December 31, 2025. <a href="https://www.netcraft.com/blog/december-2025-web-server-survey" target="_blank" rel="noopener">netcraft.com/blog/december-2025-web-server-survey</a></li>
-          <li id="ref2">Figma. <em>60+ Web Design Statistics for 2026.</em> Cites Netcraft (2025) for the total and Siteefy (2026) for new sites per day. <a href="https://www.figma.com/resource-library/web-design-statistics/" target="_blank" rel="noopener">figma.com/resource-library/web-design-statistics</a></li>
+          <li id="ref2">Siteefy. <em>How Many Websites Are There in the World? (2026).</em> Active and inactive counts from the Netcraft Web Server Survey, November 2026. <a href="https://siteefy.com/how-many-websites-are-there/" target="_blank" rel="noopener">siteefy.com/how-many-websites-are-there</a></li>
           <li id="ref3">Clutch. <em>What Trustworthy Websites Look Like in 2025 (According to Consumers).</em> Survey of 263 US consumers, June 24, 2025; updated March 24, 2026. <a href="https://clutch.co/resources/what-trustworthy-websites-look-like-2025" target="_blank" rel="noopener">clutch.co/resources/what-trustworthy-websites-look-like-2025</a></li>
           <li id="ref4">IN2communications. <em>Why Your Website Isn't Generating IT and Cybersecurity Leads and How to Fix It.</em> January 16, 2026. The 57% figure is IN2's own audience poll; sample size not stated. <a href="https://in2communications.com/why-your-website-isnt-generating-it-and-cybersecurity-leads/" target="_blank" rel="noopener">in2communications.com/why-your-website-isnt-generating-it-and-cybersecurity-leads</a></li>
           <li id="ref5">ChannelBridge. <em>Scaling Content Distribution: A Must-Do for Channel Marketing Leaders That Want To Grow Revenue.</em> January 19, 2025. ChannelBridge's own analysis; exact sample size not stated. <a href="https://www.channelbridge.ai/blog-scaling-content-distribution-a-must-do/" target="_blank" rel="noopener">channelbridge.ai/blog-scaling-content-distribution-a-must-do</a></li>
           <li id="ref6">IT Europa. <em>AI messaging service targets growth opportunity for MSPs and VARs.</em> Reports research on 370 funded UK startups, released with the agency Positive and Fast Growth Advisors. <a href="https://www.iteuropa.com/news/ai-messaging-service-targets-growth-opportunity-msps-and-vars" target="_blank" rel="noopener">iteuropa.com/news/ai-messaging-service-targets-growth-opportunity-msps-and-vars</a></li>
+          <li id="ref7">DreamHost. <em>Young Consumers Say Websites Matter Most, Even As AI and Social Commerce Boom.</em> January 6, 2026. Survey of 1,201 Americans aged 18 to 64, November 2025. Vendor survey. <a href="https://www.dreamhost.com/blog/dreamhost-2026-local-business-trust-index/" target="_blank" rel="noopener">dreamhost.com/blog/dreamhost-2026-local-business-trust-index</a></li>
+          <li id="ref8">6sense. <em>2025 Global B2B Buyer Experience Report.</em> Study of nearly 4,000 B2B buyers. <a href="https://6sense.com/report/buyer-experience/" target="_blank" rel="noopener">6sense.com/report/buyer-experience</a></li>
+          <li id="ref9">G2. <em>In the Answer Economy, Don't Win the Click, Win the Answer.</em> April 15, 2026. Survey of 1,076 B2B software buyers, March 2026. <a href="https://company.g2.com/news/g2-research-the-answer-economy" target="_blank" rel="noopener">company.g2.com/news/g2-research-the-answer-economy</a></li>
+          <li id="ref10">Forrester. <em>B2B Buyers Make Zero-Click Number One.</em> January 22, 2026. Buyers' Journey Survey, 2025; sample size not stated in the post. <a href="https://www.forrester.com/blogs/b2b_buyers_make_zero_click_buying_number_one/" target="_blank" rel="noopener">forrester.com/blogs/b2b_buyers_make_zero_click_buying_number_one</a></li>
+          <li id="ref11">Pew Research Center. <em>Google users are less likely to click on links when an AI summary appears in the results.</em> July 22, 2025. Browsing data from 900 US adults, March 2025. <a href="https://www.pewresearch.org/short-reads/2025/07/22/google-users-are-less-likely-to-click-on-links-when-an-ai-summary-appears-in-the-results/" target="_blank" rel="noopener">pewresearch.org</a></li>
         </ol>
       </div>
     </details>
