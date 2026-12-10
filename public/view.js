@@ -1,0 +1,26 @@
+// Preview landing page: the WinTech panel beside the prospect's preview site.
+(function(){
+  var $=function(id){return document.getElementById(id);},token=location.pathname.split('/')[2]||'',info={domain:'your site',buyUrl:''};
+  fetch('/offer/view?token='+encodeURIComponent(token)).then(function(r){if(!r.ok)throw new Error('gone');return r.json();}).then(function(v){
+    info=v;$('domain').textContent=v.domain;$('price').textContent=v.priceFrom;document.title='Preview for '+v.domain+' | WinTech Partners';
+    $('site').src=v.preview;$('open').href=v.preview;
+    if(v.special){$('specialText').textContent=v.special;$('special').hidden=false;}
+  }).catch(function(){
+    var p=document.createElement('p');p.className='gone';p.textContent='This preview link is not available. Reply to the email we sent you and we will sort it out.';$('frame').replaceChildren(p);
+  });
+  function lead(o){o.token=token;window.openLead(o);}
+  document.querySelectorAll('[data-buy]').forEach(function(b){b.addEventListener('click',function(){
+    lead({kind:'buy',title:'Start my site',intro:'From '+info.priceFrom+'. Nothing is charged here. We confirm the exact price with you first, and you still get to customize and tweak everything before it goes live.',button:'Yes, start my site',messageLabel:'Anything you want changed first?',
+      done:info.buyUrl?'Thank you. Taking you to payment now.':'Thank you. We will email you to confirm the price and get started.',after:function(){if(info.buyUrl)setTimeout(function(){location.href=info.buyUrl;},1500);}});
+  });});
+  document.querySelectorAll('[data-ask]').forEach(function(b){b.addEventListener('click',function(){
+    lead({kind:'questions',title:'Ask us anything',intro:'No pressure. Send your questions and we will answer by email.',button:'Send my questions',messageLabel:'Your questions'});
+  });});
+  document.querySelectorAll('[data-item]').forEach(function(b){b.addEventListener('click',function(){
+    var item=b.getAttribute('data-item');lead({kind:'upsell',item:item,title:item,intro:'Tell us where to reach you and we will send the details and pricing for '+item+'.',button:'Send me the details'});
+  });});
+  $('changes').addEventListener('click',function(){lead({kind:'changes',title:'Tell us what to change',intro:'Say what is wrong or missing in the preview and we will take it from there.',button:'Send my changes',messageLabel:'What should change?'});});
+  function size(phone){$('frame').classList.toggle('phone',phone);$('phone').setAttribute('aria-pressed',String(phone));$('desk').setAttribute('aria-pressed',String(!phone));}
+  $('desk').addEventListener('click',function(){size(false);});$('phone').addEventListener('click',function(){size(true);});
+  $('more').addEventListener('click',function(){var open=$('side').classList.toggle('open');$('more').setAttribute('aria-expanded',String(open));$('more').textContent=open?'Close':'Details';});
+})();

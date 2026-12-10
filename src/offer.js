@@ -60,7 +60,7 @@ async function resend(message,transport){
   return value.id||null;
 }
 export function previewEmail(job){
-  const link=`${(process.env.OFFER_PREVIEW_ORIGIN||PREVIEW_ORIGIN)}/fh/${job.token}/`,name=job.name||job.domain;
+  const link=`${(process.env.OFFER_PREVIEW_ORIGIN||PREVIEW_ORIGIN)}/v/${job.token}`,name=job.name||job.domain;
   const text=`Your preview site for ${job.domain} is ready.\n\nOpen it here: ${link}\n\nThis is a private preview built from what ${name} already publishes. Nothing has been changed on your live website. The photos are illustrative, and the contact forms on the preview do not send anything.\n\nReply to this email with any questions or changes you would like.\n`;
   const html=`<div style="background:#F5F3FB;padding:24px 12px;font-family:'Segoe UI',Calibri,Arial,sans-serif"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #D9D2EF;border-radius:12px;overflow:hidden"><tr><td style="background:#0B0A33;padding:22px 28px"><div style="font-family:'Segoe UI',Calibri,Arial,sans-serif;font-size:28px;line-height:1;font-weight:300;color:#ffffff">Win<span style="font-weight:600;color:#B79BF2">Tech</span></div><div style="font-family:'Segoe UI',Calibri,Arial,sans-serif;font-size:12px;font-weight:600;letter-spacing:4px;color:#B79BF2;margin-top:6px">PARTNERS</div></td></tr><tr><td style="padding:28px;font-family:'Segoe UI',Calibri,Arial,sans-serif;font-size:16px;line-height:1.6;color:#131623"><h1 style="font-size:26px;line-height:1.2;font-weight:300;color:#0B0A33;margin:0 0 14px">Your preview site is <span style="font-weight:600;color:#6D36C4">ready</span></h1><p style="margin:0 0 20px">We built a private preview for <strong>${esc(job.domain)}</strong> from what ${esc(name)} already publishes.</p><p style="margin:0 0 24px"><a href="${esc(link)}" style="display:inline-block;background:#6D36C4;color:#ffffff;font-weight:600;padding:13px 22px;border-radius:8px;text-decoration:none">Open your preview</a></p><p style="font-size:14px;color:#5B6478;margin:0 0 10px">Nothing has been changed on your live website. The photos are illustrative, and the contact forms on the preview do not send anything.</p><p style="font-size:14px;color:#5B6478;margin:0">Reply to this email with any questions or changes you would like.</p></td></tr><tr><td style="padding:16px 28px;border-top:1px solid #D9D2EF;font-family:'Segoe UI',Calibri,Arial,sans-serif;font-size:13px;color:#5B6478">WinTech Partners</td></tr></table></div>`;
   return {to:[job.request.email],subject:`Your preview site for ${job.domain} is ready`,text,html};
@@ -81,4 +81,45 @@ export async function deliverPending(store,transport=fetch,now=Date.now()){
       }
     }catch(error){job.delivery={...(job.delivery||{}),error:String(error.message).slice(0,300)};store.fhSave(job);}
   }
+  await notifyLeads(store,transport,now);
+}
+
+// Leads: a visitor asks to talk, buy, ask a question, hear about an add-on or request changes.
+// Each one is stored first, then emailed to OFFER_NOTIFY_EMAIL, so nothing is lost while email is not set up.
+export const PRICE_FROM=()=>String(process.env.OFFER_PRICE_FROM||'$199').slice(0,20);
+export const LEAD_KINDS={talk:'Wants to talk (no preview)',buy:'Wants to buy',questions:'Has questions first',upsell:'Asked about an add-on',changes:'Asked for changes',opened:'Opened their preview'};
+const MAX_LEADS=1000,MAX_LEADS_PER_VISITOR=10;
+const line=(v,max)=>String(v||'').replace(/[\r\n\t]+/g,' ').trim().slice(0,max);
+export function leads(store){try{const v=JSON.parse(store.setting('offer_leads')||'[]');return Array.isArray(v)?v:[];}catch{return [];}}
+export function recordLead(store,{kind,name,email,phone,message,item,token,visitor},now=new Date()){
+  if(!LEAD_KINDS[kind])throw new Error('Unknown request.');
+  const job=token?store.fhList().find(j=>j.token===token):null;
+  if(kind==='opened'){if(!job)throw new Error('Unknown preview.');email=job.request?.email||'';}
+  else{email=cleanEmail(email);if(!email)throw new Error('Enter a valid email address.');if(!line(name,80))throw new Error('Enter your name.');}
+  const all=leads(store),today=day(now.toISOString());
+  if(kind!=='opened'&&all.filter(l=>l.visitor===visitor&&day(l.at)===today).length>=MAX_LEADS_PER_VISITOR)throw new Error('That is the limit for today. Please email us instead.');
+  const lead={id:crypto.randomUUID(),at:now.toISOString(),kind,name:line(name,80),email,phone:line(phone,40),message:String(message||'').trim().slice(0,2000),item:line(item,80),domain:job?.domain||'',visitor:visitor||'',sent:null};
+  store.setting('offer_leads',JSON.stringify([...all,lead].slice(-MAX_LEADS)));
+  return lead;
+}
+export async function notifyLeads(store,transport=fetch,now=Date.now()){
+  const notify=process.env.OFFER_NOTIFY_EMAIL;if(!notify)return 0;
+  let count=0;
+  for(const lead of leads(store).filter(l=>!l.sent&&(!l.tried||now-Date.parse(l.tried)>RETRY_EMAIL_MS))){
+    const mark=patch=>store.setting('offer_leads',JSON.stringify(leads(store).map(l=>l.id===lead.id?{...l,...patch}:l)));
+    mark({tried:new Date(now).toISOString()});
+    try{
+      const text=[LEAD_KINDS[lead.kind]+(lead.item?': '+lead.item:''),'',...[lead.name&&'Name: '+lead.name,lead.email&&'Email: '+lead.email,lead.phone&&'Phone: '+lead.phone,lead.domain&&'Preview site: '+lead.domain,lead.message&&'\nMessage:\n'+lead.message].filter(Boolean)].join('\n')+'\n';
+      await resend({to:[notify],...(lead.kind!=='opened'&&lead.email?{reply_to:lead.email}:{}),subject:`Site Builder lead: ${LEAD_KINDS[lead.kind]}${lead.domain?' ('+lead.domain+')':''}`,text},transport);
+      mark({sent:new Date().toISOString()});count++;
+    }catch{}
+  }
+  return count;
+}
+// What the preview landing page may know about a site. Opening it the first time is recorded as a lead signal.
+export function viewInfo(store,token,now=new Date()){
+  const job=/^[a-f0-9]{48}$/.test(String(token||''))?store.fhList().find(j=>j.token===token):null;
+  if(!job||!job.preview)return null;
+  if(job.request&&!job.viewed){job.viewed={at:now.toISOString()};store.fhSave(job);try{recordLead(store,{kind:'opened',token},now);}catch{}}
+  return {domain:job.domain,name:job.name||job.domain,preview:`/fh/${job.token}/`,priceFrom:PRICE_FROM(),special:line(process.env.OFFER_SPECIAL,300),buyUrl:/^https:\/\//.test(process.env.OFFER_BUY_URL||'')?process.env.OFFER_BUY_URL:''};
 }

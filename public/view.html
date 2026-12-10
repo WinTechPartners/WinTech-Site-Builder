@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Your preview site | WinTech Partners</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font:16px/1.55 "Segoe UI",Calibri,Arial,sans-serif;color:#131623;background:#F5F3FB;display:flex;flex-direction:column}
+@media (min-width:900px){body{flex-direction:row}}
+.side{background:#0B0A33;color:#ffffff;display:flex;flex-direction:column}
+@media (min-width:900px){.side{flex:0 0 340px;height:100vh;overflow-y:auto}}
+.bar{display:flex;align-items:center;gap:12px;padding:14px 18px}
+.brand{display:flex;align-items:center;gap:12px;flex:1 1 auto;min-width:0}
+.brand img{width:44px;height:43px;display:block}
+.brand .wm{display:block;font-size:24px;line-height:1;font-weight:300;color:#ffffff}
+.brand .wm b{font-weight:600;color:#B79BF2}
+.brand .desc{display:block;margin-top:5px;font-size:12px;font-weight:600;letter-spacing:.3em;color:#B79BF2}
+.more{display:none}
+.panel{padding:6px 18px 22px}
+.label{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#B79BF2;margin:0 0 4px}
+h1{font-size:26px;line-height:1.2;font-weight:300;margin:0 0 10px;overflow-wrap:anywhere}
+h1 strong{font-weight:600;color:#B79BF2}
+.hedge{font-size:15px;color:#ffffff;margin:0 0 18px}
+.price{border-top:1px solid #B79BF2;border-bottom:1px solid #B79BF2;padding:14px 0;margin:0 0 16px}
+.price .from{font-size:15px;color:#ffffff;margin:0}
+.price .amt{font-size:44px;line-height:1.05;font-weight:600;color:#ffffff;margin:0}
+.price .fine{font-size:14px;color:#ffffff;margin:6px 0 0}
+button{font:inherit;font-weight:600;border-radius:8px;cursor:pointer;min-height:48px;padding:10px 16px}
+.buy{width:100%;min-height:54px;font-size:19px;border:1px solid #6D36C4;background:#6D36C4;color:#ffffff}
+.buy:hover{background:#8447D0;border-color:#8447D0}
+.buy-note{font-size:15px;color:#ffffff;margin:8px 0 12px}
+.ask{width:100%;border:1px solid #B79BF2;background:#0B0A33;color:#ffffff}
+.ask:hover,.small:hover{background:#6D36C4}
+.special{background:#C238AB;color:#ffffff;border-radius:10px;padding:12px 14px;margin:18px 0 0;font-size:15px;font-weight:600}
+.special b{font-weight:600}
+.special span{display:block;font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin:0 0 2px}
+h2{font-size:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#B79BF2;margin:24px 0 8px}
+ul.adds{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+ul.adds li{border:1px solid #B79BF2;border-radius:10px;padding:12px 14px}
+ul.adds strong{display:block;font-size:17px;font-weight:600;color:#ffffff}
+ul.adds p{font-size:15px;color:#ffffff;margin:2px 0 10px}
+.small{min-height:44px;font-size:15px;border:1px solid #B79BF2;background:#0B0A33;color:#ffffff}
+.stage{flex:1 1 auto;min-width:0;min-height:0;display:flex;flex-direction:column}
+.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:#ffffff;border-bottom:1px solid #D9D2EF}
+.tools p{margin:0 auto 0 0;font-size:14px;color:#5B6478}
+.tools button{min-height:44px;font-size:15px;border:1px solid #5B6478;background:#ffffff;color:#131623}
+.tools button[aria-pressed="true"]{background:#6D36C4;border-color:#6D36C4;color:#ffffff}
+.tools a{font-size:15px;font-weight:600;color:#6D36C4;padding:10px 6px}
+.frame{flex:1 1 auto;min-height:0;display:flex;justify-content:center;background:#F5F3FB}
+iframe{border:0;width:100%;height:100%;background:#ffffff}
+.frame.phone{padding:14px 0}
+.frame.phone iframe{width:390px;max-width:100%;border:1px solid #5B6478;border-radius:14px}
+.gone{padding:40px 24px;font-size:18px}
+:focus-visible{outline:3px solid #C238AB;outline-offset:2px}
+@media (max-width:899px){
+  body{height:100dvh}
+  .more{display:block;min-height:44px;font-size:15px;border:1px solid #B79BF2;background:#0B0A33;color:#ffffff}
+  .buy.top{display:block}
+  .panel{display:none;max-height:62dvh;overflow-y:auto}
+  .side.open .panel{display:block}
+  .tools .size{display:none}
+  .stage{min-height:0}
+}
+.quick{display:flex;gap:8px;padding:0 18px 12px}
+@media (min-width:900px){.quick{display:none}}
+.quick button{flex:1 1 0;min-height:46px;font-size:16px}
+.side.open .quick{display:none}
+</style>
+</head>
+<body>
+<aside class="side" id="side">
+  <div class="bar">
+    <div class="brand"><img src="/wt-symbol.png" alt="" width="44" height="43"><div><span class="wm" role="img" aria-label="WinTech Partners">Win<b>Tech</b></span><span class="desc" aria-hidden="true">PARTNERS</span></div></div>
+    <button type="button" class="more" id="more" aria-expanded="false" aria-controls="panel">Details</button>
+  </div>
+  <div class="quick"><button type="button" class="buy" data-buy>Buy now</button><button type="button" class="ask" data-ask>Questions first</button></div>
+  <div class="panel" id="panel">
+    <p class="label">Your preview</p>
+    <h1><strong id="domain">Your site</strong></h1>
+    <p class="hedge">This is an early look, not a finished site. It uses only what your current site says. With your input it gets much better.</p>
+    <div class="price">
+      <p class="from">Make this site yours</p>
+      <p class="amt">From <span id="price">$199</span></p>
+      <p class="fine">We confirm the exact price with you before any payment.</p>
+    </div>
+    <button type="button" class="buy" data-buy>Buy now</button>
+    <p class="buy-note">You still get to customize and tweak everything before it goes live.</p>
+    <button type="button" class="ask" data-ask>I have some questions first</button>
+    <div class="special" id="special" hidden><span>Current special</span><b id="specialText"></b></div>
+    <h2>Add to your site</h2>
+    <ul class="adds">
+      <li><strong>AEO and SEO</strong><p>Set your site up so search engines and AI assistants can read it, understand it and point buyers to you.</p><button type="button" class="small" data-item="AEO and SEO">Ask about this</button></li>
+      <li><strong>Vendor pages</strong><p>Ready-made pages for the vendor products you sell, added to your site and matched to its look.</p><button type="button" class="small" data-item="Vendor pages">Ask about this</button></li>
+    </ul>
+    <h2>Not quite right?</h2>
+    <button type="button" class="small" id="changes">Tell us what to change</button>
+  </div>
+</aside>
+<main class="stage">
+  <div class="tools">
+    <p id="note">Private preview. Forms on it do not send anything.</p>
+    <button type="button" class="size" id="desk" aria-pressed="true">Desktop</button>
+    <button type="button" class="size" id="phone" aria-pressed="false">Phone</button>
+    <a id="open" href="#" target="_blank" rel="noopener">Open full screen</a>
+  </div>
+  <div class="frame" id="frame"><iframe id="site" title="Your preview site" referrerpolicy="no-referrer"></iframe></div>
+</main>
+<script src="/lead.js" defer></script>
+<script src="/view.js" defer></script>
+</body>
+</html>

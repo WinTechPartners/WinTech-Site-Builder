@@ -17,7 +17,7 @@ import {importMigration} from './migration.js';
 import {verifyFontAssets} from './font-assets.js';
 import {stagePublicCatalog,PREVIEW_CONTROLS,publicOrigin,PublicPublisher} from './public-site.js';
 import {FarmhouseBuilder,loadQueue,builderModels,WORK} from './farmhouse.js';
-import {requestSite,promoteWaiting,deliverPending,publicStatus,visitorHash} from './offer.js';
+import {requestSite,promoteWaiting,deliverPending,publicStatus,visitorHash,recordLead,notifyLeads,viewInfo,leads} from './offer.js';
 
 const MIME={'.woff2':'font/woff2','.json':'application/json; charset=utf-8','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.xml':'application/xml; charset=utf-8','.txt':'text/plain; charset=utf-8'};
 function send(res,status,body,type='application/json; charset=utf-8'){res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(typeof body==='object'&&!Buffer.isBuffer(body)?JSON.stringify(body):body);}
@@ -63,6 +63,17 @@ export function createServers(options={}){
         const result=requestSite(farmhouse,store,{email:body.email,domain:body.domain,visitor:visitorHash(ip,localAdminToken)});
         farmhouse.tick();return send(res,202,result);
       }
+      if(req.method==='POST'&&u.pathname==='/offer/contact'){
+        if(req.headers.origin&&req.headers.origin!==`http://${req.headers.host}`&&req.headers.origin!==`https://${req.headers.host}`)return send(res,403,{error:'Cross-origin request blocked'});
+        const body=await readBody(req,8000);
+        if(body.fax||body.kind==='opened')return send(res,202,{ok:true});
+        const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim();
+        recordLead(store,{...body,visitor:visitorHash(ip,localAdminToken)});
+        notifyLeads(store,options.mail||fetch).catch(()=>{});return send(res,202,{ok:true});
+      }
+      if(req.method==='GET'&&u.pathname==='/offer/view'){const info=viewInfo(store,u.searchParams.get('token'));return info?send(res,200,info):send(res,404,{error:'Preview not found'});}
+      if(req.method==='GET'&&/^\/v\/[a-f0-9]{48}$/.test(u.pathname))return store.fhList().some(j=>j.token===u.pathname.slice(3)&&j.preview)?send(res,200,fs.readFileSync(path.join(ROOT,'public/view.html')),MIME['.html']):send(res,404,'Preview not found','text/plain');
+      if(req.method==='GET'&&u.pathname==='/wt-symbol.png')return send(res,200,fs.readFileSync(path.join(ROOT,'public/wt-symbol.png')),'image/png');
       if(req.method==='GET'&&u.pathname==='/offer/status'){const id=u.searchParams.get('id')||'';return send(res,200,{status:/^[a-f0-9-]{36}$/.test(id)?publicStatus(store.fhGet(id)):'unknown'});}
       if(req.method==='GET'&&(u.pathname==='/start'||(offerHost&&u.pathname==='/')))return send(res,200,fs.readFileSync(path.join(ROOT,'public/offer.html')),MIME['.html']);
       if(u.pathname.startsWith('/api/')){
@@ -94,7 +105,7 @@ export function createServers(options={}){
           let bag=JSON.parse(store.setting('modelBag')||'[]').filter(id=>MODELS.some(m=>m.id===id));if(!bag.length)bag=shuffledModels();const first=bag.shift();store.setting('modelBag',JSON.stringify(bag));
           const order=[first,...shuffledModels().filter(m=>m!==first)];const job=store.create(url,order);worker.tick();return send(res,202,publicJob(job,store));
         }
-        if(req.method==='GET'&&u.pathname==='/api/farmhouse'){let builders;try{builders=await builderModels();}catch(error){builders={error:error.message};}return send(res,200,{builders,busy:farmhouse.busy,jobs:store.fhList().map(j=>farmhouseJob(j,store))});}
+        if(req.method==='GET'&&u.pathname==='/api/farmhouse'){let builders;try{builders=await builderModels();}catch(error){builders={error:error.message};}return send(res,200,{builders,busy:farmhouse.busy,jobs:store.fhList().map(j=>farmhouseJob(j,store)),leads:leads(store).slice(-50).reverse()});}
         if(req.method==='POST'&&u.pathname==='/api/farmhouse/enqueue'){
           const body=await readBody(req),queue=loadQueue().filter(e=>!/^built/i.test(e.status));
           const pick=body.all===true?queue:queue.filter(e=>Array.isArray(body.domains)&&body.domains.includes(e.domain));
@@ -157,7 +168,7 @@ export function createServers(options={}){
         const html=fs.readFileSync(path.join(ROOT,'public/farmhouse.html'),'utf8').replace('__LOCAL_TOKEN__',HOST==='127.0.0.1'?JSON.stringify(localAdminToken):'null');
         return send(res,200,html,MIME['.html']);
       }
-      if(['/app.js','/style.css','/farmhouse.js','/offer.js'].includes(u.pathname))return send(res,200,fs.readFileSync(path.join(ROOT,'public',u.pathname.slice(1))),MIME[path.extname(u.pathname)]);
+      if(['/app.js','/style.css','/farmhouse.js','/offer.js','/lead.js','/view.js'].includes(u.pathname))return send(res,200,fs.readFileSync(path.join(ROOT,'public',u.pathname.slice(1))),MIME[path.extname(u.pathname)]);
       return send(res,404,'Not found','text/plain');
     }catch(e){return send(res,400,{error:e.message});}
   });
@@ -184,6 +195,7 @@ export function createServers(options={}){
       const fhm=u.pathname.match(/^\/fh\/([a-f0-9]{48})(\/.*)?$/);
       if(fhm){
         const job=store.fhList().find(j=>j.token===fhm[1]);if(!job)return send(res,404,'Preview not found','text/plain');
+        res.setHeader('X-Frame-Options','SAMEORIGIN');res.setHeader('Content-Security-Policy',securityHeaders['Content-Security-Policy'].replace("frame-ancestors 'none'","frame-ancestors 'self'"));
         if(!fhm[2]){res.writeHead(302,{Location:u.pathname+'/'});return res.end();}
         const rel=decodeURIComponent(fhm[2]).replace(/^\/+/,'');
         if(rel.includes('..')||rel.includes('\\')||rel.includes('\0'))return send(res,400,'Invalid path','text/plain');

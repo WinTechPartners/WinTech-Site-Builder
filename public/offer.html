@@ -45,6 +45,8 @@ label{display:block;font-size:15px;font-weight:600;color:#131623;margin:0 0 6px}
 input{width:100%;font:inherit;padding:12px 14px;border:1px solid #5B6478;border-radius:8px;margin:0 0 18px;background:#ffffff;color:#131623}
 input::placeholder{color:#5B6478}
 button{font:inherit;font-weight:600;width:100%;min-height:52px;padding:12px 18px;border-radius:8px;border:1px solid #6D36C4;background:#6D36C4;color:#ffffff;cursor:pointer}
+button.talk{margin-top:12px;background:#ffffff;color:#6D36C4;border:1px solid #6D36C4}
+button.talk:hover{background:#F5F3FB}
 button[disabled]{background:#5B6478;border-color:#5B6478;cursor:wait}
 button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #C238AB;outline-offset:2px}
 .trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
@@ -120,6 +122,7 @@ ol.refs li{font-size:16px;margin:0 0 12px;color:#131623;overflow-wrap:anywhere}
             <div class="trap" aria-hidden="true"><label for="fax">Leave this empty</label><input id="fax" name="fax" type="text" tabindex="-1" autocomplete="off"></div>
             <button type="submit" id="go">Build my preview</button>
           </form>
+          <button type="button" class="talk" id="talk">I don't need a preview. Let's talk.</button>
           <p class="note">Building takes 15 to 20 minutes. This is an early look, not a finished site. We give it a quick check, then email you a private link. Nothing on your live website changes.</p>
         </section>
 
@@ -201,6 +204,7 @@ ol.refs li{font-size:16px;margin:0 0 12px;color:#131623;overflow-wrap:anywhere}
     </section>
   </div>
 </main>
+<script src="/lead.js" defer></script>
 <script src="/offer.js" defer></script>
 </body>
 </html>

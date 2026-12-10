@@ -119,6 +119,9 @@
   function openResearch(){research.open=true;}
   document.getElementById('openResearch').addEventListener('click',openResearch);
   if(location.hash==='#research')openResearch();
+  document.getElementById('talk').addEventListener('click',function(){
+    window.openLead({kind:'talk',title:"Let's talk",intro:'Tell us how to reach you and what you have in mind. We reply by email.',button:'Send',messageLabel:'What do you need?'});
+  });
 
   form.addEventListener('submit',function(event){
     event.preventDefault();error.hidden=true;

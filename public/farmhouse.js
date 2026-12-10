@@ -30,6 +30,9 @@ async function refresh(){
     tr.append(who,state,el('td',j.builder||'not yet'),gate,el('td',`$${j.budget.accounted.toFixed(3)} of $${j.budget.cap.toFixed(2)}`),actions);
     rows.append(tr);
   }
+  const leadRows=$('#leads');leadRows.replaceChildren();
+  for(const l of data.leads||[]){const tr=el('tr');const who=el('td');who.append(el('strong',l.name||l.email||'Prospect'),el('span',[l.email,l.phone].filter(Boolean).join('  '),'detail'));const what=el('td');what.append(el('strong',l.kind+(l.item?': '+l.item:'')),el('span',l.message||'','detail'));tr.append(el('td',new Date(l.at).toLocaleString()),who,what,el('td',l.domain||''),el('td',l.sent?'emailed to you':'not emailed'));leadRows.append(tr);}
+  if(!(data.leads||[]).length){const tr=el('tr');tr.append(Object.assign(el('td','No leads yet.'),{colSpan:5}));leadRows.append(tr);}
   if(!data.jobs.length){const tr=el('tr');tr.append(Object.assign(el('td','Nothing queued yet.'),{colSpan:6}));rows.append(tr);}
 }
 $('#auth').onsubmit=async e=>{e.preventDefault();token=$('#token').value;sessionStorage.setItem('studio-token',token);$('#token').value='';await refresh();};

@@ -109,9 +109,32 @@ test('a requested site that QA blocks is held and never emailed, and a passed or
   const mail=async(url,init)=>{sent.push(JSON.parse(init.body));return {ok:true,async json(){return {id:'mail-1'};}};};
   await deliverPending(store,mail);assert.equal(sent.length,0,'a held site is not emailed');
   job.state='approved';store.fhSave(job);await deliverPending(store,mail);await deliverPending(store,mail);
-  assert.equal(sent.length,1,'approval sends exactly one email');assert.deepEqual(sent[0].to,['owner@qa.example.com']);assert.ok(sent[0].text.includes('/fh/'+job.token+'/'));
+  assert.equal(sent.length,1,'approval sends exactly one email');assert.deepEqual(sent[0].to,['owner@qa.example.com']);assert.ok(sent[0].text.includes('/v/'+job.token),'the email links to the landing page');
   assert.equal(publicStatus(store.fhGet(id)),'sent');
   verdict={pass:true,issues:[]};job=store.fhGet(id);job.state='queued';job.delivered=null;job.delivery=null;store.fhSave(job);await fh.tick();
   job=store.fhGet(id);assert.equal(job.state,'ready');assert.equal(deliverable(job),true,'a QA pass is deliverable without a person');
   delete process.env.RESEND_API_KEY;delete process.env.RESEND_FROM;fs.rmSync(dir,{recursive:true,force:true});
+});
+
+// Leads and the preview landing page.
+const {recordLead,notifyLeads,viewInfo,leads}=await import('../src/offer.js');
+test('a lead is validated, stored, emailed once, and opening a preview is recorded once',async()=>{
+  const store=new Store(':memory:'),token='ab'.repeat(24),now=new Date('2026-12-10T15:00:00Z');
+  store.fhCreate({id:'11111111-1111-4111-8111-111111111111',token,slug:'lead-example-com',name:'Lead Example',domain:'lead.example.com',state:'ready',request:{email:'owner@lead.example.com'},events:[],preview:`/fh/${token}/`});
+  assert.throws(()=>recordLead(store,{kind:'nope',name:'A',email:'a@b.co'}),/Unknown request/);
+  assert.throws(()=>recordLead(store,{kind:'talk',name:'A',email:'bad'}),/valid email/);
+  assert.throws(()=>recordLead(store,{kind:'talk',name:' ',email:'a@b.co'}),/your name/);
+  const lead=recordLead(store,{kind:'upsell',item:'AEO and SEO',name:'Pat\nLee',email:'Pat@B.co',phone:'555',message:'hello',token,visitor:'v1'},now);
+  assert.equal(lead.name,'Pat Lee');assert.equal(lead.email,'pat@b.co');assert.equal(lead.domain,'lead.example.com');
+  for(let i=0;i<9;i++)recordLead(store,{kind:'talk',name:'Pat',email:'pat@b.co',visitor:'v1'},now);
+  assert.throws(()=>recordLead(store,{kind:'talk',name:'Pat',email:'pat@b.co',visitor:'v1'},now),/limit for today/);
+  assert.equal(viewInfo(store,'zz'),null);
+  const info=viewInfo(store,token,now);assert.equal(info.domain,'lead.example.com');assert.equal(info.priceFrom,'$199');assert.equal(info.preview,`/fh/${token}/`);assert.equal(info.buyUrl,'');
+  viewInfo(store,token,now);assert.equal(leads(store).filter(l=>l.kind==='opened').length,1,'opening twice records one signal');
+  const sent=[],mail=async(url,init)=>{sent.push(JSON.parse(init.body));return {ok:true,async json(){return {id:'m'};}};};
+  assert.equal(await notifyLeads(store,mail),0,'nothing is emailed until OFFER_NOTIFY_EMAIL is set');assert.equal(leads(store).length,11);
+  process.env.OFFER_NOTIFY_EMAIL='me@example.com';process.env.RESEND_API_KEY='re_test';process.env.RESEND_FROM='Sites <sites@example.com>';
+  assert.equal(await notifyLeads(store,mail),11);assert.equal(await notifyLeads(store,mail),0,'each lead is emailed once');
+  assert.deepEqual(sent[0].to,['me@example.com']);assert.equal(sent[0].reply_to,'pat@b.co');assert.match(sent[0].subject,/add-on \(lead\.example\.com\)/);assert.match(sent[0].text,/AEO and SEO[\s\S]*Phone: 555[\s\S]*hello/);
+  delete process.env.OFFER_NOTIFY_EMAIL;delete process.env.RESEND_API_KEY;delete process.env.RESEND_FROM;
 });
