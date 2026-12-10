@@ -1,6 +1,7 @@
 // Preview landing page: the WinTech panel beside the prospect's preview site.
 (function(){
-  var $=function(id){return document.getElementById(id);},token=location.pathname.split('/')[2]||'',info={domain:'your site',buyUrl:''};
+  var $=function(id){return document.getElementById(id);},token=location.pathname.split('/')[2]||'',info={domain:'your site',buyUrl:'',priceFrom:'$199'},december=new Date().getMonth()===11;
+  $('waive').hidden=!december;
   fetch('/offer/view?token='+encodeURIComponent(token)).then(function(r){if(!r.ok)throw new Error('gone');return r.json();}).then(function(v){
     info=v;$('domain').textContent=v.domain;$('price').textContent=v.priceFrom;document.title='Preview for '+v.domain+' | WinTech Partners';
     $('site').src=v.preview;$('open').href=v.preview;
@@ -10,8 +11,8 @@
   });
   function lead(o){o.token=token;window.openLead(o);}
   document.querySelectorAll('[data-buy]').forEach(function(b){b.addEventListener('click',function(){
-    lead({kind:'buy',title:'Start my site',intro:'From '+info.priceFrom+'. Nothing is charged here. We confirm the exact price with you first, and you still get to customize and tweak everything before it goes live.',button:'Yes, start my site',messageLabel:'Anything you want changed first?',
-      done:info.buyUrl?'Thank you. Taking you to payment now.':'Thank you. We will email you to confirm the price and get started.',after:function(){if(info.buyUrl)setTimeout(function(){location.href=info.buyUrl;},1500);}});
+    lead({kind:'buy',title:'Start my site',intro:'From '+info.priceFrom+' a month on a 12-month contract, plus a $199 setup fee'+(december?', waived in December':'')+'. Nothing is charged here, and you still get to customize and tweak everything before it goes live.',button:'Yes, start my site',messageLabel:'Anything you want changed first?',
+      done:info.buyUrl?'Thank you. Taking you to payment now.':'Thank you. We will email you to confirm the details and get started.',after:function(){if(info.buyUrl)setTimeout(function(){location.href=info.buyUrl;},1500);}});
   });});
   document.querySelectorAll('[data-ask]').forEach(function(b){b.addEventListener('click',function(){
     lead({kind:'questions',title:'Ask us anything',intro:'No pressure. Send your questions and we will answer by email.',button:'Send my questions',messageLabel:'Your questions'});

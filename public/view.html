@@ -28,7 +28,14 @@ h1 strong{font-weight:600;color:#B79BF2}
 .price{border-top:1px solid #B79BF2;border-bottom:1px solid #B79BF2;padding:14px 0;margin:0 0 16px}
 .price .from{font-size:15px;color:#ffffff;margin:0}
 .price .amt{font-size:44px;line-height:1.05;font-weight:600;color:#ffffff;margin:0}
-.price .fine{font-size:14px;color:#ffffff;margin:6px 0 0}
+.price .amt small{font-size:18px;font-weight:400}
+.price .fine{font-size:15px;color:#ffffff;margin:4px 0 0}
+ul.incl{margin:10px 0 0;padding:0 0 0 20px;font-size:15px;color:#ffffff}
+ul.incl li{margin:0 0 4px}
+ul.incl a{color:#B79BF2;font-weight:600}
+.setup{font-size:15px;color:#ffffff;margin:10px 0 0}
+.setup b{font-weight:600}
+.setup span{display:inline-block;background:#C238AB;color:#ffffff;font-weight:600;border-radius:6px;padding:2px 8px}
 button{font:inherit;font-weight:600;border-radius:8px;cursor:pointer;min-height:48px;padding:10px 16px}
 .buy{width:100%;min-height:54px;font-size:19px;border:1px solid #6D36C4;background:#6D36C4;color:#ffffff}
 .buy:hover{background:#8447D0;border-color:#8447D0}
@@ -84,8 +91,14 @@ iframe{border:0;width:100%;height:100%;background:#ffffff}
     <p class="hedge">This is an early look, not a finished site. It uses only what your current site says. With your input it gets much better.</p>
     <div class="price">
       <p class="from">Make this site yours</p>
-      <p class="amt">From <span id="price">$199</span></p>
-      <p class="fine">We confirm the exact price with you before any payment.</p>
+      <p class="amt">From <span id="price">$199</span><small> a month</small></p>
+      <p class="fine">12-month contract.</p>
+      <ul class="incl">
+        <li>Hosting on Railway.com</li>
+        <li>Monthly tweaks to your site, based on our in-depth <a href="https://scan.wintechpartners.com" target="_blank" rel="noopener">industry analysis</a></li>
+        <li>AEO and SEO, as part of those monthly tweaks</li>
+      </ul>
+      <p class="setup"><b>$199 setup fee.</b> <span id="waive" hidden>Waived if you buy in December.</span></p>
     </div>
     <button type="button" class="buy" data-buy>Buy now</button>
     <p class="buy-note">You still get to customize and tweak everything before it goes live.</p>
@@ -93,7 +106,6 @@ iframe{border:0;width:100%;height:100%;background:#ffffff}
     <div class="special" id="special" hidden><span>Current special</span><b id="specialText"></b></div>
     <h2>Add to your site</h2>
     <ul class="adds">
-      <li><strong>AEO and SEO</strong><p>Set your site up so search engines and AI assistants can read it, understand it and point buyers to you.</p><button type="button" class="small" data-item="AEO and SEO">Ask about this</button></li>
       <li><strong>Vendor pages</strong><p>Ready-made pages for the vendor products you sell, added to your site and matched to its look.</p><button type="button" class="small" data-item="Vendor pages">Ask about this</button></li>
     </ul>
     <h2>Not quite right?</h2>
