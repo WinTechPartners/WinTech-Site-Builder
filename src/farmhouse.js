@@ -346,10 +346,11 @@ export class FarmhouseBuilder{
           job.state='reviewing';this.event(job,'QA review after fixes',`${notes.length} best guess(es) applied`);
           job.qa=await reviewSite(job,dir,research,messages=>this.review(job,messages));
         }
-        job.guesses=guesses.slice(-12);
-        // A site a prospect asked for is held only when the fixes above could not clear QA, so nothing unreviewed is emailed. Batch sites stay with you either way.
-        job.state=job.qa.passed||!job.request?'ready':'held';
-        this.event(job,job.qa.passed?'QA passed. Waiting for your review':job.request?'QA held this site for you':'QA found issues. Waiting for your review',job.qa.issues.filter(i=>i.severity==='block').map(i=>i.text).slice(0,4).join(' | '));
+        // A requested site is always sent once the automation is done. Findings the fixes could not clear go to the prospect as parts to check.
+        const open=job.request&&!job.qa.passed?job.qa.issues.filter(x=>x.severity==='block').slice(0,6).map(x=>'Please check: '+stripDashes(clean(x.text))):[];
+        job.guesses=[...new Set([...guesses,...open])].slice(-12);
+        job.state='ready';
+        this.event(job,job.request?(job.qa.passed?'QA passed. Emailing the prospect':'QA findings remain. Emailing the prospect with notes'):(job.qa.passed?'QA passed. Waiting for your review':'QA found issues. Waiting for your review'),job.qa.issues.filter(x=>x.severity==='block').map(x=>x.text).slice(0,4).join(' | '));
         return;
       }
     }
