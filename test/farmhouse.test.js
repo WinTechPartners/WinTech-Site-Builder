@@ -91,12 +91,13 @@ test('a prospect gets one build a day, the daily total is capped, and the rest w
   const promoted=promoteWaiting(store,new Date('2026-12-11T00:05:00Z')).map(j=>j.domain);
   assert.deepEqual(promoted,['two.example.com','late.example.com']);assert.equal(store.fhGet(over.id).state,'queued');
 });
-test('a requested site that QA blocks is held and never emailed, and a passed or approved one is emailed once',async()=>{
-  const store=new Store(':memory:');let verdict={pass:false,issues:[{severity:'block',page:'home',text:'Invented award'}]};
+test('QA findings are fixed with best guesses that the email lists; a site that stays blocked is held; an approved one is emailed once',async()=>{
+  const store=new Store(':memory:');const blocked={pass:false,issues:[{severity:'block',page:'home',text:'Invented award'}]};let verdict=blocked,fixable=false,repairs=0;
   const router={extraModels:null,resume(){},cancel(){},async call(jobId,model,purpose){
     if(purpose==='Farmhouse company brief')return {name:'Fixture IT',facts,services:[],industries:[],vendors:[]};
     if(purpose==='Farmhouse site plan')return {services:[{name:'Managed IT'}],industries:[],faqs:[],steps:[],colors:{}};
     if(purpose==='Farmhouse QA review'){assert.equal(model,'b/2','QA uses a different slot than the builder');return verdict;}
+    if(purpose==='Farmhouse QA repair'){repairs++;if(fixable)verdict={pass:true,issues:[]};return {fixes:[{find:'Managed IT',replace:'Managed IT support',note:'We guessed the wording of your main service.'},{find:'text that is nowhere',replace:'x',note:'Never shown'}]};}
     return {};
   }};
   const slug='qa-fixture-'+process.pid,dir=path.join(WORK,slug);fs.rmSync(dir,{recursive:true,force:true});
@@ -104,15 +105,17 @@ test('a requested site that QA blocks is held and never emailed, and a passed or
   const fh=new FarmhouseBuilder(store,router,{...quiet,build:async()=>{fs.mkdirSync(path.join(dir,'out/desktop/img'),{recursive:true});fs.writeFileSync(path.join(dir,'out/desktop/index.html'),page);for(const f of ['hero.webp','start.webp','about.webp'])fs.writeFileSync(path.join(dir,'out/desktop/img',f),'x');return {passed:true,fails:[],warns:[],summary:[]};}});
   const {id}=requestSite(fh,store,{email:'owner@qa.example.com',domain:slug+'.example.com',visitor:'v'});
   await fh.tick();
-  let job=store.fhGet(id);assert.equal(job.state,'held',job.error);assert.equal(job.qa.passed,false);assert.equal(deliverable(job),false);assert.equal(publicStatus(job),'review');
+  let job=store.fhGet(id);assert.equal(job.state,'held',job.error);assert.equal(job.qa.passed,false);assert.equal(repairs,2,'two rounds of fixes are tried before a site is held');assert.equal(deliverable(job),false);assert.equal(publicStatus(job),'review');
   const sent=[];process.env.RESEND_API_KEY='re_test';process.env.RESEND_FROM='Sites <sites@example.com>';
   const mail=async(url,init)=>{sent.push(JSON.parse(init.body));return {ok:true,async json(){return {id:'mail-1'};}};};
   await deliverPending(store,mail);assert.equal(sent.length,0,'a held site is not emailed');
   job.state='approved';store.fhSave(job);await deliverPending(store,mail);await deliverPending(store,mail);
   assert.equal(sent.length,1,'approval sends exactly one email');assert.deepEqual(sent[0].to,['owner@qa.example.com']);assert.ok(sent[0].text.includes('/v/'+job.token),'the email links to the landing page');
   assert.equal(publicStatus(store.fhGet(id)),'sent');
-  verdict={pass:true,issues:[]};job=store.fhGet(id);job.state='queued';job.delivered=null;job.delivery=null;store.fhSave(job);await fh.tick();
-  job=store.fhGet(id);assert.equal(job.state,'ready');assert.equal(deliverable(job),true,'a QA pass is deliverable without a person');
+  verdict=blocked;fixable=true;job=store.fhGet(id);job.state='queued';job.delivered=null;job.delivery=null;store.fhSave(job);await fh.tick();
+  job=store.fhGet(id);assert.equal(job.state,'ready');assert.equal(deliverable(job),true,'a site fixed by best guesses is deliverable without a person');
+  assert.ok(job.guesses.includes('We guessed the wording of your main service.'));assert.ok(!job.guesses.includes('Never shown'),'a fix that matched nothing is not reported');
+  await deliverPending(store,mail);assert.equal(sent.length,2);assert.match(sent[1].text,/Where we made a best guess[\s\S]*We guessed the wording of your main service\./);assert.match(sent[1].html,/We guessed the wording of your main service\./);
   delete process.env.RESEND_API_KEY;delete process.env.RESEND_FROM;fs.rmSync(dir,{recursive:true,force:true});
 });
 
