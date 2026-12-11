@@ -24,6 +24,7 @@ async function refresh(){
     const actions=el('td');const box=el('div',null,'actions');
     if(j.preview){const a=el('a','Open preview');a.href=j.preview;a.target='_blank';a.rel='noopener';box.append(a);}
     if(['queued','researching','planning','writing','building','repairing'].includes(j.state))box.append(button('Stop',()=>api(`/api/farmhouse/${j.id}/stop`,{method:'POST'}),true));
+    if(j.state==='waiting')box.append(button('Start now',()=>api(`/api/farmhouse/${j.id}/retry`,{method:'POST'})));
     if(['failed','cancelled','held'].includes(j.state))box.append(button(j.state==='held'?'Rebuild':'Retry',()=>api(`/api/farmhouse/${j.id}/retry`,{method:'POST'}),true));
     if(j.state==='held')box.append(button('Approve and email',()=>confirm(`Approve the ${j.name} site and email the preview link to ${j.request?.email||'the prospect'}?`)&&api(`/api/farmhouse/${j.id}/approve`,{method:'POST',body:JSON.stringify({confirm:'approve-farmhouse-site'})})));
     if(j.state==='ready')box.append(button('Approve',()=>confirm(`Approve the ${j.name} site for deployment?`)&&api(`/api/farmhouse/${j.id}/approve`,{method:'POST',body:JSON.stringify({confirm:'approve-farmhouse-site'})})));

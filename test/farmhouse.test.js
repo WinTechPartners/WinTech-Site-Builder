@@ -118,6 +118,14 @@ test('QA findings are fixed with best guesses that the email lists; a site that 
   delete process.env.RESEND_API_KEY;delete process.env.RESEND_FROM;fs.rmSync(dir,{recursive:true,force:true});
 });
 
+test('WinTech staff are not held to the one-a-day rule, and everyone else still is',()=>{
+  const store=new Store(':memory:'),fh=new FarmhouseBuilder(store,{resume(){},cancel(){}},quiet),now=new Date('2026-12-10T15:00:00Z');
+  const ask=(email,n,visitor)=>requestSite(fh,store,{email,domain:`staff-rule-${n}.example.com`,visitor},now).status;
+  assert.deepEqual([1,2,3,4,5,6,7].map(n=>ask('pat@wintechpartners.com',n,'office')),Array(7).fill('building'));
+  assert.equal(ask('owner@elsewhere.example',8,'home'),'building');assert.equal(ask('owner@elsewhere.example',9,'home'),'waitlist');
+  process.env.OFFER_STAFF_EMAILS='Tester@Example.org';assert.equal(ask('tester@example.org',10,'home'),'building','a listed address is exempt even from a shared network');delete process.env.OFFER_STAFF_EMAILS;
+  assert.equal(promoteWaiting(store,now).length,0,'a customer still waits for the next day');
+});
 test('the visual check sends screenshots to an image model, swaps a logo that does not show, and never blocks',async()=>{
   const store=new Store(':memory:'),calls=[];
   const router={extraModels:null,resume(){},cancel(){},async call(jobId,model,purpose,messages){

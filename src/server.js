@@ -116,7 +116,7 @@ export function createServers(options={}){
         if(fh&&req.method==='POST'){
           const job=store.fhGet(fh[1]);if(!job)return send(res,404,{error:'Farmhouse site not found'});
           if(fh[2]==='stop')return send(res,202,farmhouseJob(farmhouse.cancel(job.id),store));
-          if(fh[2]==='retry'){if(!['failed','cancelled','ready','held'].includes(job.state))return send(res,409,{error:'Only a stopped, failed or finished site can be rebuilt'});job.state='queued';job.cancelRequested=false;job.error=null;store.fhSave(job);farmhouse.tick();return send(res,202,farmhouseJob(job,store));}
+          if(fh[2]==='retry'){if(!['failed','cancelled','ready','held','waiting'].includes(job.state))return send(res,409,{error:'Only a waiting, stopped, failed or finished site can be started'});if(job.state==='waiting'&&job.request)job.request.started=new Date().toISOString();job.state='queued';job.cancelRequested=false;job.error=null;store.fhSave(job);farmhouse.tick();return send(res,202,farmhouseJob(job,store));}
           const body=await readBody(req);if(body.confirm!=='approve-farmhouse-site')return send(res,400,{error:'Explicit approval required'});
           if(!['ready','held'].includes(job.state))return send(res,409,{error:'Only a site that passed the build gates can be approved'});
           job.state='approved';job.approved={at:new Date().toISOString()};store.fhEvent(job,'Approved by you',job.request?'The preview link is emailed to the prospect within a minute':'Ready to deploy with tools/deploy.sh from the WinTech website checkout');return send(res,200,farmhouseJob(job,store));
