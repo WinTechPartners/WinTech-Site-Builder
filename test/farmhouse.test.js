@@ -126,6 +126,35 @@ test('WinTech staff are not held to the one-a-day rule, and everyone else still 
   process.env.OFFER_STAFF_EMAILS='Tester@Example.org';assert.equal(ask('tester@example.org',10,'home'),'building','a listed address is exempt even from a shared network');delete process.env.OFFER_STAFF_EMAILS;
   assert.equal(promoteWaiting(store,now).length,0,'a customer still waits for the next day');
 });
+test('the owner\'s answers shape the copy, count as a source for QA, and can rebuild a finished preview once a day',async()=>{
+  const {rebuildWithAnswers}=await import('../src/offer.js');const {cleanAnswers}=await import('../src/offer-answers.js');
+  assert.equal(cleanAnswers({why:'  ',other:'x'}),null);assert.deepEqual(cleanAnswers({why:' To help\n dentists ',bogus:'x'}),{why:'To help dentists'});
+  const store=new Store(':memory:'),seen={copy:[],qa:[]};
+  const router={extraModels:null,resume(){},cancel(){},async call(jobId,model,purpose,messages){
+    if(purpose==='Farmhouse company brief')return {name:'Fixture IT',facts,services:[],industries:[],vendors:[]};
+    if(purpose==='Farmhouse site plan')return {services:[{name:'Managed IT'}],industries:[],faqs:[],steps:[],colors:{}};
+    if(purpose==='Farmhouse home copy'){seen.copy.push(JSON.parse(messages[1].content).OWNER||null);return {};}
+    if(purpose==='Farmhouse QA review'){seen.qa.push(JSON.parse(messages[1].content).SOURCES);return {pass:true,issues:[]};}
+    return {};
+  }};
+  const slug='lens-fixture-'+process.pid,dir=path.join(WORK,slug);fs.rmSync(dir,{recursive:true,force:true});
+  const page='<main>'+['top','services','calc','start','advantage','contact-cta','heroCanvas'].map(id=>`<section id="${id}">`).join('')+' word'.repeat(300)+'</main>';
+  const fh=new FarmhouseBuilder(store,router,{...quiet,build:async()=>{fs.mkdirSync(path.join(dir,'out/desktop/img'),{recursive:true});fs.writeFileSync(path.join(dir,'out/desktop/index.html'),page);for(const f of ['hero.webp','start.webp','about.webp'])fs.writeFileSync(path.join(dir,'out/desktop/img',f),'x');return {passed:true,fails:[],warns:[],summary:[]};}});
+  const now=new Date('2026-12-10T15:00:00Z'),{id}=requestSite(fh,store,{email:'owner@lens.example.com',domain:slug+'.example.com',visitor:'v3',answers:{why:'We started to help dentists stop losing patient files.'}},now);
+  await fh.tick();
+  let job=store.fhGet(id);assert.equal(job.state,'ready',job.error);
+  assert.deepEqual(seen.copy[0],[{question:'Why did you start this business?',answer:'We started to help dentists stop losing patient files.'}],'the copywriter is given the owner\'s answer');
+  assert.match(seen.qa[0],/^THE OWNER TOLD US THIS DIRECTLY[\s\S]*help dentists stop losing patient files/,'QA treats the answer as a source');
+  assert.throws(()=>rebuildWithAnswers(store,job.token,{}),/at least one/);assert.throws(()=>rebuildWithAnswers(store,'nope',{why:'x'}),/not available/);
+  job.delivered={id:'m',at:now.toISOString()};store.fhSave(job);
+  const again=rebuildWithAnswers(store,job.token,{different:'We answer the phone ourselves.'},now);
+  assert.equal(again.state,'queued');assert.equal(again.delivered,null,'the rebuilt preview is emailed again');assert.deepEqual(Object.keys(store.fhGet(id).request.answers),['different']);
+  assert.throws(()=>rebuildWithAnswers(store,job.token,{why:'more'},now),/still being built/);
+  fs.rmSync(path.join(dir,'copy-v2.json'),{force:true});await fh.tick();
+  assert.equal(seen.copy.at(-1)[0].answer,'We answer the phone ourselves.');
+  assert.throws(()=>rebuildWithAnswers(store,job.token,{why:'more'},now),/already rebuilding/,'one rebuild from answers per day');
+  fs.rmSync(dir,{recursive:true,force:true});
+});
 test('the visual check sends screenshots to an image model, swaps a logo that does not show, and never blocks',async()=>{
   const store=new Store(':memory:'),calls=[];
   const router={extraModels:null,resume(){},cancel(){},async call(jobId,model,purpose,messages){

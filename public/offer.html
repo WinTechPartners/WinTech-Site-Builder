@@ -121,6 +121,7 @@ ol.refs li{font-size:16px;margin:0 0 12px;color:#131623;overflow-wrap:anywhere}
             <label for="email">Email to send the preview to</label>
             <input id="email" name="email" type="email" autocomplete="email" placeholder="you@yourcompany.com" required>
             <div class="trap" aria-hidden="true"><label for="fax">Leave this empty</label><input id="fax" name="fax" type="text" tabindex="-1" autocomplete="off"></div>
+            <details class="lens"><summary>Make it more yours (optional)</summary><p class="lens-note">Answer any of these, typed or out loud, and we build your preview around your own words. Skip them and we work from your current site.</p><div id="lensFields"></div></details>
             <button type="submit" id="go">Build my preview</button>
           </form>
           <button type="button" class="talk" id="talk">I don't need a preview. Let's talk.</button>
@@ -207,6 +208,7 @@ ol.refs li{font-size:16px;margin:0 0 12px;color:#131623;overflow-wrap:anywhere}
   </div>
 </main>
 <script src="/lead.js" defer></script>
+<script src="/lens.js" defer></script>
 <script src="/offer.js" defer></script>
 </body>
 </html>

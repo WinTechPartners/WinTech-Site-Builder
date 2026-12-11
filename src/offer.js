@@ -5,6 +5,7 @@
 import crypto from 'node:crypto';
 import {normalizeTarget} from './network.js';
 import {PREVIEW_ORIGIN} from './config.js';
+import {cleanAnswers,answersText} from './offer-answers.js';
 
 export const DAILY_TOTAL=Math.max(1,Number(process.env.OFFER_DAILY_BUILDS||50));
 const MAX_WAITING=500,MAX_REQUESTS_PER_VISITOR=5,RETRY_EMAIL_MS=5*60000;
@@ -16,7 +17,7 @@ export function visitorHash(ip,salt){return crypto.createHash('sha256').update(S
 
 // WinTech's own people are not held to the one-a-day rule: any wintechpartners.com address, the lead inbox, and addresses in OFFER_STAFF_EMAILS.
 export function isStaff(email){const e=String(email||'').toLowerCase(),list=[process.env.OFFER_NOTIFY_EMAIL,...String(process.env.OFFER_STAFF_EMAILS||'').split(',')].map(v=>String(v||'').trim().toLowerCase()).filter(Boolean);return e.endsWith('@wintechpartners.com')||list.includes(e);}
-export function requestSite(farmhouse,store,{email,domain,company,visitor},now=new Date()){
+export function requestSite(farmhouse,store,{email,domain,company,visitor,answers},now=new Date()){
   email=cleanEmail(email);if(!email)throw new Error('Enter a valid email address.');
   let host;
   try{host=new URL(normalizeTarget(String(domain||'').trim().slice(0,200))).hostname.replace(/^www\./,'').toLowerCase();}catch{host='';}
@@ -29,7 +30,7 @@ export function requestSite(farmhouse,store,{email,domain,company,visitor},now=n
   const startedToday=jobs.filter(j=>day(j.request?.started)===today);
   const waiting=startedToday.length>=DAILY_TOTAL||(!staff&&startedToday.some(mine));
   const stamp=now.toISOString();
-  const [job]=farmhouse.enqueue([{domain:host,name:String(company||host).slice(0,120),waiting,request:{email,visitor,at:stamp,started:waiting?null:stamp}}]);
+  const [job]=farmhouse.enqueue([{domain:host,name:String(company||host).slice(0,120),waiting,request:{email,visitor,at:stamp,started:waiting?null:stamp,...(cleanAnswers(answers)?{answers:cleanAnswers(answers)}:{})}}]);
   if(!job)throw new Error('That website could not be queued. Please check the address.');
   return {status:waiting?'waitlist':'building',id:job.id};
 }
@@ -96,14 +97,14 @@ export async function deliverPending(store,transport=fetch,now=Date.now()){
 export const PRICE_FROM=()=>String(process.env.OFFER_PRICE_FROM||'$199').slice(0,20);
 // The founding offer: the first OFFER_FOUNDING_TOTAL customers (default 100) pay OFFER_FOUNDING_PRICE (default $100). It ends on its own once OFFER_FOUNDING_SOLD reaches the total.
 export function pricing(){const total=Math.max(0,Number(process.env.OFFER_FOUNDING_TOTAL??100)||0),sold=Math.max(0,Number(process.env.OFFER_FOUNDING_SOLD||0)||0);return {priceFrom:PRICE_FROM(),founding:sold<total?{price:String(process.env.OFFER_FOUNDING_PRICE||'$100').slice(0,20),total}:null};}
-export const LEAD_KINDS={talk:'Wants to talk (no preview)',buy:'Wants to buy',questions:'Has questions first',upsell:'Asked about an add-on',changes:'Asked for changes',opened:'Opened their preview'};
+export const LEAD_KINDS={talk:'Wants to talk (no preview)',buy:'Wants to buy',questions:'Has questions first',upsell:'Asked about an add-on',changes:'Asked for changes',opened:'Opened their preview',answers:'Answered the business questions'};
 const MAX_LEADS=1000,MAX_LEADS_PER_VISITOR=10;
 const line=(v,max)=>String(v||'').replace(/[\r\n\t]+/g,' ').trim().slice(0,max);
 export function leads(store){try{const v=JSON.parse(store.setting('offer_leads')||'[]');return Array.isArray(v)?v:[];}catch{return [];}}
 export function recordLead(store,{kind,name,email,phone,message,item,token,visitor},now=new Date()){
   if(!LEAD_KINDS[kind])throw new Error('Unknown request.');
   const job=token?store.fhList().find(j=>j.token===token):null;
-  if(kind==='opened'){if(!job)throw new Error('Unknown preview.');email=job.request?.email||'';}
+  if(kind==='opened'||kind==='answers'){if(!job)throw new Error('Unknown preview.');email=job.request?.email||'';}
   else{email=cleanEmail(email);if(!email)throw new Error('Enter a valid email address.');if(!line(name,80))throw new Error('Enter your name.');}
   const all=leads(store),today=day(now.toISOString());
   if(kind!=='opened'&&all.filter(l=>l.visitor===visitor&&day(l.at)===today).length>=MAX_LEADS_PER_VISITOR)throw new Error('That is the limit for today. Please email us instead.');
@@ -126,6 +127,16 @@ export async function notifyLeads(store,transport=fetch,now=Date.now()){
   return count;
 }
 // What the preview landing page may know about a site. Opening it the first time is recorded as a lead signal.
+// A prospect answers the business questions from their preview: the copy is written again around their answers and the new preview is emailed. Once a day per site.
+export function rebuildWithAnswers(store,token,answers,now=new Date()){
+  const job=/^[a-f0-9]{48}$/.test(String(token||''))?store.fhList().find(j=>j.token===token&&j.request):null;if(!job)throw new Error('This preview link is not available.');
+  const clean=cleanAnswers(answers);if(!clean)throw new Error('Answer at least one question.');
+  if(!['ready','approved'].includes(job.state))throw new Error('Your preview is still being built. Please try again once it arrives.');
+  if(day(job.request.lensAt)===day(now.toISOString()))throw new Error('We are already rebuilding your preview from your answers. Reply to our email to add more.');
+  job.request.answers=clean;job.request.lensAt=now.toISOString();job.state='queued';job.delivered=null;job.delivery=null;job.error=null;
+  store.fhEvent(job,'Rebuilding around the owner\'s answers',`${Object.keys(clean).length} answer(s)`);
+  return job;
+}
 export function viewInfo(store,token,now=new Date()){
   const job=/^[a-f0-9]{48}$/.test(String(token||''))?store.fhList().find(j=>j.token===token):null;
   if(!job||!job.preview)return null;

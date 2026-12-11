@@ -48,6 +48,7 @@ button{font:inherit;font-weight:600;border-radius:8px;cursor:pointer;min-height:
 .special b{font-weight:600}
 .special span{display:block;font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin:0 0 2px}
 h2{font-size:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#B79BF2;margin:24px 0 8px}
+.more-note{font-size:15px;color:#ffffff;margin:0 0 10px}
 ul.adds{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 ul.adds li{border:1px solid #B79BF2;border-radius:10px;padding:12px 14px}
 ul.adds strong{display:block;font-size:17px;font-weight:600;color:#ffffff}
@@ -110,6 +111,9 @@ iframe{border:0;width:100%;height:100%;background:#ffffff}
     <p class="buy-note">You still get to customize and tweak everything before it goes live.</p>
     <button type="button" class="ask" data-ask>I have some questions first</button>
     <div class="special" id="special" hidden><span>Current special</span><b id="specialText"></b></div>
+    <h2>Make it more yours</h2>
+    <p class="more-note">Answer five quick questions about your business, typed or out loud, and we rebuild this preview around your own words.</p>
+    <button type="button" class="ask" id="lensOpen">Tell us about your business</button>
     <h2>Add to your site</h2>
     <ul class="adds">
       <li><strong>Premium AEO-SEO</strong><p>The included AEO-SEO answers "Can they see you?" Premium answers "Do they recommend you?", with next steps and automated fixes.</p><button type="button" class="small" data-item="Premium AEO-SEO">Ask about this</button></li>
@@ -129,6 +133,7 @@ iframe{border:0;width:100%;height:100%;background:#ffffff}
   <div class="frame" id="frame"><iframe id="site" title="Your preview site" referrerpolicy="no-referrer"></iframe></div>
 </main>
 <script src="/lead.js" defer></script>
+<script src="/lens.js" defer></script>
 <script src="/view.js" defer></script>
 </body>
 </html>

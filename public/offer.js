@@ -127,9 +127,10 @@
     window.openLead({kind:'talk',title:"Let's talk",intro:'Tell us how to reach you and what you have in mind. We reply by email.',button:'Send',messageLabel:'What do you need?'});
   });
 
+  var readAnswers=window.lensFields(document.getElementById('lensFields'));
   form.addEventListener('submit',function(event){
     event.preventDefault();error.hidden=true;
-    var body={domain:form.domain.value,email:form.email.value,fax:form.fax.value};
+    var body={domain:form.domain.value,email:form.email.value,fax:form.fax.value,answers:readAnswers()};
     go.disabled=true;go.textContent='Sending';
     fetch('/offer/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
       .then(function(r){return r.json().then(function(v){return {ok:r.ok,value:v};});})

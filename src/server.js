@@ -17,7 +17,8 @@ import {importMigration} from './migration.js';
 import {verifyFontAssets} from './font-assets.js';
 import {stagePublicCatalog,PREVIEW_CONTROLS,publicOrigin,PublicPublisher} from './public-site.js';
 import {FarmhouseBuilder,loadQueue,builderModels,WORK} from './farmhouse.js';
-import {requestSite,promoteWaiting,deliverPending,publicStatus,visitorHash,recordLead,notifyLeads,viewInfo,leads,pricing} from './offer.js';
+import {answersText} from './offer-answers.js';
+import {requestSite,promoteWaiting,deliverPending,publicStatus,visitorHash,recordLead,notifyLeads,viewInfo,leads,pricing,rebuildWithAnswers} from './offer.js';
 
 const MIME={'.woff2':'font/woff2','.json':'application/json; charset=utf-8','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.xml':'application/xml; charset=utf-8','.txt':'text/plain; charset=utf-8'};
 function send(res,status,body,type='application/json; charset=utf-8'){res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(typeof body==='object'&&!Buffer.isBuffer(body)?JSON.stringify(body):body);}
@@ -57,19 +58,28 @@ export function createServers(options={}){
       const offerHost=String(req.headers.host||'').split(':')[0].toLowerCase()===String(process.env.OFFER_HOST||'sitebuilder.wintechpartners.com').toLowerCase();
       if(req.method==='POST'&&u.pathname==='/offer/request'){
         if(req.headers.origin&&req.headers.origin!==`http://${req.headers.host}`&&req.headers.origin!==`https://${req.headers.host}`)return send(res,403,{error:'Cross-origin request blocked'});
-        const body=await readBody(req,4000);
+        const body=await readBody(req,12000);
         if(body.fax)return send(res,202,{status:'building',id:null});
         const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim();
-        const result=requestSite(farmhouse,store,{email:body.email,domain:body.domain,visitor:visitorHash(ip,localAdminToken)});
+        const result=requestSite(farmhouse,store,{email:body.email,domain:body.domain,answers:body.answers,visitor:visitorHash(ip,localAdminToken)});
         farmhouse.tick();return send(res,202,result);
       }
       if(req.method==='POST'&&u.pathname==='/offer/contact'){
         if(req.headers.origin&&req.headers.origin!==`http://${req.headers.host}`&&req.headers.origin!==`https://${req.headers.host}`)return send(res,403,{error:'Cross-origin request blocked'});
         const body=await readBody(req,8000);
-        if(body.fax||body.kind==='opened')return send(res,202,{ok:true});
+        if(body.fax||body.kind==='opened'||body.kind==='answers')return send(res,202,{ok:true});
         const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim();
         recordLead(store,{...body,visitor:visitorHash(ip,localAdminToken)});
         notifyLeads(store,options.mail||fetch).catch(()=>{});return send(res,202,{ok:true});
+      }
+      if(req.method==='POST'&&u.pathname==='/offer/answers'){
+        if(req.headers.origin&&req.headers.origin!==`http://${req.headers.host}`&&req.headers.origin!==`https://${req.headers.host}`)return send(res,403,{error:'Cross-origin request blocked'});
+        const body=await readBody(req,12000);let job;
+        try{job=rebuildWithAnswers(store,body.token,body.answers);}catch(error){return send(res,400,{error:error.message});}
+        // The copy and its notes are written again; research, plan and photos are kept.
+        for(const name of ['copy-v2.json','notes-v2.json'])fs.rmSync(path.join(WORK,job.slug,name),{force:true});
+        try{recordLead(store,{kind:'answers',token:job.token,message:answersText(job)});notifyLeads(store,options.mail||fetch).catch(()=>{});}catch{}
+        farmhouse.tick();return send(res,202,{status:'rebuilding'});
       }
       if(req.method==='GET'&&u.pathname==='/offer/pricing')return send(res,200,pricing());
       if(req.method==='GET'&&u.pathname==='/offer/view'){const info=viewInfo(store,u.searchParams.get('token'));return info?send(res,200,info):send(res,404,{error:'Preview not found'});}
@@ -169,7 +179,7 @@ export function createServers(options={}){
         const html=fs.readFileSync(path.join(ROOT,'public/farmhouse.html'),'utf8').replace('__LOCAL_TOKEN__',HOST==='127.0.0.1'?JSON.stringify(localAdminToken):'null');
         return send(res,200,html,MIME['.html']);
       }
-      if(['/app.js','/style.css','/farmhouse.js','/offer.js','/lead.js','/view.js'].includes(u.pathname))return send(res,200,fs.readFileSync(path.join(ROOT,'public',u.pathname.slice(1))),MIME[path.extname(u.pathname)]);
+      if(['/app.js','/style.css','/farmhouse.js','/offer.js','/lead.js','/view.js','/lens.js'].includes(u.pathname))return send(res,200,fs.readFileSync(path.join(ROOT,'public',u.pathname.slice(1))),MIME[path.extname(u.pathname)]);
       return send(res,404,'Not found','text/plain');
     }catch(e){return send(res,400,{error:e.message});}
   });
