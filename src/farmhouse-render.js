@@ -1,5 +1,5 @@
 // Farmhouse renderer. The layout of every page is fixed here, copied from the Farmhouse Networking
-// site (hero with live network canvas, proof strip, whom we serve, services grid, calculator, steps
+// site (hero, proof strip, whom we serve, services grid, calculator, steps
 // with photo, advantage ring, reviews, buyer questions, contact form). Models only supply words and
 // image prompts as JSON; this file places them, so no section, id, image or link can go missing.
 import {brandCss,FONT_PAIRS} from './farmhouse-theme.js';
@@ -380,7 +380,6 @@ function homePage(plan,copy,images,theme,pages,questions){
   return head(plan,{title:h.title,description:h.description},graph)+`
 <header class="hero alt" id="top">
   ${img(images.hero,'hero-bg',false)}
-  <canvas id="heroCanvas" aria-hidden="true" data-s="${c.altLink}" data-b="${c.altLink}" data-w="${c.altAccent}"></canvas>
   <div class="wrap">
     <span class="pill"><b>${esc(h.pillTag)}</b> ${esc(h.pill)}</span>
     <h1>${headline(h,rot)}</h1>

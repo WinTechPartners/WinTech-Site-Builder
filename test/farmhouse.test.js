@@ -57,7 +57,7 @@ test('a site runs research to gates on its rotated builder, falls back on a prov
   assert.equal(done.state,'ready',done.error);assert.equal(done.builder,'a/1');assert.equal(done.gate.passed,true);
   assert.ok(calls.some(c=>c.fellBack)&&calls.some(c=>c.model==='b/2'&&c.purpose==='Farmhouse home copy'),'a failed call moves to the next slot');
   assert.equal(done.gate.round,1,'a failing gate triggers one rebuild');
-  const home=fs.readFileSync(path.join(WORK,slug,'src','index.html'),'utf8');assert.ok(!home.includes(EM));for(const id of ['services','calc','start','advantage','contact-cta','heroCanvas'])assert.ok(home.includes(`id="${id}"`),id+' section is always rendered');
+  const home=fs.readFileSync(path.join(WORK,slug,'src','index.html'),'utf8');assert.ok(!home.includes(EM));assert.ok(!home.includes('heroCanvas'),'no shared network overlay in the hero');for(const id of ['services','calc','start','advantage','contact-cta'])assert.ok(home.includes(`id="${id}"`),id+' section is always rendered');
   assert.equal(fs.existsSync(path.join(WORK,slug,'src','pages','industries.html')),false);
   await fh.tick();assert.equal(store.fhGet(second.id).builder,'b/2','the next site takes the next slot');
   for(const s of [slug,other])fs.rmSync(path.join(WORK,s),{recursive:true,force:true});
