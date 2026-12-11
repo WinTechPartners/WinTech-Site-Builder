@@ -58,6 +58,16 @@ test('a site runs research to gates on its rotated builder, falls back on a prov
   assert.ok(calls.some(c=>c.fellBack)&&calls.some(c=>c.model==='b/2'&&c.purpose==='Farmhouse home copy'),'a failed call moves to the next slot');
   assert.equal(done.gate.round,1,'a failing gate triggers one rebuild');
   const home=fs.readFileSync(path.join(WORK,slug,'src','index.html'),'utf8');assert.ok(!home.includes(EM));assert.ok(!home.includes('heroCanvas'),'no shared network overlay in the hero');for(const id of ['services','calc','start','advantage','contact-cta'])assert.ok(home.includes(`id="${id}"`),id+' section is always rendered');
+  {
+    const {renderSite:render,completeCopy,DESIGN_KEYS}=await import('../src/farmhouse-render.js');const {buildTheme}=await import('../src/farmhouse-theme.js');
+    const J=n=>JSON.parse(fs.readFileSync(path.join(WORK,slug,n),'utf8')),plan=J('plan-v2.json'),copy=completeCopy(plan,J('copy-v2.json'));
+    for(const v of [1,2]){
+      const page=render({plan,copy,images:{},theme:buildTheme(plan.colors),hasMap:false,design:Object.fromEntries(DESIGN_KEYS.map(k=>[k,v]))}).files['index.html'];
+      assert.ok(!page.includes(EM)&&!page.includes(EN));for(const id of ['services','calc','start','advantage','contact-cta'])assert.ok(page.includes(`id="${id}"`),`version ${v}: ${id} section is rendered`);
+      assert.equal(['id="staff"','id="hcForm"','id="pickForm"'].filter(x=>page.includes(x)).length,1,'exactly one tool is rendered');
+      if(plan.services.length<3)assert.ok(page.includes('id="staff"'),'too few services for the self-check or shortlist falls back to the calculator');
+    }
+  }
   assert.equal(fs.existsSync(path.join(WORK,slug,'src','pages','industries.html')),false);
   await fh.tick();assert.equal(store.fhGet(second.id).builder,'b/2','the next site takes the next slot');
   for(const s of [slug,other])fs.rmSync(path.join(WORK,s),{recursive:true,force:true});
@@ -123,9 +133,11 @@ test('a prospect gets one redesign: every module moves to its next version and t
   const store=new Store(':memory:'),token='ef'.repeat(24),now=new Date('2026-12-10T15:00:00Z');
   store.fhCreate({id:'33333333-3333-4333-8333-333333333333',token,slug:'redo',name:'Redo',domain:'redo.example.com',state:'ready',design:{hero:2,services:0,layout:1},delivered:{at:'x'},request:{email:'o@redo.example.com'},events:[],preview:'/fh/'+token+'/'});
   assert.equal(viewInfo(store,token,now).canRedesign,true);
-  const job=redesign(store,token,now);assert.deepEqual(job.design,{hero:0,services:1,layout:2});assert.equal(job.state,'queued');assert.equal(job.delivered,null);
+  const job=redesign(store,token,now);assert.deepEqual(job.design,{hero:0,services:1,layout:2,tool:1,advantage:1,steps:1,reviews:1,qa:1,serve:1,proof:1});assert.equal(job.state,'queued');assert.equal(job.delivered,null);
   job.state='ready';store.fhSave(job);assert.equal(viewInfo(store,token,now).canRedesign,false);assert.throws(()=>redesign(store,token,now),/used your redesign/);
   assert.equal(typeof render,'function');
+  const {dealDesign,DESIGN_KEYS}=await import('../src/farmhouse-render.js');
+  for(let n=0;n<60;n++){const a=dealDesign(n),b=dealDesign(n+1);for(const k of DESIGN_KEYS)assert.ok([0,1,2].includes(a[k]),k);for(const k of ['hero','tool','advantage'])assert.notEqual(a[k],b[k],'back-to-back sites never share the '+k);}
 });
 test('the owner\'s answers shape the copy, count as a source for QA, and can rebuild a finished preview once a day',async()=>{
   const {rebuildWithAnswers}=await import('../src/offer.js');const {cleanAnswers}=await import('../src/offer-answers.js');

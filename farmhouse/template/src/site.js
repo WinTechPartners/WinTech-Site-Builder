@@ -192,7 +192,22 @@ if (nav) addEventListener('scroll', () => nav.classList.toggle('scrolled', scrol
       pct >= 80 ? 'Strong foundation. A review can keep it that way.' : pct >= 50 ? 'Some gaps worth closing soon.' : 'At risk. These gaps are worth fixing now.';
     fixes.hidden = !misses.length;
     list.replaceChildren(...misses.slice(0, 3).map(fs => { const li = document.createElement('li'), a = document.createElement('a');
-      a.href = new URL(fs.dataset.page + '/', base).href; a.textContent = 'How we help'; li.append(fs.dataset.fix + ' ', a); return li; }));
+      a.href = fs.dataset.href || new URL(fs.dataset.page + '/', base).href; a.textContent = 'How we help'; li.append(fs.dataset.fix + ' ', a); return li; }));
+  }
+  form.addEventListener('change', update); update();
+})();
+
+/* Shortlist tool: ticking an area lists that service, its summary and a link. Nothing leaves the browser. */
+(() => {
+  const form = $('#pickForm'); if (!form) return;
+  const boxes = $$('input', form), list = $('#pickList'), count = $('#pickCount'), empty = $('#pickEmpty');
+  form.addEventListener('submit', ev => ev.preventDefault());
+  function update(){
+    const on = boxes.filter(b => b.checked);
+    count.textContent = on.length ? `${on.length} of ${boxes.length} picked` : 'Nothing picked yet';
+    empty.hidden = on.length > 0;
+    list.replaceChildren(...on.map(b => { const li = document.createElement('li'), a = document.createElement('a');
+      a.href = b.dataset.href; a.textContent = b.dataset.name; li.append(a, b.dataset.text ? ': ' + b.dataset.text : ''); return li; }));
   }
   form.addEventListener('change', update); update();
 })();

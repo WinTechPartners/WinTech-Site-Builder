@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 import {normalizeTarget} from './network.js';
 import {PREVIEW_ORIGIN} from './config.js';
 import {cleanAnswers,answersText} from './offer-answers.js';
+import {nextDesign} from './farmhouse-render.js';
 
 export const DAILY_TOTAL=Math.max(1,Number(process.env.OFFER_DAILY_BUILDS||50));
 const MAX_WAITING=500,RETRY_EMAIL_MS=5*60000;
@@ -138,7 +139,7 @@ export function redesign(store,token,now=new Date()){
   const job=/^[a-f0-9]{48}$/.test(String(token||''))?store.fhList().find(j=>j.token===token&&j.request):null;if(!job)throw new Error('This preview link is not available.');
   if(!['ready','approved'].includes(job.state))throw new Error('Your preview is still being built. Please try again once it arrives.');
   if(job.request.redesignedAt)throw new Error('You have used your redesign. Reply to our email and we will work on the design with you.');
-  const d=job.design||{};job.design={hero:((Number(d.hero)||0)+1)%3,services:((Number(d.services)||0)+1)%3,layout:((Number(d.layout)||0)+1)%3};
+  job.design=nextDesign(job.design);
   job.request.redesignedAt=now.toISOString();job.state='queued';job.delivered=null;job.delivery=null;job.error=null;
   store.fhEvent(job,'Redesign requested by the prospect');
   return job;

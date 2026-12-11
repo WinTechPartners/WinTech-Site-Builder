@@ -321,3 +321,68 @@ footer a:hover{color:var(--text);text-decoration:underline}
 .svc-feature .svc:first-child h3{font-size:clamp(26px,3vw,36px)}
 .svc-feature .svc:first-child p{font-size:18px}
 @media (max-width:620px){.svc-feature .svc:first-child{grid-column:auto;grid-row:auto}}
+
+/* MODULE VERSIONS: other versions of the proof strip, who we serve, the tool, steps, advantage, reviews and questions. */
+.proof.proof-center{border-bottom:0}
+.proof-center .proof-grid{border-left:0;text-align:center}
+.proof-center .proof-grid li{border-right:0;border-bottom:0;padding:44px 20px 20px}
+.proof-center .proof-src{text-align:center}
+.proof.proof-cards{border-bottom:0;padding-top:28px}
+.proof-cards .proof-grid{border-left:0;gap:14px}
+.proof-cards .proof-grid li{border:1px solid var(--line);border-radius:var(--r-card,20px);background:var(--surface);padding:24px}
+.teasers.teasers-rows{grid-template-columns:1fr;gap:0;border-top:1px solid var(--line)}
+.teasers-rows a{display:grid;grid-template-columns:minmax(180px,.4fr) 1fr;gap:24px;align-items:baseline;padding:20px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none}
+.teasers-rows a:hover{border-bottom-color:var(--text)}
+.teasers-rows strong{margin:0}
+.teasers-rows span{font-size:16px}
+@media (max-width:620px){.teasers-rows a{grid-template-columns:1fr;gap:6px}}
+.teasers.teasers-big{grid-template-columns:repeat(2,1fr);gap:18px}
+.teasers-big a{padding:30px;border-top:4px solid var(--accent)}
+.teasers-big strong{font-size:clamp(22px,2.4vw,28px)}
+.teasers-big span{font-size:16px}
+@media (max-width:700px){.teasers.teasers-big{grid-template-columns:1fr}}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:44px}
+.pick>*{min-width:0}
+.pick-opts{display:flex;flex-wrap:wrap;gap:10px;align-content:flex-start}
+.pick-opt input{position:absolute;opacity:0;width:1px;height:1px}
+.pick-opt label{display:block;padding:11px 18px;border-radius:var(--r-chip,999px);border:1.5px solid var(--card-muted);font-weight:600;font-size:15px;cursor:pointer;color:var(--card-text)}
+.pick-opt input:focus-visible+label{outline:3px solid var(--card-accent);outline-offset:2px}
+.pick-opt input:checked+label{background:var(--card-accent);border-color:var(--card-accent);color:var(--card-bg)}
+.result .pick-count{font:var(--display-weight,700) clamp(30px,4vw,48px)/1.1 var(--f-display);color:var(--alt-accent);margin:14px 0 12px}
+.pick-list{list-style:none;display:grid;gap:12px;font-size:16px;color:var(--alt-muted)}
+.pick-list a{color:var(--alt-link);font-weight:700}
+.pick .btn{margin-top:24px}
+@media (max-width:860px){.pick{grid-template-columns:1fr}.pick .btn{white-space:normal;text-align:center}}
+.start-split{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,64px);align-items:start}
+.start-split>*{min-width:0}
+@media (max-width:900px){.start-split{grid-template-columns:1fr}}
+.steps.steps-stack{grid-template-columns:1fr;gap:0;margin-top:0}
+.steps-stack .step{position:relative;display:grid;grid-template-columns:44px 1fr;column-gap:20px;padding:0 0 32px;border:0;border-radius:0;background:none}
+.steps-stack .step::before{grid-row:span 2;margin:0}
+.steps-stack .step:not(:last-child)::after{content:"";position:absolute;left:21px;top:52px;bottom:8px;width:2px;background:var(--line)}
+.steps-stack .step h3{padding-top:8px}
+.steps.steps-plain{gap:0 32px;border-top:1px solid var(--line)}
+.steps-plain .step{padding:28px 0 0;border:0;border-radius:0;background:none}
+.steps-plain .step::before{display:block;width:auto;height:auto;background:none;color:var(--accent);font-size:clamp(44px,5vw,64px);margin-bottom:10px}
+.adv-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:40px}
+.adv-card{padding:30px 26px;border-radius:var(--r-card,20px);border:1px solid var(--line);background:var(--surface)}
+.adv-big{display:block;font:var(--display-weight,700) clamp(36px,4.4vw,56px)/1.05 var(--f-display);color:var(--accent);overflow-wrap:anywhere}
+.adv-cap{display:block;font-size:15px;font-weight:600;color:var(--muted);margin:8px 0 22px}
+.adv-card h3{font-size:22px;margin-bottom:8px}
+.adv-card h3 span{display:block;font:700 13px var(--f-body);letter-spacing:.12em;color:var(--accent);text-transform:uppercase;margin-bottom:6px}
+.adv-card p{color:var(--muted)}
+@media (max-width:860px){.adv-cards{grid-template-columns:1fr}}
+.adv-stat{border:1px solid var(--line);border-radius:var(--r-card,20px);background:var(--surface);padding:clamp(32px,6vw,72px) 28px;text-align:center}
+.adv-stat strong{display:block;font:var(--display-weight,700) clamp(44px,7vw,92px)/1.05 var(--f-display);color:var(--accent);overflow-wrap:anywhere}
+.adv-stat span{display:block;margin-top:14px;font-size:18px;font-weight:600;color:var(--muted)}
+.quotes-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:44px}
+.quotes-lead{display:grid;grid-template-columns:1.3fr 1fr;gap:20px;margin-top:44px}
+.quotes-side{display:grid;gap:20px;align-content:start}
+.quotes-grid .quote,.quotes-lead .quote{width:auto}
+.quote.quote-big{padding:clamp(28px,4vw,48px)}
+.quote-big p{font:var(--display-weight,700) clamp(20px,2.2vw,28px)/1.35 var(--f-display)}
+@media (max-width:900px){.quotes-grid,.quotes-lead{grid-template-columns:1fr}}
+.qa-acc{margin-top:24px;max-width:860px}
+.qa-grid.qa-rules{gap:0 48px}
+.qa-rules .qa{padding:24px 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none}
+.hc-result.card .btn-primary{color:var(--btn-ink)}

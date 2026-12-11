@@ -207,7 +207,7 @@ const pageHero=(crumb,eyebrow,h1,lead)=>`
 `;
 const img=(image,cls,lazy=true)=>image?`<img class="${cls}" src="{{P}}img/${esc(image.file)}" alt="${esc(image.alt)}" width="${image.width}" height="${image.height}"${lazy?' loading="lazy"':' fetchpriority="high"'}>`:'';
 const ticks=items=>items.length?`<ul class="ticks">${items.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'';
-const steps=(plan,reveal=' reveal')=>`<ol class="steps">
+const steps=(plan,reveal=' reveal',cls='')=>`<ol class="steps${cls}">
       ${plan.steps.map(s=>`<li class="step${reveal}"><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></li>`).join('\n      ')}
     </ol>`;
 const contactButtons=plan=>[plan.phoneTel?`<a class="btn btn-primary" href="tel:${esc(plan.phoneTel)}">Call ${esc(plan.phoneDisplay)}</a>`:'',plan.email?`<a class="btn btn-ghost" href="mailto:${esc(plan.email)}">${esc(plan.email)}</a>`:''].filter(Boolean).join('\n        ');
@@ -287,11 +287,11 @@ function proofItems(plan){
   for(const d of derived){if(items.length>=4)break;if(!items.some(i=>i.big===d.big))items.push(d);}
   return items.slice(0,4);
 }
-function proofStrip(plan){
+function proofStrip(plan,v=0){
   const items=proofItems(plan);if(items.length<2)return '';
   const big=p=>!p.plain&&/^\d{1,5}$/.test(p.big)?`<span data-count="${p.big}">${p.big}</span>${p.unit?' '+esc(p.unit):''}`:esc(p.big)+(p.unit?' '+esc(p.unit):'');
   return `
-<section class="proof" aria-label="${esc(plan.partnerName)} at a glance">
+<section class="proof${['',' proof-center',' proof-cards'][v]}" aria-label="${esc(plan.partnerName)} at a glance">
   <div class="wrap">
     <ul class="proof-grid">
       ${items.map(p=>`<li class="reveal"><strong>${big(p)}</strong><span>${esc(p.small)}</span></li>`).join('\n      ')}
@@ -328,9 +328,30 @@ function wheel(theme,item){
 
 // Design variations. Every site has the same modules; the version of each and the order of the middle ones differ.
 const LAYOUTS=[['serve','services','calc','start','advantage','reviews','qa'],['services','serve','advantage','calc','reviews','qa','start'],['calc','services','start','advantage','serve','qa','reviews']],SVC_CLASS=['',' svc-rows',' svc-feature'];
-const pick=(design={})=>({hero:(Number(design.hero)||0)%3,services:(Number(design.services)||0)%3,layout:(Number(design.layout)||0)%3});
+export const DESIGN_KEYS=['hero','services','layout','tool','advantage','steps','reviews','qa','serve','proof'];
+const pick=(design={})=>Object.fromEntries(DESIGN_KEYS.map(k=>[k,(Number(design[k])||0)%3]));
+// The nth site's mix. Hero, tool and advantage never match the site built right before it.
+export const dealDesign=n=>({hero:n%3,services:(n+Math.floor(n/3))%3,layout:(2*n+Math.floor(n/9))%3,tool:(n+Math.floor(n/2))%3,advantage:(n+Math.floor(n/4))%3,steps:(2*n+Math.floor(n/5))%3,reviews:(n+Math.floor(n/7))%3,qa:(2*n+Math.floor(n/2))%3,serve:(n+Math.floor(n/5))%3,proof:(2*n+Math.floor(n/3))%3});
+export const nextDesign=(design={})=>Object.fromEntries(DESIGN_KEYS.map(k=>[k,((Number(design[k])||0)+1)%3]));
+// Self-check questions. A question is only asked when the partner sells a service whose name matches it.
+const CHECKS=[
+  [/back ?up|recover|continuity|disaster/i,'Have you restored a file from your backups in the last 90 days?','Test a restore to prove the backups work.'],
+  [/secur|cyber|threat|endpoint|antivirus|\bmdr\b|\bedr\b|\bsoc\b/i,'Does every staff login use multi-factor authentication?','Turn on multi-factor authentication for every login.'],
+  [/secur|cyber|phish|awareness/i,'Has your team had phishing training in the last 12 months?','Run phishing training for the whole team.'],
+  [/managed|help ?desk|support|monitor|maintenance|it services/i,'Are updates and patches applied to every computer on a set schedule?','Put every computer on a patching schedule.'],
+  [/managed|help ?desk|support/i,'Does everyone on your team know who to contact when something breaks?','Give the team one place to report IT problems.'],
+  [/cloud|microsoft|365|office|azure|google workspace|migration/i,'Are your cloud email and files backed up separately from the provider that hosts them?','Back up cloud email and files separately.'],
+  [/network|wi-?fi|wireless|firewall|infrastructure|cabling/i,'Is guest Wi-Fi kept separate from the network your business systems use?','Separate guest Wi-Fi from business systems.'],
+  [/complian|hipaa|cmmc|\bpci\b|audit|risk assess|governance/i,'Could you hand an auditor a written security policy today?','Write down your security policy.'],
+  [/voip|phone|telecom|unified comm|voice/i,'Would your phones keep working if the office internet went down?','Plan how calls are answered during an outage.'],
+  [/consult|strateg|vcio|planning|budget|procure|hardware|lifecycle/i,'Do you have a written plan and budget for replacing aging equipment?','Plan and budget equipment replacement.']];
+const checkQuestions=services=>CHECKS.map(([re,q,fix])=>{const s=services.find(x=>re.test(x.name));return s?{q,fix,id:s.id}:null;}).filter(Boolean).slice(0,6);
 function homePage(plan,copy,images,theme,pages,questions,design){
   const d=pick(design);
+  const shown=plan.services.filter(s=>!copy.services.items[s.id].thin).slice(0,12),checks=checkQuestions(plan.services);
+  // The tool falls back when the services cannot support it: the self-check needs three matching questions, the shortlist three services.
+  const toolV=[d.tool,1,2,0].find(v=>v===0||(v===1?checks.length>=3:shown.length>=3));
+  const toolCta=[plan.secondaryCta,'Take the IT self-check','Build your shortlist'][toolV];
   const h=copy.home,hasInd=pages.includes('industries'),rot=hasInd?h.rotator:[];
   const business={'@type':'LocalBusiness','@id':plan.homeUrl+'#business',name:plan.partnerName,url:plan.homeUrl,description:sentence(plan.oneSentence)};
   if(plan.phoneTel)business.telephone=plan.phoneTel;if(plan.email)business.email=plan.email;if(plan.yearFounded)business.foundingDate=plan.yearFounded;
@@ -348,12 +369,14 @@ function homePage(plan,copy,images,theme,pages,questions,design){
       <h2 id="serve-h">${esc(h.serveHeadline)}</h2>
       <p class="lead">${esc(h.serveLead)}</p>
     </div>
-    <ul class="teasers">
+    <ul class="teasers${['',' teasers-rows',' teasers-big'][d.serve]}">
       ${plan.industries.map(x=>`<li><a href="{{U:industries}}#${x.id}"><strong>${esc(x.name)}</strong><span>${esc(copy.industries.items[x.id].summary)}</span></a></li>`).join('\n      ')}
     </ul>
   </div>
 </section>
 `:'';
+  const quote=(r,cls='quote')=>`<figure class="${cls}"><p>"${esc(r.text.replace(/^["“]+|["”]+$/g,''))}"</p><figcaption class="who"><span class="avatar" aria-hidden="true">${esc(r.name.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase())}</span>${esc(r.name)}</figcaption></figure>`;
+  // Three versions of the reviews: a moving row, a still grid, or one large review beside two smaller ones.
   const reviews=plan.reviews.length>=2?`
 <section id="reviews" aria-labelledby="reviews-h">
   <div class="wrap reveal">
@@ -361,11 +384,18 @@ function homePage(plan,copy,images,theme,pages,questions,design){
     <h2 id="reviews-h">${esc(h.reviewsHeadline)}</h2>
     ${plan.ratingText?`<div class="rating"><span class="stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span><span>${esc(plan.ratingText)}${plan.reviewsUrl?` <a href="${esc(plan.reviewsUrl)}">Read all reviews</a>`:''}</span></div>`:''}
   </div>
-  <div class="marquee"><div class="track" id="track">
-    ${plan.reviews.map(r=>`<figure class="quote"><p>"${esc(r.text.replace(/^["“]+|["”]+$/g,''))}"</p><figcaption class="who"><span class="avatar" aria-hidden="true">${esc(r.name.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase())}</span>${esc(r.name)}</figcaption></figure>`).join('\n    ')}
-  </div></div>
+  ${[`<div class="marquee"><div class="track" id="track">
+    ${plan.reviews.map(r=>quote(r)).join('\n    ')}
+  </div></div>`,`<div class="wrap"><div class="quotes-grid">
+    ${plan.reviews.slice(0,6).map(r=>quote(r,'quote reveal')).join('\n    ')}
+  </div></div>`,`<div class="wrap"><div class="quotes-lead">
+    ${quote(plan.reviews[0],'quote quote-big reveal')}
+    <div class="quotes-side">${plan.reviews.slice(1,3).map(r=>quote(r,'quote reveal')).join('\n    ')}</div>
+  </div></div>`][d.reviews]}
 </section>
 `:'';
+  // Three versions of the buyer questions: cards, an accordion, or a ruled two-column list.
+  const qaItems=questions.slice(0,4);
   const qa=questions.length>=3?`
 <section class="alt" id="questions" aria-labelledby="questions-h">
   <div class="wrap">
@@ -374,9 +404,11 @@ function homePage(plan,copy,images,theme,pages,questions,design){
       <h2 id="questions-h">${esc(h.questionsHeadline)}</h2>
       <p class="lead">${esc(h.questionsLead)} <a href="{{U:faq}}">See every question</a>.</p>
     </div>
-    <div class="qa-grid">
-      ${questions.slice(0,4).map(q=>`<div class="qa reveal"><h3>${esc(q.question)}</h3><p>${esc(q.answer)}</p></div>`).join('\n      ')}
-    </div>
+    ${d.qa===1?`<div class="qa-acc reveal">
+      ${qaItems.map((q,i)=>`<details${i?'':' open'}><summary>${esc(q.question)}</summary><p>${esc(q.answer)}</p></details>`).join('\n      ')}
+    </div>`:`<div class="qa-grid${d.qa===2?' qa-rules':''}">
+      ${qaItems.map(q=>`<div class="qa reveal"><h3>${esc(q.question)}</h3><p>${esc(q.answer)}</p></div>`).join('\n      ')}
+    </div>`}
   </div>
 </section>
 `:'';
@@ -385,7 +417,7 @@ function homePage(plan,copy,images,theme,pages,questions,design){
     <p class="lead">${esc(h.lead)}</p>
     <div class="ctas">
       <a class="btn btn-primary" href="{{U:contact}}">${esc(plan.primaryCta)} <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-      <a class="btn btn-ghost" href="#calc">${esc(plan.secondaryCta)}</a>
+      <a class="btn btn-ghost" href="#calc">${esc(toolCta)}</a>
     </div>`,trustRow=`<div class="trust">
       ${trust}
     </div>`;
@@ -423,7 +455,7 @@ function homePage(plan,copy,images,theme,pages,questions,design){
       <p class="lead">${esc(h.servicesLead)}</p>
     </div>
     <div class="services${SVC_CLASS[d.services]}" id="svcGrid">
-      ${plan.services.filter(s=>!copy.services.items[s.id].thin).slice(0,12).map(s=>`<article class="svc reveal"><div class="ico">${iconFor(s.name)}</div><span class="verb">${esc(copy.services.items[s.id].verb)}</span><h3><a href="{{U:services}}#${s.id}">${esc(s.name)}</a></h3><p>${esc(copy.services.items[s.id].summary)}</p></article>`).join('\n      ')}
+      ${shown.map(s=>`<article class="svc reveal"><div class="ico">${iconFor(s.name)}</div><span class="verb">${esc(copy.services.items[s.id].verb)}</span><h3><a href="{{U:services}}#${s.id}">${esc(s.name)}</a></h3><p>${esc(copy.services.items[s.id].summary)}</p></article>`).join('\n      ')}
     </div>
     ${plan.services.some(s=>copy.services.items[s.id].thin)?`<p class="also reveal">Also offered: ${plan.services.filter(s=>copy.services.items[s.id].thin).map(s=>`<a href="{{U:services}}#${s.id}">${esc(s.name)}</a>`).join(', ')}.</p>`:''}
     <p class="more reveal"><a class="btn btn-ghost" href="{{U:services}}">See every service in detail</a></p>
@@ -475,38 +507,105 @@ function homePage(plan,copy,images,theme,pages,questions,design){
   </div>
 </section>
 `;
+  const check=toolV===1?`
+<section id="calc" aria-labelledby="calc-h">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="eyebrow">IT self-check</span>
+      <h2 id="calc-h">How ready is your IT?</h2>
+      <p class="lead">${checks.length} yes-or-no questions, one for each area ${esc(plan.partnerName)} can help with. Your answers stay in your browser.</p>
+    </div>
+    <div class="hc reveal">
+      <form class="hc-qs" id="hcForm" aria-describedby="hcNote">
+        ${checks.map((c,i)=>`<fieldset class="hq" data-fix="${esc(c.fix)}" data-href="{{U:services}}#${c.id}"><legend><span class="hq-n">${String(i+1).padStart(2,'0')}</span>${esc(c.q)}</legend><div class="hq-opts"><input type="radio" id="q-${i}-yes" name="q-${i}" value="yes"><label for="q-${i}-yes">Yes</label><input type="radio" id="q-${i}-no" name="q-${i}" value="no"><label for="q-${i}-no">No</label><input type="radio" id="q-${i}-na" name="q-${i}" value="na"><label for="q-${i}-na">Not sure</label></div></fieldset>`).join('\n        ')}
+      </form>
+      <aside class="hc-result card" aria-live="polite">
+        <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="ring-bg"/><circle cx="60" cy="60" r="52" class="ring-fg" id="hcRing"/></svg>
+        <div class="hc-score"><strong id="hcScore">0</strong><span>/100</span></div>
+        <p class="hc-grade" id="hcGrade">Answer the questions to see your score</p>
+        <p class="hc-progress" id="hcProgress">0 answered</p>
+        <div id="hcFixes" hidden><h3 class="hc-fh">Your top fixes</h3><ol class="hc-list" id="hcList"></ol></div>
+        <a class="btn btn-primary" href="{{U:contact}}">${esc(plan.primaryCta)}</a>
+        <p class="fine" id="hcNote">A self-check to start a conversation, not a security audit. "Not sure" answers are left out of the score.</p>
+      </aside>
+    </div>
+  </div>
+</section>
+`:'';
+  const picker=toolV===2?`
+<section id="calc" aria-labelledby="calc-h">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="eyebrow">Build your shortlist</span>
+      <h2 id="calc-h">What do you need help with?</h2>
+      <p class="lead">Pick the areas that matter to you and see what ${esc(plan.partnerName)} offers for each one. Your choices stay in your browser.</p>
+    </div>
+    <div class="pick reveal">
+      <form class="pick-opts card" id="pickForm" aria-label="Areas you need help with">
+        ${shown.map((s,i)=>`<div class="pick-opt"><input type="checkbox" id="pk-${i}" data-name="${esc(s.name)}" data-text="${esc(copy.services.items[s.id].summary)}" data-href="{{U:services}}#${s.id}"><label for="pk-${i}">${esc(s.name)}</label></div>`).join('\n        ')}
+      </form>
+      <div class="result" aria-live="polite">
+        <div>
+          <span class="eyebrow">Your shortlist</span>
+          <p class="pick-count" id="pickCount">Nothing picked yet</p>
+          <p id="pickEmpty">Pick one or more areas to see what fits.</p>
+          <ul class="pick-list" id="pickList"></ul>
+        </div>
+        <div>
+          <a class="btn btn-primary" href="{{U:contact}}">${esc(plan.primaryCta)}</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+`:'';
+  // Three versions of the getting-started steps: cards under the photo, a stacked line beside it, or plain numerals.
   const start=`
 <section id="start" aria-labelledby="start-h">
-  <div class="wrap">
+  <div class="wrap${d.steps===1?' start-split':''}">
     <div class="reveal">
       <span class="eyebrow">How to get started</span>
       <h2 id="start-h">${esc(h.stepsHeadline)}</h2>
       <p class="lead">${esc(h.stepsLead)}</p>
       ${img(images.start,'start-img')}
     </div>
-    ${steps(plan)}
+    ${steps(plan,' reveal',['',' steps-stack',' steps-plain'][d.steps])}
   </div>
 </section>
 `;
-  const advantage=`
+  // Three versions of the advantage: a ring that cycles, three open cards, or a list beside one large figure.
+  const advList=`<div class="adv-list">
+        ${h.advItems.map((a,i)=>`<button class="adv-item${i?'':' on'}" type="button" aria-expanded="${i?'false':'true'}" data-big="${esc(a.big)}" data-cap="${esc(a.cap)}"><h3><span>${esc(a.tag)}</span>${esc(a.title)}</h3><p>${esc(a.text)}</p></button>`).join('\n        ')}
+      </div>`;
+  const advantage=d.advantage===1?`
+<section class="alt" id="advantage" aria-labelledby="adv-h">
+  <div class="wrap">
+    <div class="reveal">
+      <span class="eyebrow">${esc(h.advEyebrow)}</span>
+      <h2 id="adv-h">${esc(h.advHeadline)}</h2>
+    </div>
+    <div class="adv-cards">
+      ${h.advItems.map(a=>`<article class="adv-card reveal"><strong class="adv-big">${esc(a.big)}</strong><span class="adv-cap">${esc(a.cap)}</span><h3><span>${esc(a.tag)}</span>${esc(a.title)}</h3><p>${esc(a.text)}</p></article>`).join('\n      ')}
+    </div>
+  </div>
+</section>
+`:`
 <section class="alt" id="advantage" aria-labelledby="adv-h">
   <div class="wrap adv">
     <div class="reveal">
       <span class="eyebrow">${esc(h.advEyebrow)}</span>
       <h2 id="adv-h">${esc(h.advHeadline)}</h2>
-      <div class="adv-list">
-        ${h.advItems.map((a,i)=>`<button class="adv-item${i?'':' on'}" type="button" aria-expanded="${i?'false':'true'}" data-big="${esc(a.big)}" data-cap="${esc(a.cap)}"><h3><span>${esc(a.tag)}</span>${esc(a.title)}</h3><p>${esc(a.text)}</p></button>`).join('\n        ')}
-      </div>
+      ${advList}
     </div>
-    ${wheel(theme,h.advItems[0])}
+    ${d.advantage===2?`<div class="adv-stat reveal"><strong id="wheelBig">${esc(h.advItems[0].big)}</strong><span id="wheelCap">${esc(h.advItems[0].cap)}</span></div>`:wheel(theme,h.advItems[0])}
   </div>
 </section>
 `;
-  const parts={serve,services,calc,start,advantage,reviews,qa};
+  const parts={serve,services,calc:[calc,check,picker][toolV],start,advantage,reviews,qa};
   return head(plan,{title:h.title,description:h.description},graph)+hero+`
 
 <main id="main">
-${proofStrip(plan)}${LAYOUTS[d.layout].map(k=>parts[k]).join('')}
+${proofStrip(plan,d.proof)}${LAYOUTS[d.layout].map(k=>parts[k]).join('')}
 <section id="contact-cta" aria-labelledby="cta-h">
   <div class="wrap cta-grid">
     <div class="reveal">
