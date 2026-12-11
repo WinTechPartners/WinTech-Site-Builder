@@ -14,6 +14,7 @@ import {buildTheme} from './farmhouse-theme.js';
 import {renderSite,completeCopy,imageSlots,guardNumbers,corpusOf,clean,stripDashes,kebab} from './farmhouse-render.js';
 import {generateImage,validCities,buildMap,STATES} from './farmhouse-assets.js';
 import {reviewSite,codeChecks} from './farmhouse-qa.js';
+import {captureViews,visionMessages,visionIssues} from './farmhouse-vision.js';
 export {stripDashes};
 
 export const TEMPLATE=path.join(ROOT,'farmhouse','template');
@@ -41,7 +42,7 @@ export function modelEntry(id,slot,listing){
   const ceiling=v=>Math.max(0.01,Math.ceil(Number(v||0)*1e6*1.05*1000)/1000);
   const input=ceiling(listing.pricing?.prompt),output=ceiling(listing.pricing?.completion);
   if(!Number.isFinite(input)||!Number.isFinite(output)||input>100||output>100)return {id,slot,usable:false,reason:'Price missing or above $100 per million tokens'};
-  return {id,slot,usable:true,name:listing.name||id,input,output,...(params.includes('reasoning')?{reasoning:{effort:'low'}}:{})};
+  return {id,slot,usable:true,name:listing.name||id,input,output,vision:(listing.architecture?.input_modalities||[]).includes('image'),...(params.includes('reasoning')?{reasoning:{effort:'low'}}:{})};
 }
 let catalog=null,catalogAt=0;
 export async function builderModels(fetcher=fetch,env=process.env){
@@ -192,7 +193,7 @@ One industries.items entry for every id in PLAN.industries. faq.items: 8 questio
 export class FarmhouseBuilder{
   constructor(store,router,deps={}){
     this.store=store;this.router=router;this.busy=false;this.current=null;
-    this.research=deps.research||defaultResearch;this.models=deps.models||(()=>builderModels());this.build=deps.build||runBuild;this.fetcher=deps.fetcher||safeFetch;this.transport=deps.transport||fetch;this.map=deps.map||buildMap;
+    this.research=deps.research||defaultResearch;this.models=deps.models||(()=>builderModels());this.build=deps.build||runBuild;this.fetcher=deps.fetcher||safeFetch;this.transport=deps.transport||fetch;this.map=deps.map||buildMap;this.capture=deps.capture||captureViews;
     for(const job of store.fhList())if(RUNNING.includes(job.state)){job.state='failed';job.error='Interrupted by a restart. Retry continues from the saved research and files on the same budget.';store.fhSave(job);}
   }
   enqueue(entries){
@@ -244,6 +245,16 @@ export class FarmhouseBuilder{
       catch(e){last=e;if(STOP_RETRY.test(e.message))throw e;}
     }
     throw last||new Error('No reviewer model');
+  }
+  // The vision read goes to a builder slot that accepts images, and not the one that wrote the copy when another can.
+  async look(job,views){
+    const ids=[...this.router.extraModels].filter(([,m])=>m.vision).map(([id])=>id),order=[...ids.filter(id=>id!==job.builder),...ids.filter(id=>id===job.builder)];let last=new Error('No builder model accepts images');
+    for(const id of order.slice(0,2)){
+      this.checkpoint(job);
+      try{return visionIssues(await this.router.call(job.id,id,'Farmhouse visual check',visionMessages(views),1500));}
+      catch(e){last=e;if(STOP_RETRY.test(e.message))throw e;}
+    }
+    throw last;
   }
   // The partner's real logo, shown on a white chip in the header. Falls back to a lettermark when it cannot be read.
   async fetchLogo(job,research,imgDir){
@@ -309,7 +320,7 @@ export class FarmhouseBuilder{
       catch(e){if(/CANCELLED/.test(e.message))throw e;this.event(job,'Photo skipped: '+slot.key,e.message);if(/BUDGET_CAP|BILLING_ANOMALY|MODEL_CALLS_DISABLED|RUNWARE_SETUP_REQUIRED/.test(e.message))break;}
     }
     for(const made of Object.values(images))fs.copyFileSync(path.join(keep,made.file),path.join(imgDir,made.file));
-    const logo=await this.fetchLogo(job,research,imgDir);
+    let logo=await this.fetchLogo(job,research,imgDir);
     const python=process.env.PYTHON||(process.platform==='win32'?'py':'python3');
     const hasMap=plan.cities.length?await this.map(TEMPLATE,path.join(src,'partials'),plan,python):false;
     if(plan.cities.length&&!hasMap)this.event(job,'Service-area map skipped','mapgen.py did not produce the map');
@@ -346,6 +357,21 @@ export class FarmhouseBuilder{
           job.state='reviewing';this.event(job,'QA review after fixes',`${notes.length} best guess(es) applied`);
           job.qa=await reviewSite(job,dir,research,messages=>this.review(job,messages));
         }
+        // A vision model looks at the rendered home page. It never blocks: a logo that does not show is swapped for the lettermark, anything else is recorded on the job.
+        try{
+          const views=await this.capture(dir);
+          if(views.length){
+            job.state='reviewing';this.event(job,'Visual check');
+            const found=(await this.look(job,views)).map(i=>({...i,text:stripDashes(clean(i.text))}));
+            job.vision={issues:found,fixed:[],at:new Date().toISOString()};
+            if(logo&&found.some(i=>i.kind==='logo')){
+              const kept=logo;logo=null;
+              if((await make()).result.passed){job.vision.fixed.push('logo');guesses.push('Your logo did not show clearly on the preview, so we used a simple lettermark in its place.');}
+              else{logo=kept;await make();}
+            }
+            this.event(job,found.length?'Visual check found issues':'Visual check passed',found.map(i=>i.text).slice(0,4).join(' | '));
+          }
+        }catch(e){if(/CANCELLED/.test(e.message))throw e;this.event(job,'Visual check skipped',e.message);}
         // A requested site is always sent once the automation is done. Findings the fixes could not clear go to the prospect as parts to check.
         const open=job.request&&!job.qa.passed?job.qa.issues.filter(x=>x.severity==='block').slice(0,6).map(x=>'Please check: '+stripDashes(clean(x.text))):[];
         job.guesses=[...new Set([...guesses,...open])].slice(-12);

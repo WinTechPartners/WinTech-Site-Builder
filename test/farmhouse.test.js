@@ -74,7 +74,7 @@ test('a budget stop is not retried on another builder',async()=>{
 
 // Public offer page: limits, waiting list, QA hold and the email guard.
 const {requestSite,promoteWaiting,deliverable,deliverPending,publicStatus}=await import('../src/offer.js');
-const quiet={research:async()=>researchFixture,models:async()=>[{id:'a/1',slot:1,usable:true,input:1,output:1},{id:'b/2',slot:2,usable:true,input:1,output:1}],fetcher:async()=>({url:'https://example.org/',text:''}),build:async()=>({passed:true,fails:[],warns:[],summary:[]})};
+const quiet={capture:async()=>[],research:async()=>researchFixture,models:async()=>[{id:'a/1',slot:1,usable:true,input:1,output:1},{id:'b/2',slot:2,usable:true,input:1,output:1}],fetcher:async()=>({url:'https://example.org/',text:''}),build:async()=>({passed:true,fails:[],warns:[],summary:[]})};
 test('a prospect gets one build a day, the daily total is capped, and the rest wait until the allowance opens',()=>{
   const store=new Store(':memory:'),fh=new FarmhouseBuilder(store,{resume(){},cancel(){}},quiet),day1=new Date('2026-12-10T15:00:00Z');
   assert.throws(()=>requestSite(fh,store,{email:'nope',domain:'one.example.com',visitor:'v1'},day1),/valid email/);
@@ -118,6 +118,34 @@ test('QA findings are fixed with best guesses that the email lists; a site that 
   delete process.env.RESEND_API_KEY;delete process.env.RESEND_FROM;fs.rmSync(dir,{recursive:true,force:true});
 });
 
+test('the visual check sends screenshots to an image model, swaps a logo that does not show, and never blocks',async()=>{
+  const store=new Store(':memory:'),calls=[];
+  const router={extraModels:null,resume(){},cancel(){},async call(jobId,model,purpose,messages){
+    if(purpose==='Farmhouse company brief')return {name:'Fixture IT',facts,services:[],industries:[],vendors:[]};
+    if(purpose==='Farmhouse site plan')return {services:[{name:'Managed IT'}],industries:[],faqs:[],steps:[],colors:{}};
+    if(purpose==='Farmhouse QA review')return {pass:true,issues:[]};
+    if(purpose==='Farmhouse visual check'){calls.push({model,images:messages[1].content.filter(p=>p.type==='image_url').length});return {issues:[{view:'desktop',kind:'logo',text:'The logo is a blank white box'},{view:'phone',kind:'overlap',text:'The headline overlaps the photo'},{kind:'photo'}]};}
+    return {};
+  }};
+  const slug='vision-fixture-'+process.pid,dir=path.join(WORK,slug);fs.rmSync(dir,{recursive:true,force:true});
+  const page='<main>'+['top','services','calc','start','advantage','contact-cta','heroCanvas'].map(id=>`<section id="${id}">`).join('')+' word'.repeat(300)+'</main>';
+  const png=Buffer.alloc(40);png.writeUInt32BE(120,16);png.writeUInt32BE(44,20);let builds=0;
+  const fh=new FarmhouseBuilder(store,router,{...quiet,
+    models:async()=>[{id:'a/1',slot:1,usable:true,input:1,output:1,vision:true},{id:'b/2',slot:2,usable:true,input:1,output:1},{id:'c/3',slot:3,usable:true,input:1,output:1,vision:true}],
+    research:async()=>({...researchFixture,images:[{role:'logo',url:'https://example.org/logo.png'}]}),
+    fetcher:async url=>/logo\.png$/.test(url)?{url,type:'image/png',bytes:png}:{url:'https://example.org/',text:''},
+    capture:async()=>[{name:'desktop',data:'data:image/jpeg;base64,AAAA'},{name:'phone',data:'data:image/jpeg;base64,BBBB'}],
+    build:async()=>{builds++;fs.mkdirSync(path.join(dir,'out/desktop/img'),{recursive:true});fs.writeFileSync(path.join(dir,'out/desktop/index.html'),page);for(const f of ['hero.webp','start.webp','about.webp'])fs.writeFileSync(path.join(dir,'out/desktop/img',f),'x');return {passed:true,fails:[],warns:[],summary:[]};}});
+  const {id}=requestSite(fh,store,{email:'owner@vision.example.com',domain:slug+'.example.com',visitor:'v2'});
+  await fh.tick();
+  const job=store.fhGet(id);assert.equal(job.state,'ready',job.error);assert.equal(deliverable(job),true,'visual findings never block a site');
+  assert.deepEqual(calls,[{model:'c/3',images:2}],'the check uses an image model other than the builder');
+  assert.equal(job.vision.issues.length,2,'a finding with no text is dropped');assert.deepEqual(job.vision.fixed,['logo']);assert.equal(builds,2,'the site is rebuilt once with the lettermark');
+  assert.ok(job.guesses.some(g=>/lettermark/.test(g)),'the prospect is told about the logo');
+  const built=fs.readdirSync(path.join(dir,'src'),{recursive:true}).filter(f=>String(f).endsWith('.html'));
+  assert.ok(built.length&&!built.some(f=>fs.readFileSync(path.join(dir,'src',String(f)),'utf8').includes('class="logo-real"')),'no page uses the downloaded logo any more');
+  fs.rmSync(dir,{recursive:true,force:true});
+});
 // Leads and the preview landing page.
 const {recordLead,notifyLeads,viewInfo,leads}=await import('../src/offer.js');
 test('a lead is validated, stored, emailed once, and opening a preview is recorded once',async()=>{

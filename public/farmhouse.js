@@ -18,6 +18,7 @@ async function refresh(){
     const tr=el('tr');
     const who=el('td');who.append(el('strong',j.name),el('span',j.domain,'detail'));
     const state=el('td');state.append(el('span',j.state,'state '+j.state),el('span',j.error||j.phase||'','detail'));
+    for(const i of j.vision?.issues||[])state.append(el('span',`Visual (${i.view}): ${i.text}`,'detail'));
     if(j.state==='held')for(const i of(j.qa?.issues||[]).filter(i=>i.severity==='block'))state.append(el('span',`QA (${i.page}): ${i.text}`,'detail'));
     const gate=el('td');if(j.gate){gate.append(el('span',j.gate.passed?'PASS':`FAIL (${j.gate.fails.length})`,'state '+(j.gate.passed?'ready':'failed')));for(const f of j.gate.fails.slice(0,3))gate.append(el('span',f,'detail'));if(j.gate.summary?.[1])gate.append(el('span',j.gate.summary[1],'detail'));}
     const actions=el('td');const box=el('div',null,'actions');
