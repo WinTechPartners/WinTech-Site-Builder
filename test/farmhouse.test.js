@@ -109,12 +109,12 @@ test('QA findings are fixed with best guesses that the email lists; a site that 
   const sent=[];process.env.RESEND_API_KEY='re_test';process.env.RESEND_FROM='Sites <sites@example.com>';
   const mail=async(url,init)=>{sent.push(JSON.parse(init.body));return {ok:true,async json(){return {id:'mail-1'};}};};
   await deliverPending(store,mail);await deliverPending(store,mail);
-  assert.equal(sent.length,1,'exactly one email is sent');assert.match(sent[0].text,/Please check: Invented award/);assert.deepEqual(sent[0].to,['owner@qa.example.com']);assert.ok(sent[0].text.includes('/v/'+job.token),'the email links to the landing page');
+  assert.equal(sent.length,1,'exactly one email is sent');assert.match(sent[0].text,/worth a quick look from you/);assert.ok(!sent[0].text.includes('Invented award'),'the reviewer wording never reaches the prospect');assert.ok(sent[0].text.includes('/v/'+job.token+'#buy')&&sent[0].html.includes('/v/'+job.token+'#meet'),'the email links to buying and to a meeting');assert.deepEqual(sent[0].to,['owner@qa.example.com']);assert.ok(sent[0].text.includes('/v/'+job.token),'the email links to the landing page');
   assert.equal(publicStatus(store.fhGet(id)),'sent');
   verdict=blocked;fixable=true;job=store.fhGet(id);job.state='queued';job.delivered=null;job.delivery=null;store.fhSave(job);await fh.tick();
   job=store.fhGet(id);assert.equal(job.state,'ready');assert.equal(deliverable(job),true,'a site fixed by best guesses is deliverable without a person');
   assert.ok(job.guesses.includes('We guessed the wording of your main service.'));assert.ok(!job.guesses.includes('Never shown'),'a fix that matched nothing is not reported');
-  await deliverPending(store,mail);assert.equal(sent.length,2);assert.match(sent[1].text,/Where we made a best guess[\s\S]*We guessed the wording of your main service\./);assert.match(sent[1].html,/We guessed the wording of your main service\./);
+  await deliverPending(store,mail);assert.equal(sent.length,2);assert.match(sent[1].text,/A few things we took care of[\s\S]*We guessed the wording of your main service\./);assert.match(sent[1].html,/We guessed the wording of your main service\./);
   delete process.env.RESEND_API_KEY;delete process.env.RESEND_FROM;fs.rmSync(dir,{recursive:true,force:true});
 });
 

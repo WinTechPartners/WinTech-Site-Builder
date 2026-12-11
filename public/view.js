@@ -24,4 +24,7 @@
   function size(phone){$('frame').classList.toggle('phone',phone);$('phone').setAttribute('aria-pressed',String(phone));$('desk').setAttribute('aria-pressed',String(!phone));}
   $('desk').addEventListener('click',function(){size(false);});$('phone').addEventListener('click',function(){size(true);});
   $('more').addEventListener('click',function(){var open=$('side').classList.toggle('open');$('more').setAttribute('aria-expanded',String(open));$('more').textContent=open?'Close':'Details';});
+  // Links in the preview email open the matching form straight away.
+  if(location.hash==='#buy')document.querySelector('[data-buy]').click();
+  if(location.hash==='#meet')lead({kind:'questions',item:'Meeting request',title:'Set up a meeting',intro:'Tell us how to reach you and a couple of times that suit you. We will confirm by email.',button:'Request a meeting',messageLabel:'Times that suit you'});
 })();
