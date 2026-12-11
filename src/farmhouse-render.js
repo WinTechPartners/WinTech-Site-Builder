@@ -630,8 +630,11 @@ ${proofStrip(plan,d.proof)}${LAYOUTS[d.layout].map(k=>parts[k]).join('')}
 }
 
 function servicesPage(plan,copy,images){
-  const s=copy.services;
-  return head(plan,{title:s.title,description:s.description,canonical:sameSite(plan.services[0]?.sourceUrl,plan)||plan.homeUrl})+pageHero('Services',copy.home.servicesEyebrow,s.h1,s.lead)+plan.services.filter(svc=>!s.items[svc.id].thin).map((svc,i)=>{
+  const s=copy.services,biz={'@id':plan.homeUrl+'#business'},area=plan.cities.map(c=>`${c.name}, ${c.st}`);
+  // One Service entry per service shown, with the same words the page shows.
+  const graph=[{'@type':'LocalBusiness',...biz,name:plan.partnerName,url:plan.homeUrl,...(plan.phoneTel?{telephone:plan.phoneTel}:{})},
+    ...plan.services.filter(svc=>!s.items[svc.id].thin&&s.items[svc.id].lead).map(svc=>({'@type':'Service',name:svc.name,description:s.items[svc.id].lead,provider:biz,...(area.length?{areaServed:area}:{})}))];
+  return head(plan,{title:s.title,description:s.description,canonical:sameSite(plan.services[0]?.sourceUrl,plan)||plan.homeUrl},graph)+pageHero('Services',copy.home.servicesEyebrow,s.h1,s.lead)+plan.services.filter(svc=>!s.items[svc.id].thin).map((svc,i)=>{
     const c=s.items[svc.id],more=sameSite(svc.sourceUrl,plan);
     return `
 <section class="detail${i%2?' alt':''}" id="${svc.id}" aria-labelledby="${svc.id}-h">
@@ -830,7 +833,29 @@ function llms(plan,copy,questions){
     '## Services',...plan.services.map(s=>`- [${s.name}](${sameSite(s.sourceUrl,plan)||plan.homeUrl}): ${copy.services.items[s.id].summary}`),'',
     ...(plan.industries.length?['## Industries',...plan.industries.map(x=>`- ${x.name}: ${copy.industries.items[x.id].summary}`),'']:[]),
     ...(questions.length?['## Questions',...questions.slice(0,8).flatMap(q=>[`### ${q.question}`,q.answer,'']),'']:[]),
-    '## Website',`- [${plan.partnerName}](${plan.homeUrl})`,''].filter((line,i,all)=>!(line===''&&all[i-1]==='')).join('\n');
+    '## Website',`- [${plan.partnerName}](${plan.homeUrl})`,`- [Full text of this site](${abs(plan,'llms-full.txt')})`,`- [Facts as JSON](${abs(plan,'data.json')})`,''].filter((line,i,all)=>!(line===''&&all[i-1]==='')).join('\n');
+}
+const abs=(plan,p)=>new URL('/'+p,plan.homeUrl).href;
+// Welcomes search and answer crawlers, AI assistants included, by name. Training crawlers are not listed: the site owner decides on those.
+function robots(plan){
+  return ['# Search and answer crawlers, AI assistants included, are welcome.',...['OAI-SearchBot','ChatGPT-User','Claude-SearchBot','Claude-User','PerplexityBot','Perplexity-User','Google-Extended','Googlebot','Bingbot'].map(b=>`User-agent: ${b}`),'Allow: /','','User-agent: *','Allow: /','',`Sitemap: ${abs(plan,'sitemap.xml')}`,''].join('\n');
+}
+// The same facts the pages show, as plain data, so an agent does not have to parse marketing copy.
+function siteFacts(plan,copy,questions){
+  const a=plan.address,item=copy.services.items;
+  return {name:plan.partnerName,description:sentence(plan.oneSentence),url:plan.homeUrl,telephone:plan.phoneDisplay||undefined,email:plan.email||undefined,
+    address:a.city?{street:a.street||undefined,city:a.city,state:a.state||undefined,zip:a.zip||undefined}:undefined,hours:plan.hours||undefined,
+    serviceArea:plan.cities.map(c=>`${c.name}, ${c.st}`),
+    services:plan.services.map(s=>({name:s.name,summary:item[s.id].summary||undefined,description:item[s.id].thin?undefined:item[s.id].lead||undefined,includes:item[s.id].thin?undefined:item[s.id].ticks,url:sameSite(s.sourceUrl,plan)||undefined})),
+    industries:plan.industries.map(x=>({name:x.name,summary:copy.industries.items[x.id].summary||undefined})),
+    questions:questions.map(q=>({question:q.question,answer:q.answer}))};
+}
+function llmsFull(plan,copy,questions){
+  const f=siteFacts(plan,copy,questions);
+  return [`# ${f.name}`,'',`> ${f.description}`,'',
+    ...f.services.filter(s=>s.description).flatMap(s=>[`## ${s.name}`,s.description,'',...(s.includes||[]).map(t=>`- ${t}`),'']),
+    ...(f.industries.length?['## Industries',...f.industries.map(x=>`- ${x.name}${x.summary?': '+x.summary:''}`),'']:[]),
+    ...(f.questions.length?['## Questions',...f.questions.flatMap(q=>[`### ${q.question}`,q.answer,'']),'']:[])].filter((line,i,all)=>!(line===''&&all[i-1]==='')).join('\n')+'\n';
 }
 function sitemap(plan){
   const today=new Date().toISOString().slice(0,10);
@@ -846,7 +871,7 @@ export function renderSite({plan,copy,images={},theme,hasMap=false,design}){
     'partials/nav.html':nav(plan,pages),'partials/footer.html':footer(plan,pages,hasMap||Boolean(plan.address.city)),
     'index.html':homePage(plan,copy,images,theme,pages,questions,design),
     'pages/services.html':servicesPage(plan,copy,images),'pages/about.html':aboutPage(plan,copy,images,hasMap),'pages/contact.html':contactPage(plan,copy),
-    'llms.txt':llms(plan,copy,questions),'sitemap.xml':sitemap(plan),'img/logo.svg':logoSvg(plan,theme),'favicon.svg':logoSvg(plan,theme)
+    'llms.txt':llms(plan,copy,questions),'llms-full.txt':llmsFull(plan,copy,questions),'data.json':JSON.stringify(siteFacts(plan,copy,questions),null,2)+'\n','robots.txt':robots(plan),'sitemap.xml':sitemap(plan),'img/logo.svg':logoSvg(plan,theme),'favicon.svg':logoSvg(plan,theme)
   };
   if(pages.includes('industries'))files['pages/industries.html']=industriesPage(plan,copy,images);
   if(pages.includes('faq'))files['pages/faq.html']=faqPage(plan,copy,questions);

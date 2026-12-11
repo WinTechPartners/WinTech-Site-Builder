@@ -67,7 +67,7 @@ def emit(dirname, hosted):
     os.makedirs(d)
     for sub in ['img', 'fonts', 'products']:
         if os.path.isdir(os.path.join(SRC, sub)): shutil.copytree(os.path.join(SRC, sub), os.path.join(d, sub))
-    for f in ['favicon.svg', 'llms.txt', 'sitemap.xml']:
+    for f in ['favicon.svg', 'llms.txt', 'llms-full.txt', 'data.json', 'robots.txt', 'sitemap.xml']:
         if os.path.exists(os.path.join(SRC, f)): shutil.copy(os.path.join(SRC, f), os.path.join(d, f))
     built = {}
     for name in PAGES:
@@ -91,7 +91,7 @@ del fails[nf:]  # link errors were already reported by the desktop pass
 DASHES = [chr(0x2014), chr(0x2013), chr(0x2012), chr(0x2015), '&' + 'mdash;', '&' + 'ndash;', '&#8212;', '&#8211;', '&#x2014;', '&#x2013;', '\\u2014', '\\u2013']
 texts = {'site.js': js}
 for name, p in HP.items(): texts[(name + '/' if name else '') + 'index.html'] = p
-for f in ['llms.txt', 'sitemap.xml']:
+for f in ['llms.txt', 'llms-full.txt', 'data.json', 'robots.txt', 'sitemap.xml']:
     if os.path.exists(os.path.join(HD, f)): texts[f] = read(os.path.join(HD, f))
 for f, t in texts.items():
     n = sum(t.count(d) for d in DASHES)

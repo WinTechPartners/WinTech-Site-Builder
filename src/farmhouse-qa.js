@@ -27,6 +27,14 @@ export function codeChecks(dir){
     if(/\[\[|\]\]|\{\{|\}\}|\bundefined\b|\bNaN\b|\[object Object\]/.test(text))block(`${name}: template leftovers are visible in the text`);
     if(name!=='contact'&&name!=='faq'&&text.split(' ').length<250)block(`${name}: the page is too thin to show (${text.split(' ').length} words)`);
   }
+  // Raw-text test: with scripts, styles and images stripped, the pages must still say who this is and what each service is.
+  const factsFile=path.join(out,'data.json');
+  if(fs.existsSync(factsFile)){
+    const f=JSON.parse(fs.readFileSync(factsFile,'utf8')),flat=s=>String(s||'').replace(/\s+/g,' ').trim().toLowerCase(),all=flat(Object.values(pages).join(' ')),svc=flat(pages.services);
+    if(!flat(pages.home).includes(flat(f.name)))block('The home page text does not name the company');
+    if(f.telephone&&!all.includes(flat(f.telephone)))block('The phone number is not readable as plain text on any page');
+    for(const s of f.services||[])if(s.description&&!(svc.includes(flat(s.name))&&svc.includes(flat(s.description))))block(`services: "${s.name}" is not described in plain text on the services page`);
+  }
   return {issues,pages};
 }
 export async function reviewSite(job,dir,research,ask){

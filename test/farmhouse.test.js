@@ -61,6 +61,15 @@ test('a site runs research to gates on its rotated builder, falls back on a prov
   {
     const {renderSite:render,completeCopy,DESIGN_KEYS}=await import('../src/farmhouse-render.js');const {buildTheme}=await import('../src/farmhouse-theme.js');
     const J=n=>JSON.parse(fs.readFileSync(path.join(WORK,slug,n),'utf8')),plan=J('plan-v2.json'),copy=completeCopy(plan,J('copy-v2.json'));
+    {
+      const files=render({plan,copy,images:{},theme:buildTheme(plan.colors),hasMap:false,design:{}}).files,data=JSON.parse(files['data.json']);
+      for(const bot of ['OAI-SearchBot','Claude-SearchBot','PerplexityBot'])assert.ok(files['robots.txt'].includes('User-agent: '+bot),bot+' is welcomed by name');
+      assert.ok(!/Disallow/.test(files['robots.txt'])&&/Sitemap: https?:/.test(files['robots.txt']));
+      assert.equal(data.name,plan.partnerName);assert.equal(data.services.length,plan.services.length);
+      assert.ok(files['llms.txt'].includes('llms-full.txt')&&files['llms.txt'].includes('data.json')&&files['llms-full.txt'].startsWith('# '+plan.partnerName));
+      const shown=data.services.filter(s=>s.description);assert.equal((files['pages/services.html'].match(/"@type": "Service"/g)||[]).length,shown.length,'one Service entry per service shown');
+      for(const s of shown)assert.ok(files['pages/services.html'].includes(s.description.replace(/&/g,'&amp;').replace(/"/g,'&quot;')),'schema and facts use the words the page shows');
+    }
     for(const v of [1,2]){
       const page=render({plan,copy,images:{},theme:buildTheme(plan.colors),hasMap:false,design:Object.fromEntries(DESIGN_KEYS.map(k=>[k,v]))}).files['index.html'];
       assert.ok(!page.includes(EM)&&!page.includes(EN));for(const id of ['services','calc','start','advantage','contact-cta'])assert.ok(page.includes(`id="${id}"`),`version ${v}: ${id} section is rendered`);
