@@ -3,7 +3,8 @@
   var $=function(id){return document.getElementById(id);},token=location.pathname.split('/')[2]||'',info={domain:'your site',buyUrl:'',priceFrom:'$199'},december=new Date().getMonth()===11;
   $('waive').hidden=!december;
   fetch('/offer/view?token='+encodeURIComponent(token)).then(function(r){if(!r.ok)throw new Error('gone');return r.json();}).then(function(v){
-    info=v;$('domain').textContent=v.domain;$('price').textContent=v.priceFrom;document.title='Preview for '+v.domain+' | WinTech Partners';
+    info=v;$('domain').textContent=v.domain;$('price').textContent=v.priceFrom;
+    if(v.founding){$('deal').hidden=false;$('dealTotal').textContent=v.founding.total;$('lead').textContent='';$('price').textContent=v.founding.price;$('regular').hidden=false;$('regularPrice').textContent=v.priceFrom;}document.title='Preview for '+v.domain+' | WinTech Partners';
     $('site').src=v.preview;$('open').href=v.preview;
     if(v.special){$('specialText').textContent=v.special;$('special').hidden=false;}
   }).catch(function(){
@@ -11,7 +12,7 @@
   });
   function lead(o){o.token=token;window.openLead(o);}
   document.querySelectorAll('[data-buy]').forEach(function(b){b.addEventListener('click',function(){
-    lead({kind:'buy',title:'Start my site',intro:'From '+info.priceFrom+' a month on a 12-month contract, plus a $199 setup fee'+(december?', waived in December':'')+'. Nothing is charged here, and you still get to customize and tweak everything before it goes live.',button:'Yes, start my site',messageLabel:'Anything you want changed first?',
+    lead({kind:'buy',title:'Start my site',intro:(info.founding?info.founding.price+' a month as one of our first '+info.founding.total+' customers (regular price from '+info.priceFrom+')':'From '+info.priceFrom+' a month')+', on a 12-month contract, plus a $199 setup fee'+(december?', waived in December':'')+'. Nothing is charged here, and you still get to customize and tweak everything before it goes live.',button:'Yes, start my site',messageLabel:'Anything you want changed first?',
       done:info.buyUrl?'Thank you. Taking you to payment now.':'Thank you. We will email you to confirm the details and get started.',after:function(){if(info.buyUrl)setTimeout(function(){location.href=info.buyUrl;},1500);}});
   });});
   document.querySelectorAll('[data-ask]').forEach(function(b){b.addEventListener('click',function(){

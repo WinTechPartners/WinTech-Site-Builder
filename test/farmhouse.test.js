@@ -167,7 +167,8 @@ test('a lead is validated, stored, emailed once, and opening a preview is record
   for(let i=0;i<9;i++)recordLead(store,{kind:'talk',name:'Pat',email:'pat@b.co',visitor:'v1'},now);
   assert.throws(()=>recordLead(store,{kind:'talk',name:'Pat',email:'pat@b.co',visitor:'v1'},now),/limit for today/);
   assert.equal(viewInfo(store,'zz'),null);
-  const info=viewInfo(store,token,now);assert.equal(info.domain,'lead.example.com');assert.equal(info.priceFrom,'$199');assert.equal(info.preview,`/fh/${token}/`);assert.equal(info.buyUrl,'');
+  const info=viewInfo(store,token,now);assert.equal(info.domain,'lead.example.com');assert.equal(info.priceFrom,'$199');assert.deepEqual(info.founding,{price:'$100',total:100},'the first 100 customers get the founding price');
+  process.env.OFFER_FOUNDING_SOLD='100';assert.equal(viewInfo(store,token,now).founding,null,'customer 101 pays the regular price');delete process.env.OFFER_FOUNDING_SOLD;assert.equal(info.preview,`/fh/${token}/`);assert.equal(info.buyUrl,'');
   viewInfo(store,token,now);assert.equal(leads(store).filter(l=>l.kind==='opened').length,1,'opening twice records one signal');
   const sent=[],mail=async(url,init)=>{sent.push(JSON.parse(init.body));return {ok:true,async json(){return {id:'m'};}};};
   assert.equal(await notifyLeads(store,mail),0,'nothing is emailed until OFFER_NOTIFY_EMAIL is set');assert.equal(leads(store).length,11);

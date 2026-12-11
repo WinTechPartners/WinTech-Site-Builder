@@ -28,6 +28,7 @@ h1 strong{font-weight:600;color:#B79BF2}
 .hedge{font-size:15px;color:#ffffff;margin:0 0 18px}
 .price{border-top:1px solid #B79BF2;border-bottom:1px solid #B79BF2;padding:14px 0;margin:0 0 16px}
 .price .from{font-size:15px;color:#ffffff;margin:0}
+.price .deal{display:inline-block;background:#C238AB;color:#ffffff;font-size:14px;font-weight:600;border-radius:6px;padding:3px 10px;margin:8px 0 6px}
 .price .amt{font-size:44px;line-height:1.05;font-weight:600;color:#ffffff;margin:0}
 .price .amt small{font-size:18px;font-weight:400}
 .price .fine{font-size:15px;color:#ffffff;margin:4px 0 0}
@@ -94,7 +95,9 @@ iframe{border:0;width:100%;height:100%;background:#ffffff}
     <p class="hedge">This is an early look, not a finished site. It uses only what your current site says. With your input it gets much better.</p>
     <div class="price">
       <p class="from">Make this site yours</p>
-      <p class="amt">From <span id="price">$199</span><small> a month</small></p>
+      <p class="deal" id="deal" hidden>Special for our first <span id="dealTotal">100</span> customers</p>
+      <p class="amt"><span id="lead">From </span><span id="price">$199</span><small> a month</small></p>
+      <p class="fine" id="regular" hidden>Regular price from <span id="regularPrice">$199</span> a month.</p>
       <p class="fine">12-month contract.</p>
       <ul class="incl">
         <li>Hosting on Railway.com</li>

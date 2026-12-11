@@ -17,7 +17,7 @@ import {importMigration} from './migration.js';
 import {verifyFontAssets} from './font-assets.js';
 import {stagePublicCatalog,PREVIEW_CONTROLS,publicOrigin,PublicPublisher} from './public-site.js';
 import {FarmhouseBuilder,loadQueue,builderModels,WORK} from './farmhouse.js';
-import {requestSite,promoteWaiting,deliverPending,publicStatus,visitorHash,recordLead,notifyLeads,viewInfo,leads} from './offer.js';
+import {requestSite,promoteWaiting,deliverPending,publicStatus,visitorHash,recordLead,notifyLeads,viewInfo,leads,pricing} from './offer.js';
 
 const MIME={'.woff2':'font/woff2','.json':'application/json; charset=utf-8','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.xml':'application/xml; charset=utf-8','.txt':'text/plain; charset=utf-8'};
 function send(res,status,body,type='application/json; charset=utf-8'){res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(typeof body==='object'&&!Buffer.isBuffer(body)?JSON.stringify(body):body);}
@@ -71,6 +71,7 @@ export function createServers(options={}){
         recordLead(store,{...body,visitor:visitorHash(ip,localAdminToken)});
         notifyLeads(store,options.mail||fetch).catch(()=>{});return send(res,202,{ok:true});
       }
+      if(req.method==='GET'&&u.pathname==='/offer/pricing')return send(res,200,pricing());
       if(req.method==='GET'&&u.pathname==='/offer/view'){const info=viewInfo(store,u.searchParams.get('token'));return info?send(res,200,info):send(res,404,{error:'Preview not found'});}
       if(req.method==='GET'&&/^\/v\/[a-f0-9]{48}$/.test(u.pathname))return store.fhList().some(j=>j.token===u.pathname.slice(3)&&j.preview)?send(res,200,fs.readFileSync(path.join(ROOT,'public/view.html')),MIME['.html']):send(res,404,'Preview not found','text/plain');
       if(req.method==='GET'&&u.pathname==='/wt-symbol.png')return send(res,200,fs.readFileSync(path.join(ROOT,'public/wt-symbol.png')),'image/png');
