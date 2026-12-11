@@ -326,7 +326,11 @@ function wheel(theme,item){
     </div>`;
 }
 
-function homePage(plan,copy,images,theme,pages,questions){
+// Design variations. Every site has the same modules; the version of each and the order of the middle ones differ.
+const LAYOUTS=[['serve','services','calc','start','advantage','reviews','qa'],['services','serve','advantage','calc','reviews','qa','start'],['calc','services','start','advantage','serve','qa','reviews']],SVC_CLASS=['',' svc-rows',' svc-feature'];
+const pick=(design={})=>({hero:(Number(design.hero)||0)%3,services:(Number(design.services)||0)%3,layout:(Number(design.layout)||0)%3});
+function homePage(plan,copy,images,theme,pages,questions,design){
+  const d=pick(design);
   const h=copy.home,hasInd=pages.includes('industries'),rot=hasInd?h.rotator:[];
   const business={'@type':'LocalBusiness','@id':plan.homeUrl+'#business',name:plan.partnerName,url:plan.homeUrl,description:sentence(plan.oneSentence)};
   if(plan.phoneTel)business.telephone=plan.phoneTel;if(plan.email)business.email=plan.email;if(plan.yearFounded)business.foundingDate=plan.yearFounded;
@@ -336,7 +340,6 @@ function homePage(plan,copy,images,theme,pages,questions){
     {'@type':'HowTo',name:`How to get started with ${plan.partnerName}`,step:plan.steps.map((s,i)=>({'@type':'HowToStep',position:i+1,name:s.title,text:s.text}))},
     {'@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'Home',item:plan.homeUrl}]}];
   const trust=trustItems(plan).map(t=>t.stars?`<div class="trust-item"><span class="stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>${esc(t.small)}</div>`:`<div class="trust-item"><strong>${esc(t.big)}</strong>${esc(t.small)}</div>`).join('\n      ');
-  const c=theme.rgb;
   const serve=hasInd?`
 <section id="serve" aria-labelledby="serve-h">
   <div class="wrap">
@@ -377,26 +380,41 @@ function homePage(plan,copy,images,theme,pages,questions){
   </div>
 </section>
 `:'';
-  return head(plan,{title:h.title,description:h.description},graph)+`
-<header class="hero alt" id="top">
-  ${img(images.hero,'hero-bg',false)}
-  <div class="wrap">
-    <span class="pill"><b>${esc(h.pillTag)}</b> ${esc(h.pill)}</span>
+  const heroText=`<span class="pill"><b>${esc(h.pillTag)}</b> ${esc(h.pill)}</span>
     <h1>${headline(h,rot)}</h1>
     <p class="lead">${esc(h.lead)}</p>
     <div class="ctas">
       <a class="btn btn-primary" href="{{U:contact}}">${esc(plan.primaryCta)} <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       <a class="btn btn-ghost" href="#calc">${esc(plan.secondaryCta)}</a>
-    </div>
-    <div class="trust">
+    </div>`,trustRow=`<div class="trust">
       ${trust}
-    </div>
+    </div>`;
+  // Three versions of the hero: photo behind the text, photo beside it, or centered text over a wide photo.
+  const hero=[`
+<header class="hero alt" id="top">
+  ${img(images.hero,'hero-bg',false)}
+  <div class="wrap">
+    ${heroText}
+    ${trustRow}
   </div>
-  <div class="hint" aria-hidden="true">Move your cursor to explore the network. Click to add a node.</div>
-</header>
-
-<main id="main">
-${proofStrip(plan)}${serve}
+</header>`,`
+<header class="hero hero-split alt" id="top">
+  <div class="wrap hero-cols">
+    <div>
+    ${heroText}
+    ${trustRow}
+    </div>
+    ${images.hero?`<figure class="hero-photo">${img(images.hero,'hero-pic',false)}</figure>`:''}
+  </div>
+</header>`,`
+<header class="hero hero-center alt" id="top">
+  <div class="wrap">
+    ${heroText}
+    ${images.hero?`<figure class="hero-wide">${img(images.hero,'hero-pic',false)}</figure>`:''}
+    ${trustRow}
+  </div>
+</header>`][d.hero];
+  const services=`
 <section class="alt" id="services" aria-labelledby="services-h">
   <div class="wrap">
     <div class="reveal">
@@ -404,14 +422,15 @@ ${proofStrip(plan)}${serve}
       <h2 id="services-h">${esc(h.servicesHeadline)}</h2>
       <p class="lead">${esc(h.servicesLead)}</p>
     </div>
-    <div class="services" id="svcGrid">
+    <div class="services${SVC_CLASS[d.services]}" id="svcGrid">
       ${plan.services.filter(s=>!copy.services.items[s.id].thin).slice(0,12).map(s=>`<article class="svc reveal"><div class="ico">${iconFor(s.name)}</div><span class="verb">${esc(copy.services.items[s.id].verb)}</span><h3><a href="{{U:services}}#${s.id}">${esc(s.name)}</a></h3><p>${esc(copy.services.items[s.id].summary)}</p></article>`).join('\n      ')}
     </div>
     ${plan.services.some(s=>copy.services.items[s.id].thin)?`<p class="also reveal">Also offered: ${plan.services.filter(s=>copy.services.items[s.id].thin).map(s=>`<a href="{{U:services}}#${s.id}">${esc(s.name)}</a>`).join(', ')}.</p>`:''}
     <p class="more reveal"><a class="btn btn-ghost" href="{{U:services}}">See every service in detail</a></p>
   </div>
 </section>
-
+`;
+  const calc=`
 <section id="calc" aria-labelledby="calc-h">
   <div class="wrap">
     <div class="reveal">
@@ -455,7 +474,8 @@ ${proofStrip(plan)}${serve}
     </ol>
   </div>
 </section>
-
+`;
+  const start=`
 <section id="start" aria-labelledby="start-h">
   <div class="wrap">
     <div class="reveal">
@@ -467,7 +487,8 @@ ${proofStrip(plan)}${serve}
     ${steps(plan)}
   </div>
 </section>
-
+`;
+  const advantage=`
 <section class="alt" id="advantage" aria-labelledby="adv-h">
   <div class="wrap adv">
     <div class="reveal">
@@ -480,7 +501,12 @@ ${proofStrip(plan)}${serve}
     ${wheel(theme,h.advItems[0])}
   </div>
 </section>
-${reviews}${qa}
+`;
+  const parts={serve,services,calc,start,advantage,reviews,qa};
+  return head(plan,{title:h.title,description:h.description},graph)+hero+`
+
+<main id="main">
+${proofStrip(plan)}${LAYOUTS[d.layout].map(k=>parts[k]).join('')}
 <section id="contact-cta" aria-labelledby="cta-h">
   <div class="wrap cta-grid">
     <div class="reveal">
@@ -714,12 +740,12 @@ function sitemap(plan){
 }
 
 // Returns every generated source file as {path: text}. images is {slotKey: {file, alt, width, height}}.
-export function renderSite({plan,copy,images={},theme,hasMap=false}){
+export function renderSite({plan,copy,images={},theme,hasMap=false,design}){
   const questions=questionList(plan,copy),pages=pagesFor(plan,questions);
   const files={
     'brand.css':brandCss(theme,plan.partnerName,FONT_PAIRS[0]),
     'partials/nav.html':nav(plan,pages),'partials/footer.html':footer(plan,pages,hasMap||Boolean(plan.address.city)),
-    'index.html':homePage(plan,copy,images,theme,pages,questions),
+    'index.html':homePage(plan,copy,images,theme,pages,questions,design),
     'pages/services.html':servicesPage(plan,copy,images),'pages/about.html':aboutPage(plan,copy,images,hasMap),'pages/contact.html':contactPage(plan,copy),
     'llms.txt':llms(plan,copy,questions),'sitemap.xml':sitemap(plan),'img/logo.svg':logoSvg(plan,theme),'favicon.svg':logoSvg(plan,theme)
   };

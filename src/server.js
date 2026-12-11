@@ -18,7 +18,7 @@ import {verifyFontAssets} from './font-assets.js';
 import {stagePublicCatalog,PREVIEW_CONTROLS,publicOrigin,PublicPublisher} from './public-site.js';
 import {FarmhouseBuilder,loadQueue,builderModels,WORK} from './farmhouse.js';
 import {answersText} from './offer-answers.js';
-import {requestSite,promoteWaiting,deliverPending,publicStatus,visitorHash,recordLead,notifyLeads,viewInfo,leads,pricing,rebuildWithAnswers} from './offer.js';
+import {requestSite,promoteWaiting,deliverPending,publicStatus,visitorHash,recordLead,notifyLeads,viewInfo,leads,pricing,rebuildWithAnswers,redesign} from './offer.js';
 
 const MIME={'.woff2':'font/woff2','.json':'application/json; charset=utf-8','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.xml':'application/xml; charset=utf-8','.txt':'text/plain; charset=utf-8'};
 function send(res,status,body,type='application/json; charset=utf-8'){res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(typeof body==='object'&&!Buffer.isBuffer(body)?JSON.stringify(body):body);}
@@ -71,6 +71,12 @@ export function createServers(options={}){
         const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim();
         recordLead(store,{...body,visitor:visitorHash(ip,localAdminToken)});
         notifyLeads(store,options.mail||fetch).catch(()=>{});return send(res,202,{ok:true});
+      }
+      if(req.method==='POST'&&u.pathname==='/offer/redesign'){
+        if(req.headers.origin&&req.headers.origin!==`http://${req.headers.host}`&&req.headers.origin!==`https://${req.headers.host}`)return send(res,403,{error:'Cross-origin request blocked'});
+        const body=await readBody(req,2000);
+        try{redesign(store,body.token);}catch(error){return send(res,400,{error:error.message});}
+        farmhouse.tick();return send(res,202,{ok:true});
       }
       if(req.method==='POST'&&u.pathname==='/offer/answers'){
         if(req.headers.origin&&req.headers.origin!==`http://${req.headers.host}`&&req.headers.origin!==`https://${req.headers.host}`)return send(res,403,{error:'Cross-origin request blocked'});

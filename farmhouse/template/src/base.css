@@ -295,3 +295,29 @@ footer a:hover{color:var(--text);text-decoration:underline}
 .reveal{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .7s ease}
 .reveal.in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}.reveal{opacity:1;transform:none}}
+
+/* DESIGN VARIATIONS: other versions of the hero and services modules. The builder picks one of each per site. */
+.hero.hero-split::after,.hero.hero-center::after{content:none}
+.hero-split,.hero-center{min-height:0}
+.hero-cols{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(28px,5vw,64px);align-items:center}
+.hero-cols>*{min-width:0}
+.hero-split h1{font-size:clamp(36px,4.8vw,68px)}
+.hero-pic{display:block;width:100%;height:auto;object-fit:cover;border-radius:var(--r-card,20px);border:1px solid var(--line)}
+.hero-photo{margin:0}
+.hero-photo .hero-pic{aspect-ratio:4/5}
+.hero-center .wrap{text-align:center}
+.hero-center h1,.hero-center .lead{margin-left:auto;margin-right:auto}
+.hero-center .ctas,.hero-center .trust{justify-content:center}
+.hero-center .trust{margin-top:36px}
+.hero-wide{margin:48px 0 0}
+.hero-wide .hero-pic{aspect-ratio:21/9}
+@media (max-width:900px){.hero-cols{grid-template-columns:1fr}.hero-photo .hero-pic,.hero-wide .hero-pic{aspect-ratio:16/10}}
+.svc-rows{grid-template-columns:1fr 1fr;gap:0 48px}
+.svc-rows .svc{padding:24px 0 24px 68px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none}
+.svc-rows .svc .ico{position:absolute;left:0;top:26px;margin:0}
+@media (max-width:860px){.svc-rows{grid-template-columns:1fr}}
+.svc-feature .svc:first-child{grid-column:span 2;grid-row:span 2;display:flex;flex-direction:column}
+.svc-feature .svc:first-child .ico{margin-bottom:auto}
+.svc-feature .svc:first-child h3{font-size:clamp(26px,3vw,36px)}
+.svc-feature .svc:first-child p{font-size:18px}
+@media (max-width:620px){.svc-feature .svc:first-child{grid-column:auto;grid-row:auto}}

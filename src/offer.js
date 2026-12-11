@@ -133,9 +133,19 @@ export function rebuildWithAnswers(store,token,answers,now=new Date()){
   store.fhEvent(job,'Rebuilding around the owner\'s answers',`${Object.keys(clean).length} answer(s)`);
   return job;
 }
+// One free redesign per requested site: same content, the next version of every module, emailed again when ready.
+export function redesign(store,token,now=new Date()){
+  const job=/^[a-f0-9]{48}$/.test(String(token||''))?store.fhList().find(j=>j.token===token&&j.request):null;if(!job)throw new Error('This preview link is not available.');
+  if(!['ready','approved'].includes(job.state))throw new Error('Your preview is still being built. Please try again once it arrives.');
+  if(job.request.redesignedAt)throw new Error('You have used your redesign. Reply to our email and we will work on the design with you.');
+  const d=job.design||{};job.design={hero:((Number(d.hero)||0)+1)%3,services:((Number(d.services)||0)+1)%3,layout:((Number(d.layout)||0)+1)%3};
+  job.request.redesignedAt=now.toISOString();job.state='queued';job.delivered=null;job.delivery=null;job.error=null;
+  store.fhEvent(job,'Redesign requested by the prospect');
+  return job;
+}
 export function viewInfo(store,token,now=new Date()){
   const job=/^[a-f0-9]{48}$/.test(String(token||''))?store.fhList().find(j=>j.token===token):null;
   if(!job||!job.preview)return null;
   if(job.request&&!job.viewed){job.viewed={at:now.toISOString()};store.fhSave(job);try{recordLead(store,{kind:'opened',token},now);}catch{}}
-  return {domain:job.domain,name:job.name||job.domain,preview:`/fh/${job.token}/`,...pricing(),special:line(process.env.OFFER_SPECIAL,300),buyUrl:/^https:\/\//.test(process.env.OFFER_BUY_URL||'')?process.env.OFFER_BUY_URL:''};
+  return {domain:job.domain,name:job.name||job.domain,preview:`/fh/${job.token}/`,canRedesign:Boolean(job.request&&!job.request.redesignedAt),...pricing(),special:line(process.env.OFFER_SPECIAL,300),buyUrl:/^https:\/\//.test(process.env.OFFER_BUY_URL||'')?process.env.OFFER_BUY_URL:''};
 }

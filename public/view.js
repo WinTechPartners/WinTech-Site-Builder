@@ -6,6 +6,7 @@
     info=v;$('domain').textContent=v.domain;$('price').textContent=v.priceFrom;
     if(v.founding){$('deal').hidden=false;$('dealTotal').textContent=v.founding.total;$('lead').textContent='';$('price').textContent=v.founding.price;$('regular').hidden=false;$('lock').hidden=false;$('regularPrice').textContent=v.priceFrom;$('waive').textContent='Waived for our first '+v.founding.total+' customers.';$('waive').hidden=false;}document.title='Preview for '+v.domain+' | WinTech Partners';
     $('site').src=v.preview;$('open').href=v.preview;
+    $('redo').hidden=!v.canRedesign;
     if(v.special){$('specialText').textContent=v.special;$('special').hidden=false;}
   }).catch(function(){
     var p=document.createElement('p');p.className='gone';p.textContent='This preview link is not available. Reply to the email we sent you and we will sort it out.';$('frame').replaceChildren(p);
@@ -26,6 +27,10 @@
   $('desk').addEventListener('click',function(){size(false);});$('phone').addEventListener('click',function(){size(true);});
   $('more').addEventListener('click',function(){var open=$('side').classList.toggle('open');$('more').setAttribute('aria-expanded',String(open));$('more').textContent=open?'Close':'Details';});
   $('lensOpen').addEventListener('click',function(){window.openLens(token);});
+  $('redoGo').addEventListener('click',function(){
+    var b=$('redoGo');b.disabled=true;b.textContent='Starting your redesign';
+    fetch('/offer/redesign',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:token})}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||'That did not go through. Please try again.');});}).then(function(){b.hidden=true;$('redoNote').textContent='Your new design is being built now. We will email you the link in a few minutes.';}).catch(function(e){b.disabled=false;b.textContent='Show me a different design';$('redoNote').textContent=e.message;});
+  });
   // Links in the preview email open the matching form straight away.
   if(location.hash==='#buy')document.querySelector('[data-buy]').click();
   if(location.hash==='#meet')lead({kind:'questions',item:'Meeting request',title:'Set up a meeting',intro:'Tell us how to reach you and a couple of times that suit you. We will confirm by email.',button:'Request a meeting',messageLabel:'Times that suit you'});

@@ -118,6 +118,15 @@ test('QA findings are fixed with best guesses that the email lists; a site that 
   delete process.env.RESEND_API_KEY;delete process.env.RESEND_FROM;fs.rmSync(dir,{recursive:true,force:true});
 });
 
+test('a prospect gets one redesign: every module moves to its next version and the site is sent again',async()=>{
+  const {redesign,viewInfo}=await import('../src/offer.js');const {renderSite:render}=await import('../src/farmhouse-render.js');
+  const store=new Store(':memory:'),token='ef'.repeat(24),now=new Date('2026-12-10T15:00:00Z');
+  store.fhCreate({id:'33333333-3333-4333-8333-333333333333',token,slug:'redo',name:'Redo',domain:'redo.example.com',state:'ready',design:{hero:2,services:0,layout:1},delivered:{at:'x'},request:{email:'o@redo.example.com'},events:[],preview:'/fh/'+token+'/'});
+  assert.equal(viewInfo(store,token,now).canRedesign,true);
+  const job=redesign(store,token,now);assert.deepEqual(job.design,{hero:0,services:1,layout:2});assert.equal(job.state,'queued');assert.equal(job.delivered,null);
+  job.state='ready';store.fhSave(job);assert.equal(viewInfo(store,token,now).canRedesign,false);assert.throws(()=>redesign(store,token,now),/used your redesign/);
+  assert.equal(typeof render,'function');
+});
 test('the owner\'s answers shape the copy, count as a source for QA, and can rebuild a finished preview once a day',async()=>{
   const {rebuildWithAnswers}=await import('../src/offer.js');const {cleanAnswers}=await import('../src/offer-answers.js');
   assert.equal(cleanAnswers({why:'  ',other:'x'}),null);assert.deepEqual(cleanAnswers({why:' To help\n dentists ',bogus:'x'}),{why:'To help dentists'});

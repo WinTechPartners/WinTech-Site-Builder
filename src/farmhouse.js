@@ -325,9 +325,11 @@ export class FarmhouseBuilder{
     const python=process.env.PYTHON||(process.platform==='win32'?'py':'python3');
     const hasMap=plan.cities.length?await this.map(TEMPLATE,path.join(src,'partials'),plan,python):false;
     if(plan.cities.length&&!hasMap)this.event(job,'Service-area map skipped','mapgen.py did not produce the map');
+    // Each site is dealt its own mix of module versions; the one before it never has the same hero.
+    if(!job.design){const n=this.store.fhList().filter(j=>j.design).length;job.design={hero:n%3,services:(n+Math.floor(n/3))%3,layout:(2*n+Math.floor(n/9))%3};}
     for(let round=0;round<2;round++){
       this.checkpoint(job);job.state=round?'repairing':'building';this.event(job,round?'Rebuilding with plain copy':'Running build.py gates');
-      const make=async()=>{const site=renderSite({plan:{...plan,logo},copy:completeCopy(plan,round?{images:copy.images}:copy),images,theme,hasMap});for(const [name,text] of Object.entries(site.files))fs.writeFileSync(path.join(src,name),text);return {site,result:await this.build(dir,job.slug)};};
+      const make=async()=>{const site=renderSite({plan:{...plan,logo},copy:completeCopy(plan,round?{images:copy.images}:copy),images,theme,hasMap,design:job.design});for(const [name,text] of Object.entries(site.files))fs.writeFileSync(path.join(src,name),text);return {site,result:await this.build(dir,job.slug)};};
       const {site,result}=await make();
       job.gate={passed:result.passed,fails:result.fails.slice(0,40),warns:result.warns.slice(0,20),summary:result.summary,round,at:new Date().toISOString()};
       job.pages=site.pages;job.photos=Object.keys(images).length;
