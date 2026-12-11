@@ -64,7 +64,7 @@ async function resend(message,transport){
 }
 export function previewEmail(job){
   const link=`${(process.env.OFFER_PREVIEW_ORIGIN||PREVIEW_ORIGIN)}/v/${job.token}`,buy=link+'#buy',meet=link+'#meet',name=job.name||job.domain,notes=(job.guesses||[]).filter(Boolean),{priceFrom,founding}=pricing();
-  const priceHead=founding?`Special for our first ${founding.total} customers: ${founding.price} a month`:`Make it yours, from ${priceFrom} a month`,priceSub=founding?`Regular price from ${priceFrom} a month. `:'';
+  const priceHead=founding?`Special for our first ${founding.total} customers: ${founding.price} a month`:`Make it yours, ${priceFrom} a month`,priceSub=founding?`Locked in for as long as you stay subscribed. Regular price ${priceFrom} a month. `:'';
   const noteHead='A few things we took care of',noteLead='While building your preview we made a few small judgment calls so everything reads consistently. If any of them are off, just reply and we will change it.';
   const noteText=notes.length?`\n${noteHead}\n${noteLead}\n${notes.map(g=>'- '+g).join('\n')}\n`:'';
   const noteHtml=notes.length?`<div style="background:#F5F3FB;border-left:4px solid #6D36C4;border-radius:8px;padding:14px 16px;margin:0 0 22px"><p style="font-size:15px;font-weight:600;color:#0B0A33;margin:0 0 6px">${noteHead}</p><p style="font-size:14px;color:#131623;margin:0 0 8px">${noteLead}</p><ul style="font-size:14px;color:#131623;margin:0;padding-left:20px">${notes.map(g=>`<li style="margin:0 0 4px">${esc(g)}</li>`).join('')}</ul></div>`:'';

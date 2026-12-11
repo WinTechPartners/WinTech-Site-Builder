@@ -121,7 +121,7 @@
   if(location.hash==='#research')openResearch();
   fetch('/offer/pricing').then(function(r){return r.ok?r.json():null;}).then(function(p){
     if(!p)return;var el=document.getElementById('pricing');
-    el.textContent=p.founding?'Like what you see? Our first '+p.founding.total+' customers get their site for '+p.founding.price+' a month. Regular price from '+p.priceFrom+' a month.':'Like what you see? Sites start from '+p.priceFrom+' a month.';el.hidden=false;
+    el.textContent=p.founding?'Like what you see? Our first '+p.founding.total+' customers get their site for '+p.founding.price+' a month, locked in. Regular price '+p.priceFrom+' a month.':'Like what you see? Sites are '+p.priceFrom+' a month, less when paid quarterly or annually.';el.hidden=false;
   }).catch(function(){});
   document.getElementById('talk').addEventListener('click',function(){
     window.openLead({kind:'talk',title:"Let's talk",intro:'Tell us how to reach you and what you have in mind. We reply by email.',button:'Send',messageLabel:'What do you need?'});
