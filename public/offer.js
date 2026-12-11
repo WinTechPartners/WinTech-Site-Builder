@@ -5,7 +5,7 @@
   var title=document.getElementById('resultTitle'),text=document.getElementById('resultText'),status=document.getElementById('resultStatus');
   var COPY={
     building:['We are building your preview','It takes 15 to 20 minutes. We check it, then email the private link to EMAIL. You can close this page.','Status: building'],
-    waitlist:['You are on the list','Today\'s builds are full, or you already have one in progress. We saved your website and email, and your preview will be ready within 24 hours. We will email the link to EMAIL.','Status: waiting to start'],
+    waitlist:['You are on the list','Today\'s builds are full. We saved your website and email, and your preview will be ready within 24 hours. We will email the link to EMAIL.','Status: waiting to start'],
     exists:['This website is already in progress','A preview for this website has already been requested. The link goes to the email address that asked for it.',''],
     review:['Your preview is in final review','The site is built and being checked. The link is emailed as soon as it is approved.','Status: in review'],
     sent:['Your preview has been emailed','Check your inbox for the private link. If it is not there, look in your spam folder.','Status: sent']
@@ -120,7 +120,9 @@
   document.getElementById('openResearch').addEventListener('click',openResearch);
   if(location.hash==='#research')openResearch();
   fetch('/offer/pricing').then(function(r){return r.ok?r.json():null;}).then(function(p){
-    if(!p)return;var el=document.getElementById('pricing');
+    if(!p)return;var el=document.getElementById('pricing'),st=document.getElementById('sticker');
+    if(p.founding){document.getElementById('stTotal').textContent=p.founding.total;document.getElementById('stPrice').textContent=p.founding.price;document.getElementById('stPrice2').textContent=p.founding.price;st.hidden=false;}
+    else if(p.special){document.getElementById('stBody').textContent=p.special;document.getElementById('stHead').textContent='Current special';document.getElementById('stBig').hidden=true;st.hidden=false;}
     el.textContent=p.founding?'Like what you see? Our first '+p.founding.total+' customers get their site for '+p.founding.price+' a month, locked in. Regular price '+p.priceFrom+' a month.':'Like what you see? Sites are '+p.priceFrom+' a month, less when paid quarterly or annually.';el.hidden=false;
   }).catch(function(){});
   document.getElementById('talk').addEventListener('click',function(){

@@ -81,7 +81,7 @@ export function createServers(options={}){
         try{recordLead(store,{kind:'answers',token:job.token,message:answersText(job)});notifyLeads(store,options.mail||fetch).catch(()=>{});}catch{}
         farmhouse.tick();return send(res,202,{status:'rebuilding'});
       }
-      if(req.method==='GET'&&u.pathname==='/offer/pricing')return send(res,200,pricing());
+      if(req.method==='GET'&&u.pathname==='/offer/pricing')return send(res,200,{...pricing(),special:String(process.env.OFFER_SPECIAL||'').replace(/[\r\n\t]+/g,' ').trim().slice(0,300)});
       if(req.method==='GET'&&u.pathname==='/offer/view'){const info=viewInfo(store,u.searchParams.get('token'));return info?send(res,200,info):send(res,404,{error:'Preview not found'});}
       if(req.method==='GET'&&/^\/v\/[a-f0-9]{48}$/.test(u.pathname))return store.fhList().some(j=>j.token===u.pathname.slice(3)&&j.preview)?send(res,200,fs.readFileSync(path.join(ROOT,'public/view.html')),MIME['.html']):send(res,404,'Preview not found','text/plain');
       if(req.method==='GET'&&u.pathname==='/wt-symbol.png')return send(res,200,fs.readFileSync(path.join(ROOT,'public/wt-symbol.png')),'image/png');

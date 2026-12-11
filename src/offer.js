@@ -8,27 +8,24 @@ import {PREVIEW_ORIGIN} from './config.js';
 import {cleanAnswers,answersText} from './offer-answers.js';
 
 export const DAILY_TOTAL=Math.max(1,Number(process.env.OFFER_DAILY_BUILDS||50));
-const MAX_WAITING=500,MAX_REQUESTS_PER_VISITOR=5,RETRY_EMAIL_MS=5*60000;
+const MAX_WAITING=500,RETRY_EMAIL_MS=5*60000;
 const day=iso=>String(iso||'').slice(0,10);
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 export function cleanEmail(value){const v=String(value||'').trim().toLowerCase();return v.length<=120&&/^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(v)?v:'';}
 // The visitor's address is only kept as a salted hash, enough to count requests without storing the IP.
 export function visitorHash(ip,salt){return crypto.createHash('sha256').update(String(salt)+'|'+String(ip||'')).digest('hex').slice(0,20);}
 
-// WinTech's own people are not held to the one-a-day rule: any wintechpartners.com address, the lead inbox, and addresses in OFFER_STAFF_EMAILS.
-export function isStaff(email){const e=String(email||'').toLowerCase(),list=[process.env.OFFER_NOTIFY_EMAIL,...String(process.env.OFFER_STAFF_EMAILS||'').split(',')].map(v=>String(v||'').trim().toLowerCase()).filter(Boolean);return e.endsWith('@wintechpartners.com')||list.includes(e);}
 export function requestSite(farmhouse,store,{email,domain,company,visitor,answers},now=new Date()){
   email=cleanEmail(email);if(!email)throw new Error('Enter a valid email address.');
   let host;
   try{host=new URL(normalizeTarget(String(domain||'').trim().slice(0,200))).hostname.replace(/^www\./,'').toLowerCase();}catch{host='';}
   if(!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host))throw new Error('Enter your website address, for example yourcompany.com.');
-  const jobs=store.fhList(),today=day(now.toISOString()),staff=isStaff(email),mine=j=>j.request&&(j.request.email===email||j.request.visitor===visitor);
+  const jobs=store.fhList(),today=day(now.toISOString());
   const existing=jobs.find(j=>j.domain===host);
   if(existing)return {status:existing.state==='waiting'?'waitlist':'exists',id:existing.request?.email===email?existing.id:null};
-  if(!staff&&jobs.filter(j=>j.request?.visitor===visitor&&day(j.request.at)===today).length>=MAX_REQUESTS_PER_VISITOR)throw new Error('That is the limit for today. Please come back tomorrow.');
   if(jobs.filter(j=>j.state==='waiting').length>=MAX_WAITING)throw new Error('The waiting list is full right now. Please try again tomorrow.');
   const startedToday=jobs.filter(j=>day(j.request?.started)===today);
-  const waiting=startedToday.length>=DAILY_TOTAL||(!staff&&startedToday.some(mine));
+  const waiting=startedToday.length>=DAILY_TOTAL;
   const stamp=now.toISOString();
   const [job]=farmhouse.enqueue([{domain:host,name:String(company||host).slice(0,120),waiting,request:{email,visitor,at:stamp,started:waiting?null:stamp,...(cleanAnswers(answers)?{answers:cleanAnswers(answers)}:{})}}]);
   if(!job)throw new Error('That website could not be queued. Please check the address.');
@@ -40,7 +37,6 @@ export function promoteWaiting(store,now=new Date()){
   let count=started.length;const promoted=[];
   for(const job of jobs.filter(j=>j.state==='waiting'&&j.request)){
     if(count>=DAILY_TOTAL)break;
-    if(!isStaff(job.request.email)&&[...started,...promoted].some(j=>j.request.email===job.request.email||j.request.visitor===job.request.visitor))continue;
     job.state='queued';job.request.started=now.toISOString();store.fhEvent(job,'Started from the waiting list');promoted.push(job);count++;
   }
   return promoted;

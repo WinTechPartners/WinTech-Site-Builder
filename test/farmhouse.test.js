@@ -75,21 +75,21 @@ test('a budget stop is not retried on another builder',async()=>{
 // Public offer page: limits, waiting list, QA hold and the email guard.
 const {requestSite,promoteWaiting,deliverable,deliverPending,publicStatus}=await import('../src/offer.js');
 const quiet={capture:async()=>[],research:async()=>researchFixture,models:async()=>[{id:'a/1',slot:1,usable:true,input:1,output:1},{id:'b/2',slot:2,usable:true,input:1,output:1}],fetcher:async()=>({url:'https://example.org/',text:''}),build:async()=>({passed:true,fails:[],warns:[],summary:[]})};
-test('a prospect gets one build a day, the daily total is capped, and the rest wait until the allowance opens',()=>{
+test('one site per domain, the daily total is capped, and the rest wait until the allowance opens',()=>{
   const store=new Store(':memory:'),fh=new FarmhouseBuilder(store,{resume(){},cancel(){}},quiet),day1=new Date('2026-12-10T15:00:00Z');
   assert.throws(()=>requestSite(fh,store,{email:'nope',domain:'one.example.com',visitor:'v1'},day1),/valid email/);
   assert.throws(()=>requestSite(fh,store,{email:'a@one.example.com',domain:'not a domain',visitor:'v1'},day1),/website address/);
   const first=requestSite(fh,store,{email:'a@one.example.com',domain:'https://www.one.example.com/about',visitor:'v1'},day1);
   assert.equal(first.status,'building');assert.equal(store.fhGet(first.id).state,'queued');assert.equal(store.fhGet(first.id).domain,'one.example.com');
   const second=requestSite(fh,store,{email:'a@one.example.com',domain:'two.example.com',visitor:'v9'},day1);
-  assert.equal(second.status,'waitlist','same email, second site the same day');assert.equal(store.fhGet(second.id).state,'waiting');
+  assert.equal(second.status,'building','the same person may request a second domain the same day');
   assert.equal(requestSite(fh,store,{email:'b@x.example.com',domain:'one.example.com',visitor:'v2'},day1).id,null,'another person never gets a handle on an existing domain');
-  for(let i=0;i<49;i++)assert.equal(requestSite(fh,store,{email:`p${i}@x.example.com`,domain:`site${i}.example.com`,visitor:'w'+i},day1).status,'building');
+  for(let i=0;i<48;i++)assert.equal(requestSite(fh,store,{email:`p${i}@x.example.com`,domain:`site${i}.example.com`,visitor:'w'+i},day1).status,'building');
   const over=requestSite(fh,store,{email:'late@x.example.com',domain:'late.example.com',visitor:'late'},day1);
   assert.equal(over.status,'waitlist','the 51st build of the day waits');assert.equal(publicStatus(store.fhGet(over.id)),'waitlist');
   assert.equal(promoteWaiting(store,day1).length,0,'nothing starts while the day is full');
   const promoted=promoteWaiting(store,new Date('2026-12-11T00:05:00Z')).map(j=>j.domain);
-  assert.deepEqual(promoted,['two.example.com','late.example.com']);assert.equal(store.fhGet(over.id).state,'queued');
+  assert.deepEqual(promoted,['late.example.com']);assert.equal(store.fhGet(over.id).state,'queued');
 });
 test('QA findings are fixed with best guesses that the email lists; a site that stays blocked is still sent, with the open findings as notes',async()=>{
   const store=new Store(':memory:');const blocked={pass:false,issues:[{severity:'block',page:'home',text:'Invented award'}]};let verdict=blocked,fixable=false,repairs=0;
@@ -118,14 +118,6 @@ test('QA findings are fixed with best guesses that the email lists; a site that 
   delete process.env.RESEND_API_KEY;delete process.env.RESEND_FROM;fs.rmSync(dir,{recursive:true,force:true});
 });
 
-test('WinTech staff are not held to the one-a-day rule, and everyone else still is',()=>{
-  const store=new Store(':memory:'),fh=new FarmhouseBuilder(store,{resume(){},cancel(){}},quiet),now=new Date('2026-12-10T15:00:00Z');
-  const ask=(email,n,visitor)=>requestSite(fh,store,{email,domain:`staff-rule-${n}.example.com`,visitor},now).status;
-  assert.deepEqual([1,2,3,4,5,6,7].map(n=>ask('pat@wintechpartners.com',n,'office')),Array(7).fill('building'));
-  assert.equal(ask('owner@elsewhere.example',8,'home'),'building');assert.equal(ask('owner@elsewhere.example',9,'home'),'waitlist');
-  process.env.OFFER_STAFF_EMAILS='Tester@Example.org';assert.equal(ask('tester@example.org',10,'home'),'building','a listed address is exempt even from a shared network');delete process.env.OFFER_STAFF_EMAILS;
-  assert.equal(promoteWaiting(store,now).length,0,'a customer still waits for the next day');
-});
 test('the owner\'s answers shape the copy, count as a source for QA, and can rebuild a finished preview once a day',async()=>{
   const {rebuildWithAnswers}=await import('../src/offer.js');const {cleanAnswers}=await import('../src/offer-answers.js');
   assert.equal(cleanAnswers({why:'  ',other:'x'}),null);assert.deepEqual(cleanAnswers({why:' To help\n dentists ',bogus:'x'}),{why:'To help dentists'});

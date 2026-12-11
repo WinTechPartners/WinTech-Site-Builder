@@ -40,6 +40,14 @@ button.ghost.arrow{min-width:48px;font-size:22px;line-height:1;padding:6px 12px}
 .proof{margin:26px 0 0;font-size:17px;color:#ffffff}
 .proof a{color:#ffffff;font-weight:600}
 .panel{background:#ffffff;color:#131623;border:1px solid #D9D2EF;border-radius:14px;padding:26px}
+.sticker{margin:34px 14px 10px;padding:24px 26px;background:#C238AB;color:#ffffff;border-radius:18px;outline:2px dashed #ffffff;outline-offset:-9px;transform:rotate(-2.5deg);box-shadow:0 14px 34px rgba(0,0,0,.45)}
+.sticker p{margin:0}
+.st-head{font-size:14px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.st-big{font-size:34px;font-weight:600;line-height:1.1;margin:8px 0 10px!important}
+.st-body{font-size:16px;font-weight:600;line-height:1.45}
+.st-link{display:inline-block;margin-top:16px;padding:10px 18px;border-radius:8px;background:#ffffff;color:#0B0A33;font-size:16px;font-weight:600;text-decoration:none}
+.st-link:hover,.st-link:focus-visible{background:#F5F3FB;text-decoration:underline}
+@media (prefers-reduced-motion:reduce){.sticker{transform:none}}
 .panel h2{font-weight:600;color:#0B0A33;font-size:24px;line-height:1.2;margin:0 0 6px}
 .panel .sub{font-size:16px;color:#131623;margin:0 0 18px}
 label{display:block;font-size:15px;font-weight:600;color:#131623;margin:0 0 6px}
@@ -134,6 +142,13 @@ ol.refs li{font-size:16px;margin:0 0 12px;color:#131623;overflow-wrap:anywhere}
           <p id="resultText"></p>
           <p class="status" id="resultStatus"></p>
         </section>
+
+        <aside class="sticker" id="sticker" aria-label="Current special" hidden>
+          <p class="st-head" id="stHead">100&sup2; special: first <span id="stTotal">100</span> customers</p>
+          <p class="st-big" id="stBig"><span id="stPrice">$100</span> a month. For life.</p>
+          <p class="st-body" id="stBody">A new website for <span id="stPrice2">$100</span> a month, Premium AEO-SEO for the same, or both. Your price is locked in for as long as you stay subscribed. No setup fee.</p>
+          <a class="st-link" href="https://www.wintechpartners.com/100">See the 100&sup2; offer</a>
+        </aside>
       </div>
     </div>
   </div>
