@@ -386,3 +386,18 @@ footer a:hover{color:var(--text);text-decoration:underline}
 .qa-grid.qa-rules{gap:0 48px}
 .qa-rules .qa{padding:24px 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none}
 .hc-result.card .btn-primary{color:var(--btn-ink)}
+
+/* PHOTOS: service, industry and advantage photos placed in the cards and sections. */
+.svc-img{display:block;width:calc(100% + 56px);max-width:none;height:auto;margin:-28px -28px 22px;aspect-ratio:16/10;object-fit:cover;border-radius:var(--r-card,20px) var(--r-card,20px) 0 0}
+.svc-rows .svc-img{display:none}
+.svc-feature .svc:first-child .svc-img{aspect-ratio:16/9}
+.teaser-img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;border-radius:calc(var(--r-card,20px) - 8px);margin-bottom:16px}
+.teasers-rows a.has-img{grid-template-columns:132px minmax(160px,.35fr) 1fr;align-items:center}
+.teasers-rows .teaser-img{margin:0;aspect-ratio:4/3}
+@media (max-width:620px){.teasers-rows a.has-img{grid-template-columns:1fr}.teasers-rows .teaser-img{aspect-ratio:16/10}}
+.detail-side{display:grid;gap:24px;align-content:start}
+.detail-img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;border-radius:var(--r-card,20px);border:1px solid var(--line)}
+.adv-photo{margin:40px 0 0}
+.adv .adv-photo{grid-column:1/-1;margin-top:8px}
+.adv-img{display:block;width:100%;height:auto;aspect-ratio:21/8;object-fit:cover;border-radius:var(--r-card,20px);border:1px solid var(--line)}
+@media (max-width:760px){.adv-img{aspect-ratio:16/10}}

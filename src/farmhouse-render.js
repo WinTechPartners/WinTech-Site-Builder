@@ -141,17 +141,23 @@ export function completeCopy(plan,raw={}){
     start:scene(im.start,'Photorealistic photograph of neatly organized color-coded network cables plugged into a switch in a server rack, shallow depth of field'),
     adv:scene(im.adv,'Photorealistic photograph of a small business team workspace with laptops on a shared table and a wall-mounted screen, warm daylight'),
     about:scene(im.about,'Photorealistic photograph of a bright small office with desks, monitors and a whiteboard, morning light through windows'),
-    industries:Object.fromEntries(plan.industries.map(x=>[x.id,scene((im.industries||{})[x.id],`Photorealistic photograph of a ${lower(x.name)} workplace interior with computers on desks, natural light`)]))
+    industries:Object.fromEntries(plan.industries.map(x=>[x.id,scene((im.industries||{})[x.id],`Photorealistic photograph of a ${lower(x.name)} workplace interior with computers on desks, natural light`)])),
+    services:Object.fromEntries(plan.services.map(x=>[x.id,scene((im.services||{})[x.id],'Photorealistic photograph of '+(SERVICE_SCENES.find(([re])=>re.test(x.name))||[,'modern office IT equipment: a laptop on a docking station, two monitors and a small network cabinet'])[1]+', shallow depth of field, natural light')]))
   };
   return {home,services,industries,about:aboutPage,faq,contact,images};
 }
 
 const SUFFIX=', empty of people, no text, no words, no letters, no logos, no signage, no watermark';
 // The pictures every site gets, in priority order. Seven at minimum when the plan allows it.
-export function imageSlots(plan,copy,max=8){
+// A plain scene for a service photo when the copy model gave no brief.
+const SERVICE_SCENES=[[/secur|cyber|firewall|protect|threat/i,'a rack-mounted firewall appliance with green status lights in a tidy network cabinet'],[/backup|recovery|continuity|disaster/i,'network storage drives in a labeled rack shelf'],[/cloud|365|azure|aws|migrat|hybrid|infrastructure|server/i,'a modern data center aisle with rows of server cabinets and blue indicator lights'],
+  [/network|wi-?fi|wireless|cabling|connectivity/i,'a ceiling-mounted wireless access point above tidy cable trays in an open office'],[/phone|voip|voice|communicat|collab|teams/i,'a meeting room with a wall screen, a conference speaker and a headset on the table'],[/help ?desk|support|managed|service desk|monitor/i,'an IT support workstation with dual monitors and a headset on a tidy desk'],
+  [/\bai\b|automation|data|analytic|software|develop/i,'a workstation with two large monitors in a bright modern office'],[/consult|strategy|advis|vcio|complian|audit|assess/i,'a meeting room table with laptops, notebooks and a wall screen']];
+export function imageSlots(plan,copy,max=16){
   const slots=[{key:'hero',file:'hero.webp',width:1344,height:768,...copy.images.hero},{key:'start',file:'start.webp',width:1344,height:768,...copy.images.start},
-    ...(plan.industries.length>=2?plan.industries.slice(0,5):[]).map(x=>({key:'ind-'+x.id,file:`industry-${x.id}.webp`,width:1024,height:768,...copy.images.industries[x.id]})),
-    {key:'about',file:'about.webp',width:1024,height:768,...copy.images.about},{key:'adv',file:'advantage.webp',width:1024,height:768,...copy.images.adv}];
+    ...plan.services.filter(s=>!copy.services.items[s.id].thin).slice(0,6).map(s=>({key:'svc-'+s.id,file:`service-${s.id}.webp`,width:1024,height:768,...copy.images.services[s.id]})),
+    ...(plan.industries.length>=2?plan.industries.slice(0,6):[]).map(x=>({key:'ind-'+x.id,file:`industry-${x.id}.webp`,width:1024,height:768,...copy.images.industries[x.id]})),
+    {key:'about',file:'about.webp',width:1024,height:768,...copy.images.about},{key:'adv',file:'advantage.webp',width:1344,height:768,...copy.images.adv}];
   return slots.slice(0,max).map(s=>({...s,prompt:s.prompt+SUFFIX,alt:/^illustrative/i.test(s.alt)?s.alt:'Illustrative photo: '+lower(s.alt)}));
 }
 
@@ -352,6 +358,9 @@ function homePage(plan,copy,images,theme,pages,questions,design){
   // The tool falls back when the services cannot support it: the self-check needs three matching questions, the shortlist three services.
   const toolV=[d.tool,1,2,0].find(v=>v===0||(v===1?checks.length>=3:shown.length>=3));
   const toolCta=[plan.secondaryCta,'Take the IT self-check','Build your shortlist'][toolV];
+  // Card photos show only when every card in the row has one, so a row never mixes photo cards with bare ones.
+  const svcPics=shown.length>0&&shown.every(s=>images['svc-'+s.id]),indPics=plan.industries.length>0&&plan.industries.every(x=>images['ind-'+x.id]);
+  const advPhoto=images.adv?`<figure class="adv-photo reveal">${img(images.adv,'adv-img')}</figure>`:'';
   const h=copy.home,hasInd=pages.includes('industries'),rot=hasInd?h.rotator:[];
   const business={'@type':'LocalBusiness','@id':plan.homeUrl+'#business',name:plan.partnerName,url:plan.homeUrl,description:sentence(plan.oneSentence)};
   if(plan.phoneTel)business.telephone=plan.phoneTel;if(plan.email)business.email=plan.email;if(plan.yearFounded)business.foundingDate=plan.yearFounded;
@@ -370,7 +379,7 @@ function homePage(plan,copy,images,theme,pages,questions,design){
       <p class="lead">${esc(h.serveLead)}</p>
     </div>
     <ul class="teasers${['',' teasers-rows',' teasers-big'][d.serve]}">
-      ${plan.industries.map(x=>`<li><a href="{{U:industries}}#${x.id}"><strong>${esc(x.name)}</strong><span>${esc(copy.industries.items[x.id].summary)}</span></a></li>`).join('\n      ')}
+      ${plan.industries.map(x=>`<li><a${indPics?' class="has-img"':''} href="{{U:industries}}#${x.id}">${indPics?img(images['ind-'+x.id],'teaser-img'):''}<strong>${esc(x.name)}</strong><span>${esc(copy.industries.items[x.id].summary)}</span></a></li>`).join('\n      ')}
     </ul>
   </div>
 </section>
@@ -455,7 +464,7 @@ function homePage(plan,copy,images,theme,pages,questions,design){
       <p class="lead">${esc(h.servicesLead)}</p>
     </div>
     <div class="services${SVC_CLASS[d.services]}" id="svcGrid">
-      ${shown.map(s=>`<article class="svc reveal"><div class="ico">${iconFor(s.name)}</div><span class="verb">${esc(copy.services.items[s.id].verb)}</span><h3><a href="{{U:services}}#${s.id}">${esc(s.name)}</a></h3><p>${esc(copy.services.items[s.id].summary)}</p></article>`).join('\n      ')}
+      ${shown.map(s=>`<article class="svc reveal">${svcPics?img(images['svc-'+s.id],'svc-img'):''}<div class="ico">${iconFor(s.name)}</div><span class="verb">${esc(copy.services.items[s.id].verb)}</span><h3><a href="{{U:services}}#${s.id}">${esc(s.name)}</a></h3><p>${esc(copy.services.items[s.id].summary)}</p></article>`).join('\n      ')}
     </div>
     ${plan.services.some(s=>copy.services.items[s.id].thin)?`<p class="also reveal">Also offered: ${plan.services.filter(s=>copy.services.items[s.id].thin).map(s=>`<a href="{{U:services}}#${s.id}">${esc(s.name)}</a>`).join(', ')}.</p>`:''}
     <p class="more reveal"><a class="btn btn-ghost" href="{{U:services}}">See every service in detail</a></p>
@@ -587,6 +596,7 @@ function homePage(plan,copy,images,theme,pages,questions,design){
     <div class="adv-cards">
       ${h.advItems.map(a=>`<article class="adv-card reveal"><strong class="adv-big">${esc(a.big)}</strong><span class="adv-cap">${esc(a.cap)}</span><h3><span>${esc(a.tag)}</span>${esc(a.title)}</h3><p>${esc(a.text)}</p></article>`).join('\n      ')}
     </div>
+    ${advPhoto}
   </div>
 </section>
 `:`
@@ -598,6 +608,7 @@ function homePage(plan,copy,images,theme,pages,questions,design){
       ${advList}
     </div>
     ${d.advantage===2?`<div class="adv-stat reveal"><strong id="wheelBig">${esc(h.advItems[0].big)}</strong><span id="wheelCap">${esc(h.advItems[0].cap)}</span></div>`:wheel(theme,h.advItems[0])}
+    ${advPhoto}
   </div>
 </section>
 `;
@@ -645,7 +656,7 @@ function servicesPage(plan,copy,images){
       <p class="lead">${esc(c.lead)}</p>
       <div class="ctas">${more?`<a class="btn btn-primary" href="${esc(more)}">Read about ${esc(lower(svc.name))}</a> `:''}<a class="btn ${more?'btn-ghost':'btn-primary'}" href="{{U:contact}}">Ask about this service</a></div>
     </div>
-    ${ticks(c.ticks)}
+    <div class="detail-side">${img(images['svc-'+svc.id],'detail-img')}${ticks(c.ticks)}</div>
   </div>
 </section>
 `;}).join('')+(plan.services.some(svc=>s.items[svc.id].thin)?`

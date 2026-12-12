@@ -103,8 +103,8 @@ ${faces}
 /* HERO */
 .hero{background:radial-gradient(1200px 600px at 75% 30%,${theme.glow} 0%,transparent 60%),${t['alt-bg']}}
 .hero-bg{object-position:center 60%}
-.hero::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(${a},.95) 0%,rgba(${a},.88) 55%,rgba(${a},.8) 100%)}
-@media (max-width:760px){.hero::after{background:rgba(${a},.9)}}
+.hero::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(${a},.9) 0%,rgba(${a},.74) 50%,rgba(${a},.45) 100%)}
+@media (max-width:760px){.hero::after{background:rgba(${a},.8)}}
 .hero canvas{z-index:2}
 .hero .wrap{pointer-events:none}
 .hero .wrap a,.hero .wrap button{pointer-events:auto}

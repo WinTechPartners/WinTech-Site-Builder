@@ -22,7 +22,7 @@ export const TEMPLATE=path.join(ROOT,'farmhouse','template');
 export const QUEUE_FILE=path.join(ROOT,'farmhouse','queue.json');
 export const WORK=path.join(DATA,'farmhouse');
 export const RUNNING=['researching','planning','writing','illustrating','building','repairing','reviewing'];
-const MAX_IMAGES=8;
+const MAX_IMAGES=16;
 const ID_PATTERN=/^[-a-zA-Z0-9_.]+\/[-a-zA-Z0-9_.:]+$/;
 const STOP_RETRY=/BUDGET_CAP|BILLING_ANOMALY|CANCELLED|MODEL_CALLS_DISABLED|Prompt too large|EXISTING_PROSPECT_PROTECTED/;
 const normalize=s=>String(s||'').replace(/\s+/g,' ').trim().toLowerCase();
@@ -180,8 +180,8 @@ const HOME_SYSTEM=`${COPY_RULES}
 "advEyebrow":"under 30","advHeadline":"under 60","advItems":[{"tag":"01","title":"under 42","text":"2 or 3 sentences on a real strength of this partner, from FACTS","big":"1 to 4 characters shown large in a ring, e.g. a real figure or a short word","cap":"under 24 characters"}],
 "reviewsHeadline":"under 60","questionsHeadline":"under 60","questionsLead":"under 200","ctaHeadline":"under 60","ctaLead":"under 220","formLabel":"under 46, a question","formSubmit":"under 26"},
 "contact":{"title":"","description":"","h1":"under 60","lead":"under 240","sideHeadline":"under 50","sideLead":"under 280"},
-"images":{"hero":{"prompt":"","alt":""},"start":{"prompt":"","alt":""},"adv":{"prompt":"","alt":""},"about":{"prompt":"","alt":""},"industries":{"<industry id>":{"prompt":"","alt":""}}}}
-advItems: exactly 3. images: one photo brief per slot and one per industry id in PLAN.industries. Each prompt is 25 to 55 words describing a photorealistic scene with NO people, no text and no logos: real workplaces, equipment and settings of this partner's region and of each industry (hero: a wide establishing scene of the partner's city or region; start: network or server equipment; adv: a tidy modern office; about: an office like theirs). alt: under 110 characters, a plain description of the scene.`;
+"images":{"hero":{"prompt":"","alt":""},"start":{"prompt":"","alt":""},"adv":{"prompt":"","alt":""},"about":{"prompt":"","alt":""},"industries":{"<industry id>":{"prompt":"","alt":""}},"services":{"<service id>":{"prompt":"","alt":""}}}}
+advItems: exactly 3. images: one photo brief per slot and one per industry id in PLAN.industries, and one for each of the first 6 service ids in PLAN.services (equipment or a setting that fits that service, every scene clearly different from the others). Each prompt is 25 to 55 words describing a photorealistic scene with NO people, no text and no logos: real workplaces, equipment and settings of this partner's region and of each industry (hero: a wide establishing scene of the partner's city or region; start: network or server equipment; adv: a tidy modern office; about: an office like theirs). alt: under 110 characters, a plain description of the scene.`;
 const SERVICES_SYSTEM=`${COPY_RULES}
 {"services":{"title":"","description":"","h1":"under 60","lead":"under 280","items":{"<service id>":{"verb":"one past-tense word, e.g. Managed, Secured, Migrated","summary":"under 150 characters","lead":"3 to 5 sentences, 350 to 650 characters, on what this partner does for this service and why it matters to the buyer","ticks":["5 or 6 specific inclusions, each under 150 characters"]}}}}
 One items entry for every id in PLAN.services. When PLAN and FACTS say nothing about a service beyond its name, return empty strings and an empty ticks array for it: never pad. Never write that a service is listed, named, offered or available, and never tell the reader to contact the company to discuss it.`;
