@@ -62,7 +62,9 @@ export function githubForge({token=process.env.SITE_GITHUB_TOKEN||process.env.GI
       const found=await api('GET',`/repos/${org}/${name}`);
       if(found.ok)return {fullName:`${org}/${name}`,remote:`https://x-access-token:${token}@github.com/${org}/${name}.git`,created:false};
       if(found.status!==404)throw new Error(`GitHub repo lookup failed: ${found.status}`);
-      const made=await api('POST',`/orgs/${org}/repos`,{name,private:true,auto_init:false,description:'Customer website built by WinTech Site Builder'});
+      const body={name,private:true,auto_init:false,description:'Customer website built by WinTech Site Builder'};
+      let made=await api('POST',`/orgs/${org}/repos`,body);
+      if(made.status===404)made=await api('POST','/user/repos',body); // owner is a personal account, not an organization
       if(!made.ok)throw new Error(`GitHub repo create failed: ${made.status} ${made.data?.message||''}`);
       return {fullName:`${org}/${name}`,remote:`https://x-access-token:${token}@github.com/${org}/${name}.git`,created:true};
     }
