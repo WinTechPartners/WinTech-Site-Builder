@@ -103,7 +103,13 @@ export function railwayHost({token=process.env.RAILWAY_API_TOKEN,projectId=proce
       }
       await gql('mutation($id:String!,$input:ServiceConnectInput!){serviceConnect(id:$id,input:$input){id}}',{id:serviceId,input:{repo,branch:'main'}});
       const dns=[];
+      let have={};
+      try{
+        const cur=await gql('query($p:String!,$e:String!,$s:String!){domains(projectId:$p,environmentId:$e,serviceId:$s){customDomains{domain status{dnsRecords{hostlabel recordType requiredValue}}}}}',{p:projectId,e:environmentId,s:serviceId});
+        for(const c of cur.domains?.customDomains||[])have[c.domain]=c;
+      }catch{}
       for(const host of [domain,'www.'+domain]){
+        if(have[host]){dns.push(...(have[host].status?.dnsRecords||[]).map(r=>({host,type:r.recordType,name:r.hostlabel,value:r.requiredValue})));continue;} // republish: domain already attached
         try{
           const made=await gql('mutation($input: CustomDomainCreateInput!){customDomainCreate(input:$input){id domain status{dnsRecords{hostlabel recordType requiredValue}}}}',{input:{projectId,environmentId,serviceId,domain:host}});
           dns.push(...(made.customDomainCreate.status?.dnsRecords||[]).map(r=>({host,type:r.recordType,name:r.hostlabel,value:r.requiredValue})));
