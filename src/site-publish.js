@@ -101,6 +101,8 @@ export function railwayHost({token=process.env.RAILWAY_API_TOKEN,projectId=proce
         serviceId=await findService(name);
         if(!serviceId)throw new Error('Railway created no service for '+name);
       }
+      // The change desk shows customers a Railway PR preview before a change goes live, which needs PR deploys on.
+      try{await gql('mutation($id:String!,$i:ProjectUpdateInput!){projectUpdate(id:$id,input:$i){prDeploys}}',{id:projectId,i:{prDeploys:true}});}catch{}
       await gql('mutation($id:String!,$input:ServiceConnectInput!){serviceConnect(id:$id,input:$input){id}}',{id:serviceId,input:{repo,branch:'main'}});
       const dns=[];
       let have={};
