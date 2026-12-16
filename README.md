@@ -152,3 +152,11 @@ The Docker service runs Node 24 and Linux Chromium, with `/data` on a persistent
 `MODEL_CALLS_ENABLED=false` blocks new provider requests before reservations while permitting exact cached response replay. `WORKER_ENABLED=false` pauses processing during migration. Credentials and model IDs are configured in Railway variables. Browser verification loads byte-verified served HTML and local assets into Chromium with bounded waits, measures 390/768/1440px, and runs no external scan or model request. `/api/jobs/:id/verify` verifies saved pages for free.
 
 The main website gateway can forward only public `/ws/` GET/HEAD routes using `PUBLIC_PREVIEW_UPSTREAM`. Public previews and their list can update directly from the persistent store without rebuilding the main website. Automatic publication retains source/content/design gates. An explicitly user-selected draft may be published after browser checks and raw scanner >=80 using a fingerprint tied to the exact saved HTML; this does not mark missing model reviews as passed.
+
+## Going live and keeping sites fixable
+
+`POST /api/farmhouse/<id>/go-live` with `{"confirm":"go-live"}` (admin token) publishes an approved site: private repo `<org>/site-<slug>` holding the finished site at its root, a Railway service from that repo, and the customer's domain attached. The response lists the DNS records the customer must add. `POST .../republish` regenerates safely.
+
+The repo is the production source for fixes. `job.site.manifest` stores a hash of every file the generator last wrote; a regenerate overwrites only files nobody has changed since, and keeps (and reports) any file edited by the scanner's publisher, the change desk or a person. `GET /api/sites/registry` (admin token) lists every live site as `{domain, repo, branch, dir, route:"github", contact}` so the scanner and the change desk find them without hand-set config.
+
+Not verified live yet: Railway service creation from a repo through the API, and whether the resulting service type is the free Website type. The Railway GitHub app must have access to the new repos.
