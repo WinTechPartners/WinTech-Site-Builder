@@ -73,3 +73,23 @@ test('a site that has not passed the gates cannot go live',async()=>{
   const store=new Store(':memory:');
   await assert.rejects(()=>publishSite(store,{state:'failed',slug:'x',domain:'x.com',events:[]},{forge:{},host:null,source:tmp()}),/passed the build gates/);
 });
+
+test('railwayHost creates the Website service with the CLI once, then connects the repo and domains',async()=>{
+  const {railwayHost}=await import('../src/site-publish.js');
+  const gqlCalls=[],cli=[];let created=false;
+  const fetcher=async(url,{body})=>{const b=JSON.parse(body);gqlCalls.push(b.query.split('(')[0].trim()+':'+(b.query.match(/(serviceConnect|customDomainCreate|project)\b/)||[])[0]);
+    let data={};
+    if(/project\(id/.test(b.query))data={project:{services:{edges:created?[{node:{id:'svc9',name:'site-acme'}}]:[]}}};
+    if(/serviceConnect/.test(b.query))data={serviceConnect:{id:'svc9'}};
+    if(/customDomainCreate/.test(b.query))data={customDomainCreate:{id:'d',domain:b.variables.input.domain,status:{dnsRecords:[{hostlabel:'@',recordType:'CNAME',requiredValue:'x.up.railway.app'}]}}};
+    return {ok:true,json:async()=>({data})};};
+  const runner=(file,args)=>{cli.push([file,...args]);created=true;return '';};
+  const host=railwayHost({token:'t',projectId:'p',environmentId:'e',fetcher,runner,cli:'railway'});
+  const out=await host.ensureSite({slug:'acme',repo:'WinTechPartners/site-acme',domain:'acme.com',files:{'index.html':Buffer.from('x')}});
+  assert.deepEqual(cli[0].slice(0,3),['railway','up','--website']);assert.ok(cli[0].includes('site-acme'));
+  assert.equal(out.serviceId,'svc9');assert.equal(out.dns.length,2);
+  assert.ok(gqlCalls.some(c=>/serviceConnect/.test(c)));
+  // second call: the service exists, so the CLI is not run again
+  cli.length=0;await host.ensureSite({slug:'acme',repo:'WinTechPartners/site-acme',domain:'acme.com',serviceId:'svc9'});
+  assert.equal(cli.length,0);
+});

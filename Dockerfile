@@ -1,6 +1,8 @@
 FROM node:24.15.0-bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends chromium ca-certificates fonts-liberation dumb-init python3 && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
+# Railway CLI: creates the free Website-type service for each customer site (railway up --website).
+RUN npm install -g @railway/cli@5.89.3
 COPY package*.json ./
 ENV PUPPETEER_SKIP_DOWNLOAD=true
 RUN npm ci --omit=dev

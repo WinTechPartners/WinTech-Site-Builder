@@ -69,7 +69,11 @@ export function githubForge({token=process.env.SITE_GITHUB_TOKEN||process.env.GI
   };
 }
 
-export function railwayHost({token=process.env.RAILWAY_API_TOKEN,projectId=process.env.RAILWAY_SITES_PROJECT_ID,environmentId=process.env.RAILWAY_SITES_ENVIRONMENT_ID,fetcher=fetch}={}){
+// Railway "Website" services are the free kind: no container, served from Railway's edge. They are created only by
+// `railway up --website` (proved 2026-12-16: cdn.enabled true, zero CPU and memory). The API has no flag for the type,
+// so the CLI creates the service once, then the GitHub repo is connected so every later push deploys it, still as a
+// Website (verified: after connecting the repo it stayed cdn.enabled with zero memory and served the repo's files).
+export function railwayHost({token=process.env.RAILWAY_API_TOKEN,projectId=process.env.RAILWAY_SITES_PROJECT_ID,environmentId=process.env.RAILWAY_SITES_ENVIRONMENT_ID,fetcher=fetch,cli=process.env.RAILWAY_CLI||'railway',runner=(file,args,opts)=>execFileSync(file,args,{encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:600000,...opts})}={}){
   const gql=async(query,variables)=>{
     if(!token||!projectId||!environmentId)throw new Error('Set RAILWAY_API_TOKEN, RAILWAY_SITES_PROJECT_ID and RAILWAY_SITES_ENVIRONMENT_ID');
     const r=await fetcher('https://backboard.railway.com/graphql/v2',{method:'POST',headers:{authorization:`Bearer ${token}`,'content-type':'application/json'},body:JSON.stringify({query,variables})});
@@ -77,18 +81,30 @@ export function railwayHost({token=process.env.RAILWAY_API_TOKEN,projectId=proce
     if(!r.ok||data.errors?.length)throw new Error('Railway: '+(data.errors?.[0]?.message||r.status));
     return data.data;
   };
+  const findService=async name=>{
+    const data=await gql('query($id:String!){project(id:$id){services{edges{node{id name}}}}}',{id:projectId});
+    return data.project.services.edges.map(e=>e.node).find(n=>n.name===name)?.id||null;
+  };
   return {
-    // Creates one service per site (a service holds at most 20 custom domains) and attaches the customer's domain.
-    async ensureSite({slug,repo,domain,serviceId}){
+    // One Website service per site (a service holds at most 20 custom domains), attached to the customer's repo and domain.
+    async ensureSite({slug,repo,domain,serviceId,files}){
+      const name=`site-${slug}`;
+      if(!serviceId)serviceId=await findService(name);
       if(!serviceId){
-        const made=await gql('mutation($input: ServiceCreateInput!){serviceCreate(input:$input){id}}',{input:{projectId,environmentId,name:`site-${slug}`,source:{repo},branch:'main'}});
-        serviceId=made.serviceCreate.id;
+        const dir=fs.mkdtempSync(path.join(os.tmpdir(),'website-'));
+        try{
+          for(const [rel,buf] of Object.entries(files||{'index.html':Buffer.from('<!doctype html><title>Coming soon</title>')})){const f=path.join(dir,...rel.split('/'));fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,buf);}
+          runner(cli,['up','--website','-p',projectId,'-e',environmentId,'-s',name,'--ci'],{cwd:dir,env:{...process.env,RAILWAY_API_TOKEN:token}});
+        }finally{fs.rmSync(dir,{recursive:true,force:true});}
+        serviceId=await findService(name);
+        if(!serviceId)throw new Error('Railway created no service for '+name);
       }
-      let dns=[];
+      await gql('mutation($id:String!,$input:ServiceConnectInput!){serviceConnect(id:$id,input:$input){id}}',{id:serviceId,input:{repo,branch:'main'}});
+      const dns=[];
       for(const host of [domain,'www.'+domain]){
         try{
           const made=await gql('mutation($input: CustomDomainCreateInput!){customDomainCreate(input:$input){id domain status{dnsRecords{hostlabel recordType requiredValue}}}}',{input:{projectId,environmentId,serviceId,domain:host}});
-          dns.push(...(made.customDomainCreate.status?.dnsRecords||[]).map(r=>({host:host,type:r.recordType,name:r.hostlabel,value:r.requiredValue})));
+          dns.push(...(made.customDomainCreate.status?.dnsRecords||[]).map(r=>({host,type:r.recordType,name:r.hostlabel,value:r.requiredValue})));
         }catch(e){if(!/already|exists/i.test(e.message))throw e;}
       }
       return {serviceId,dns};
@@ -126,7 +142,7 @@ export async function publishSite(store,job,deps={}){
     const changed=git(work,'status','--porcelain')!=='';
     if(changed){git(work,'commit','--quiet','-m',site.liveAt?'Regenerate site (customer and fix edits kept)':'Publish site from WinTech Site Builder');git(work,'push','--quiet','origin','main');}
     else if(!hasMain){throw new Error('Nothing to publish');}
-    const hosting=host?await host.ensureSite({slug:job.slug,repo:repo.fullName,domain,serviceId:site.serviceId}):{serviceId:site.serviceId||null,dns:site.dns||[]};
+    const hosting=host?await host.ensureSite({slug:job.slug,repo:repo.fullName,domain,serviceId:site.serviceId,files:generated}):{serviceId:site.serviceId||null,dns:site.dns||[]};
     job.site={repo:repo.fullName,branch:'main',dir:'',domain,serviceId:hosting.serviceId,dns:hosting.dns,manifest:result.manifest,contact:job.request?.email||site.contact||null,liveAt:site.liveAt||new Date().toISOString(),updatedAt:new Date().toISOString(),preserved:result.preserved};
     store.fhEvent(job,site.liveAt?'Site republished':'Site is live on its own repo',`${repo.fullName}: ${result.written.length} written, ${result.preserved.length} edited file(s) kept, ${result.removed.length} removed`);
     return {repo:repo.fullName,...result,dns:hosting.dns,changed};
