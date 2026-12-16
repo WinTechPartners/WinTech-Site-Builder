@@ -18,6 +18,7 @@ import {verifyFontAssets} from './font-assets.js';
 import {stagePublicCatalog,PREVIEW_CONTROLS,publicOrigin,PublicPublisher} from './public-site.js';
 import {FarmhouseBuilder,loadQueue,builderModels,WORK} from './farmhouse.js';
 import {answersText} from './offer-answers.js';
+import {publishSite,registry} from './site-publish.js';
 import {requestSite,promoteWaiting,deliverPending,publicStatus,visitorHash,recordLead,notifyLeads,viewInfo,leads,pricing,rebuildWithAnswers,redesign} from './offer.js';
 
 const MIME={'.woff2':'font/woff2','.json':'application/json; charset=utf-8','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.xml':'application/xml; charset=utf-8','.txt':'text/plain; charset=utf-8'};
@@ -93,6 +94,11 @@ export function createServers(options={}){
       if(req.method==='GET'&&u.pathname==='/wt-symbol.png')return send(res,200,fs.readFileSync(path.join(ROOT,'public/wt-symbol.png')),'image/png');
       if(req.method==='GET'&&u.pathname==='/offer/status'){const id=u.searchParams.get('id')||'';return send(res,200,{status:/^[a-f0-9-]{36}$/.test(id)?publicStatus(store.fhGet(id)):'unknown'});}
       if(req.method==='GET'&&(u.pathname==='/start'||(offerHost&&u.pathname==='/')))return send(res,200,fs.readFileSync(path.join(ROOT,'public/offer.html')),MIME['.html']);
+      // A read-only token for the live-site registry, so the scanner and change desk never hold the admin token.
+      if(req.method==='GET'&&u.pathname==='/api/sites/registry'&&process.env.REGISTRY_TOKEN&&process.env.REGISTRY_TOKEN.length>=24){
+        const got=Buffer.from(String(req.headers.authorization||'').replace(/^Bearer\s+/i,'')),want=Buffer.from(process.env.REGISTRY_TOKEN);
+        if(got.length===want.length&&crypto.timingSafeEqual(got,want))return send(res,200,registry(store));
+      }
       if(u.pathname.startsWith('/api/')){
         if(req.headers.authorization!==`Bearer ${localAdminToken}`)return send(res,401,{error:'Management access required'});
         if(req.headers.origin && req.headers.origin!==`http://${req.headers.host}` && req.headers.origin!==`https://${req.headers.host}`)return send(res,403,{error:'Cross-origin management request blocked'});
@@ -128,6 +134,15 @@ export function createServers(options={}){
           const pick=body.all===true?queue:queue.filter(e=>Array.isArray(body.domains)&&body.domains.includes(e.domain));
           if(!pick.length)return send(res,400,{error:'Send {"all":true} or {"domains":[...]} naming partners from farmhouse/queue.json'});
           const created=farmhouse.enqueue(pick);farmhouse.tick();return send(res,202,{created:created.length,jobs:created.map(j=>farmhouseJob(j,store))});
+        }
+        if(req.method==='GET'&&u.pathname==='/api/sites/registry')return send(res,200,registry(store));
+        const live=u.pathname.match(/^\/api\/farmhouse\/([a-f0-9-]{36})\/(go-live|republish)$/);
+        if(live&&req.method==='POST'){
+          const job=store.fhGet(live[1]);if(!job)return send(res,404,{error:'Farmhouse site not found'});
+          const body=await readBody(req);if(body.confirm!=='go-live')return send(res,400,{error:'Send {"confirm":"go-live"}'});
+          if(live[2]==='republish'&&!job.site)return send(res,409,{error:'This site is not live yet'});
+          try{const out=await (options.publishSite||publishSite)(store,job);return send(res,200,{repo:out.repo,written:out.written.length,preserved:out.preserved,removed:out.removed.length,dns:out.dns});}
+          catch(error){return send(res,502,{error:error.message});}
         }
         const fh=u.pathname.match(/^\/api\/farmhouse\/([a-f0-9-]{36})\/(retry|stop|approve)$/);
         if(fh&&req.method==='POST'){
