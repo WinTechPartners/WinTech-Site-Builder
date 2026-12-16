@@ -94,6 +94,11 @@ export function createServers(options={}){
       if(req.method==='GET'&&u.pathname==='/wt-symbol.png')return send(res,200,fs.readFileSync(path.join(ROOT,'public/wt-symbol.png')),'image/png');
       if(req.method==='GET'&&u.pathname==='/offer/status'){const id=u.searchParams.get('id')||'';return send(res,200,{status:/^[a-f0-9-]{36}$/.test(id)?publicStatus(store.fhGet(id)):'unknown'});}
       if(req.method==='GET'&&(u.pathname==='/start'||(offerHost&&u.pathname==='/')))return send(res,200,fs.readFileSync(path.join(ROOT,'public/offer.html')),MIME['.html']);
+      // A read-only token for the live-site registry, so the scanner and change desk never hold the admin token.
+      if(req.method==='GET'&&u.pathname==='/api/sites/registry'&&process.env.REGISTRY_TOKEN&&process.env.REGISTRY_TOKEN.length>=24){
+        const got=Buffer.from(String(req.headers.authorization||'').replace(/^Bearer\s+/i,'')),want=Buffer.from(process.env.REGISTRY_TOKEN);
+        if(got.length===want.length&&crypto.timingSafeEqual(got,want))return send(res,200,registry(store));
+      }
       if(u.pathname.startsWith('/api/')){
         if(req.headers.authorization!==`Bearer ${localAdminToken}`)return send(res,401,{error:'Management access required'});
         if(req.headers.origin && req.headers.origin!==`http://${req.headers.host}` && req.headers.origin!==`https://${req.headers.host}`)return send(res,403,{error:'Cross-origin management request blocked'});

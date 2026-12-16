@@ -93,3 +93,18 @@ test('railwayHost creates the Website service with the CLI once, then connects t
   cli.length=0;await host.ensureSite({slug:'acme',repo:'WinTechPartners/site-acme',domain:'acme.com',serviceId:'svc9'});
   assert.equal(cli.length,0);
 });
+
+test('the registry accepts its own read-only token but not a wrong one, and nothing else',async()=>{
+  const {createServers}=await import('../src/server.js');
+  process.env.REGISTRY_TOKEN='r'.repeat(32);
+  const store=new Store(':memory:');
+  const app=createServers({store});
+  await new Promise(r=>app.admin.listen(0,'127.0.0.1',r));
+  const base='http://127.0.0.1:'+app.admin.address().port;
+  const get=(p,t)=>fetch(base+p,{headers:{authorization:'Bearer '+t}});
+  assert.equal((await get('/api/sites/registry','r'.repeat(32))).status,200);
+  assert.equal((await get('/api/sites/registry','x'.repeat(32))).status,401);
+  assert.equal((await get('/api/jobs','r'.repeat(32))).status,401);
+  delete process.env.REGISTRY_TOKEN;
+  await app.close();
+});
