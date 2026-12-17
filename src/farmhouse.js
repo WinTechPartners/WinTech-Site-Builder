@@ -13,6 +13,7 @@ import {safeFetch,normalizeTarget} from './network.js';
 import {buildTheme} from './farmhouse-theme.js';
 import {FRAMEWORKS,FRAMEWORK_IDS} from './farmhouse-frameworks.js';
 import {dealModules} from './farmhouse-modules.js';
+import {dealFloorplan,dealControl} from './farmhouse-floorplans.js';
 import {renderSite,dealDesign,completeCopy,imageSlots,guardNumbers,corpusOf,clean,stripDashes,kebab} from './farmhouse-render.js';
 import {generateImage,validCities,buildMap,STATES} from './farmhouse-assets.js';
 import {reviewSite,codeChecks} from './farmhouse-qa.js';
@@ -342,7 +343,7 @@ export class FarmhouseBuilder{
     const hasMap=plan.cities.length?await this.map(TEMPLATE,path.join(src,'partials'),plan,python):false;
     if(plan.cities.length&&!hasMap)this.event(job,'Service-area map skipped','mapgen.py did not produce the map');
     // Each site is dealt its own mix of module versions; the one before it never has the same hero.
-    if(!job.design){const n=this.store.fhList().filter(j=>j.design).length;job.design={...dealDesign(n),mix:n,modules:dealModules(n)};}
+    if(!job.design){const n=this.store.fhList().filter(j=>j.design).length;job.design={...dealDesign(n),mix:n,modules:dealModules(n),floorplan:dealFloorplan(n),control:dealControl(n)};}
     for(let round=0;round<2;round++){
       this.checkpoint(job);job.state=round?'repairing':'building';this.event(job,round?'Rebuilding with plain copy':'Running build.py gates');
       const make=async()=>{const site=renderSite({plan:{...plan,logo},copy:completeCopy(plan,round?{images:copy.images}:copy),images,theme,hasMap,design:job.design});for(const font of site.fontFiles)for(const f of [font,font.replace(/\.woff2$/,'-OFL.txt')])if(fs.existsSync(path.join(FONTS,f)))fs.copyFileSync(path.join(FONTS,f),path.join(src,'fonts',f));for(const [name,text] of Object.entries(site.files))fs.writeFileSync(path.join(src,name),text);return {site,result:await this.build(dir,job.slug)};};

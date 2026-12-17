@@ -5,6 +5,7 @@
 import {brandCss,FONT_PAIRS} from './farmhouse-theme.js';
 import {fontFiles} from './farmhouse-frameworks.js';
 import {moduleContext,usableModules,composeHome,dealModules,MODULE_BASE_CSS,MODULE_BASE_JS} from './farmhouse-modules.js';
+import {floorplanAssets,nextFloorplan,nextControl} from './farmhouse-floorplans.js';
 import fs from 'node:fs';
 const SITE_JS=new URL('../farmhouse/template/src/site.js',import.meta.url);
 
@@ -343,7 +344,7 @@ const pick=(design={})=>Object.fromEntries(DESIGN_KEYS.map(k=>[k,(Number(design[
 // The nth site's mix. Hero, tool and advantage never match the site built right before it.
 export const dealDesign=n=>({hero:n%3,services:(n+Math.floor(n/3))%3,layout:(2*n+Math.floor(n/9))%3,tool:(n+Math.floor(n/2))%3,advantage:(n+Math.floor(n/4))%3,steps:(2*n+Math.floor(n/5))%3,reviews:(n+Math.floor(n/7))%3,qa:(2*n+Math.floor(n/2))%3,serve:(n+Math.floor(n/5))%3,proof:(2*n+Math.floor(n/3))%3});
 // A redesign moves every module to its next version, and a site dealt extra modules gets the next module mix.
-export const nextDesign=(design={})=>({...Object.fromEntries(DESIGN_KEYS.map(k=>[k,((Number(design[k])||0)+1)%3])),...(Array.isArray(design.modules)?{mix:(Number(design.mix)||0)+1,modules:dealModules((Number(design.mix)||0)+1)}:{})});
+export const nextDesign=(design={})=>({...Object.fromEntries(DESIGN_KEYS.map(k=>[k,((Number(design[k])||0)+1)%3])),...(Array.isArray(design.modules)?{mix:(Number(design.mix)||0)+1,modules:dealModules((Number(design.mix)||0)+1)}:{}),...(design.floorplan?{floorplan:nextFloorplan(design.floorplan)}:{}),...(design.control?{control:nextControl(design.control)}:{})});
 // Self-check questions. A question is only asked when the partner sells a service whose name matches it.
 const CHECKS=[
   [/back ?up|recover|continuity|disaster/i,'Have you restored a file from your backups in the last 90 days?','Test a restore to prove the backups work.'],
@@ -898,6 +899,13 @@ export function renderSite({plan,copy,images={},theme,hasMap=false,design}){
     files['site.js']=fs.readFileSync(SITE_JS,'utf8')+'\n'+MODULE_BASE_JS+'\n'+mods.map(m=>m.js).filter(Boolean).join('\n')+'\n';
   }
   if(pages.includes('faq'))files['pages/faq.html']=faqPage(plan,copy,questions);
-  return {files:Object.fromEntries(Object.entries(files).map(([k,v])=>[k,stripDashes(v)])),pages,questions,framework:theme.framework||'farmhouse',modules:mods.map(m=>m.id),fontFiles:fontFiles(theme.framework)};
+  // A floor plan rearranges the house: a body class on every page, plus home-page behavior in site.js.
+  const fp=floorplanAssets(design||{});
+  if(fp){
+    if(design.floorplan&&design.floorplan!=='farmhouse')for(const k of Object.keys(files))if(k.endsWith('.html')&&files[k].includes('<body>'))files[k]=files[k].replace('<body>',`<body class="fp-${design.floorplan}">`);
+    files['brand.css']+='\n'+fp.css+'\n';
+    files['site.js']=(files['site.js']||fs.readFileSync(SITE_JS,'utf8'))+'\n'+fp.js+'\n';
+  }
+  return {files:Object.fromEntries(Object.entries(files).map(([k,v])=>[k,stripDashes(v)])),pages,questions,framework:theme.framework||'farmhouse',modules:mods.map(m=>m.id),floorplan:design?.floorplan||'farmhouse',control:design?.control||'slider',fontFiles:fontFiles(theme.framework)};
 }
 export {kebab};

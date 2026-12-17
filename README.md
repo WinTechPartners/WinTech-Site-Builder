@@ -191,3 +191,17 @@ MODULES=all node farmhouse/preview/render-sample.mjs nightshift
 ```
 
 To add one, append an object with `id`, `label`, `about`, `fits(ctx)`, `html(ctx)`, `css` and `js` to `MODULES`, add it to a pool in `POOLS`, and run `node --test test/modules.test.js`, which renders the deals through `build.py` in every framework.
+
+## Floor plans
+
+A framework is the paint and a module is the furniture; a floor plan is where the walls go. Every site tells the same story (hero, who we serve, services, the tool, getting started, why us, call to action), but `src/farmhouse-floorplans.js` arranges it into different houses:
+
+- **Farmhouse**: top nav, rooms stacked down the page (the original).
+- **Beach House**: on a desktop the home page moves sideways through full-screen chapters, with a chapter dock; the wheel scrolls inside a tall chapter before turning the page.
+- **City House**: the nav is a tall rail on the left of every page with an "on this page" scrollspy, and each room splits into a pinned headline beside its content.
+- **Loft**: a lobby of tiles under the hero, one per room, and rooms that open like doors.
+- **Lighthouse**: a dial beside a stage; turning it (drag, wheel, arrow keys or a label) changes the room on stage.
+
+The calculator's inputs also change shape: sliders, knobs, steppers or preset chips. The real range inputs stay in the page for keyboards and screen readers.
+
+Every plan is progressive: without JavaScript (and, for Beach House, with reduced motion or on a phone) the page falls back to the stacked layout, so content and `build.py` never depend on it. New sites are dealt `design.floorplan` and `design.control` (neighbours never share a plan), a redesign moves to the next one, and older sites without those keys are unchanged. `test/floorplans.test.js` runs every plan through `build.py`.
