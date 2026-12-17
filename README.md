@@ -177,3 +177,17 @@ New sites are dealt frameworks in rotation from `FARMHOUSE_FRAMEWORKS` (blank me
 `node farmhouse/preview/render-sample.mjs <framework>` renders a fictional sample partner in that framework and runs `build.py`, with no model or image calls.
 
 The directions were informed by design families documented in [VoltAgent/awesome-design-md](https://github.com/VoltAgent/awesome-design-md) (MIT). None copies a brand's colors, fonts or layout; partner sites must never look like a well-known company's site.
+
+## Motion modules
+
+Frameworks change the paint; motion modules change the furniture. `src/farmhouse-modules.js` holds 15 interactive home-page sections: service orbit, bento grid, ticker band, scroll timeline, sticky story, layer stack, auto switcher, industry finder, figure meters, flip cards, live network, card rail, question finder, checklist reveal and quote spotlight. Each one is built only from the plan and copy the site already has, so it adds no new claims, and all behavior lives in `site.js` (no inline scripts, CSP stays `script-src 'self'`). Motion respects `prefers-reduced-motion`.
+
+Some modules stand in for a built-in section (bento, switcher or rail for services; sticky story or flip cards for why us; scroll timeline for getting started; industry finder for who we serve; quote spotlight for reviews). A stand-in keeps the built-in section id, so nav links and gates still work. The rest are added between sections.
+
+New sites get a mix from `dealModules(n)`, which rotates so neighbouring sites look different, and a redesign deals the next mix. Sites built before modules existed have no `design.modules` and render exactly as before. To look through every module on one page:
+
+```
+MODULES=all node farmhouse/preview/render-sample.mjs nightshift
+```
+
+To add one, append an object with `id`, `label`, `about`, `fits(ctx)`, `html(ctx)`, `css` and `js` to `MODULES`, add it to a pool in `POOLS`, and run `node --test test/modules.test.js`, which renders the deals through `build.py` in every framework.
