@@ -29,7 +29,7 @@ async function refresh(){
     if(j.state==='held')box.append(button('Approve and email',()=>confirm(`Approve the ${j.name} site and email the preview link to ${j.request?.email||'the prospect'}?`)&&api(`/api/farmhouse/${j.id}/approve`,{method:'POST',body:JSON.stringify({confirm:'approve-farmhouse-site'})})));
     if(j.state==='ready')box.append(button('Approve',()=>confirm(`Approve the ${j.name} site for deployment?`)&&api(`/api/farmhouse/${j.id}/approve`,{method:'POST',body:JSON.stringify({confirm:'approve-farmhouse-site'})})));
     actions.append(box);
-    tr.append(who,state,el('td',j.builder||'not yet'),gate,el('td',`$${j.budget.accounted.toFixed(3)} of $${j.budget.cap.toFixed(2)}`),actions);
+    tr.append(who,state,el('td',(j.builder||'not yet')+(j.framework?' | '+j.framework:'')),gate,el('td',`$${j.budget.accounted.toFixed(3)} of $${j.budget.cap.toFixed(2)}`),actions);
     rows.append(tr);
   }
   const leadRows=$('#leads');leadRows.replaceChildren();
