@@ -160,3 +160,20 @@ The main website gateway can forward only public `/ws/` GET/HEAD routes using `P
 The repo is the production source for fixes. `job.site.manifest` stores a hash of every file the generator last wrote; a regenerate overwrites only files nobody has changed since, and keeps (and reports) any file edited by the scanner's publisher, the change desk or a person. `GET /api/sites/registry` (admin token, or the read-only `REGISTRY_TOKEN` bearer, 24+ characters) lists every live site as `{domain, repo, branch, dir, route:"github", contact}` so the scanner and the change desk find them without hand-set config.
 
 The service is a free Railway **Website** (no container, served from the edge). The API has no flag for that type, so the Railway CLI (`railway up --website`, installed in the Docker image) creates it once and the repo is then connected so pushes deploy it. Proved on 2026-12-16: the service shows `cdn.enabled`, zero CPU and memory, edge cache headers, and kept all of that after the repo was connected. The Railway GitHub app must have access to the new repos.
+
+## Site frameworks
+
+Farmhouse is now one of four frameworks. All four use the same pages, modules, research, copy rules, image slots and `build.py` gates; a framework only changes the look (fonts, which surfaces are dark, corner shapes, type scale and component styling). Every color still comes from the partner's own brand color and is pushed to at least 4.5:1 in code. The definitions are in `src/farmhouse-frameworks.js`.
+
+| Framework | Look | Best for |
+|---|---|---|
+| `farmhouse` | The original: dark hero and bands, Fraunces serif, pill buttons, rounded cards. | Friendly local MSPs, and any partner when unsure. |
+| `ledger` | Light and engineered: white and pale-gray only, square corners, hairline rules, light IBM Plex Sans display, mono labels. | Compliance, government, finance, healthcare; larger or more corporate partners. |
+| `almanac` | Warm editorial: cream paper, Newsreader serif headlines, italic accents, one ink-dark band. | Long-established, relationship-driven, family-owned or community-rooted partners. |
+| `nightshift` | Dark and precise: near-black throughout, Space Grotesk, hairline borders, one bright accent on a capsule button. | Security and SOC focused partners, cloud and engineering shops, younger brands. |
+
+New sites are dealt frameworks in rotation from `FARMHOUSE_FRAMEWORKS` (blank means all four). A `queue.json` entry can name one with `"framework"`. A site built before frameworks existed keeps Farmhouse, so a rebuild never changes a look a prospect has already seen. Fonts are self-hosted from `farmhouse/fonts` (SIL OFL, licenses beside each file) and only the ones a site uses are copied into it.
+
+`node farmhouse/preview/render-sample.mjs <framework>` renders a fictional sample partner in that framework and runs `build.py`, with no model or image calls.
+
+The directions were informed by design families documented in [VoltAgent/awesome-design-md](https://github.com/VoltAgent/awesome-design-md) (MIT). None copies a brand's colors, fonts or layout; partner sites must never look like a well-known company's site.

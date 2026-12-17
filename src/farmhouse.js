@@ -11,6 +11,7 @@ import {research as defaultResearch} from './research.js';
 import {evidencePacket,validateProfile,PROFILE_SYSTEM} from './generate.js';
 import {safeFetch,normalizeTarget} from './network.js';
 import {buildTheme} from './farmhouse-theme.js';
+import {FRAMEWORKS,FRAMEWORK_IDS} from './farmhouse-frameworks.js';
 import {renderSite,dealDesign,completeCopy,imageSlots,guardNumbers,corpusOf,clean,stripDashes,kebab} from './farmhouse-render.js';
 import {generateImage,validCities,buildMap,STATES} from './farmhouse-assets.js';
 import {reviewSite,codeChecks} from './farmhouse-qa.js';
@@ -19,6 +20,7 @@ import {captureViews,visionMessages,visionIssues} from './farmhouse-vision.js';
 export {stripDashes};
 
 export const TEMPLATE=path.join(ROOT,'farmhouse','template');
+export const FONTS=path.join(ROOT,'farmhouse','fonts');
 export const QUEUE_FILE=path.join(ROOT,'farmhouse','queue.json');
 export const WORK=path.join(DATA,'farmhouse');
 export const RUNNING=['researching','planning','writing','illustrating','building','repairing','reviewing'];
@@ -60,6 +62,17 @@ export function assignBuilder(store,models){
   if(!models.some(m=>m.usable))throw new Error('FARMHOUSE_NO_BUILDERS: none of OPENROUTER_BUILDER_ID_1 to _5 is a usable OpenRouter model');
   const n=Number(store.setting('farmhouse-builder-next')||0);
   for(let i=0;i<models.length;i++){const m=models[(n+i)%models.length];if(m.usable){store.setting('farmhouse-builder-next',String((n+i+1)%models.length));return m.id;}}
+}
+// Frameworks in rotation come from FARMHOUSE_FRAMEWORKS (comma list), default all of them. The next one is kept
+// in the settings table, so consecutive sites get different looks and the order survives restarts.
+export function frameworkPool(env=process.env){
+  const wanted=String(env.FARMHOUSE_FRAMEWORKS||'').split(',').map(s=>s.trim().toLowerCase()).filter(id=>FRAMEWORKS[id]);
+  return wanted.length?[...new Set(wanted)]:FRAMEWORK_IDS;
+}
+export function assignFramework(store,env=process.env){
+  const pool=frameworkPool(env),n=Number(store.setting('farmhouse-framework-next')||0);
+  store.setting('farmhouse-framework-next',String((n+1)%pool.length));
+  return pool[n%pool.length];
 }
 export function brandColors(html,css=''){
   const counts=new Map();
@@ -205,7 +218,7 @@ export class FarmhouseBuilder{
       if(this.store.fhList().some(j=>j.domain===domain))continue;
       let slug=slugFor(domain);while(this.store.fhList().some(j=>j.slug===slug))slug+='-2';
       const now=new Date().toISOString();
-      const job={id:crypto.randomUUID(),token:crypto.randomBytes(24).toString('hex'),slug,name:String(entry.name||domain).slice(0,120),domain,url,state:entry.waiting?'waiting':'queued',request:entry.request||null,created:now,updated:now,events:[],builder:null,budgetCapMicro:cap,gate:null,preview:null,error:null,approved:null};
+      const job={id:crypto.randomUUID(),token:crypto.randomBytes(24).toString('hex'),slug,name:String(entry.name||domain).slice(0,120),domain,url,state:entry.waiting?'waiting':'queued',request:entry.request||null,...(FRAMEWORKS[entry.framework]?{framework:entry.framework}:{}),created:now,updated:now,events:[],builder:null,budgetCapMicro:cap,gate:null,preview:null,error:null,approved:null};
       this.store.fhCreate(job);created.push(job);
     }
     return created;
@@ -313,7 +326,9 @@ export class FarmhouseBuilder{
     fs.rmSync(src,{recursive:true,force:true});for(const sub of ['pages','partials','img'])fs.mkdirSync(path.join(src,sub),{recursive:true});fs.mkdirSync(keep,{recursive:true});
     for(const name of ['base.css','site.js','fonts','img/check.svg'])fs.cpSync(path.join(TEMPLATE,'src',name),path.join(src,name),{recursive:true});
     fs.mkdirSync(file('tools'),{recursive:true});fs.copyFileSync(path.join(TEMPLATE,'tools','build.py'),file('tools/build.py'));
-    const theme=buildTheme(plan.colors),images={};
+    // A site built before frameworks existed keeps Farmhouse, so a rebuild never changes a look the prospect has seen.
+    if(!FRAMEWORKS[job.framework])job.framework=job.design?'farmhouse':assignFramework(this.store);
+    const theme=buildTheme(plan.colors,job.framework),images={};
     job.state='illustrating';
     for(const slot of imageSlots(plan,completeCopy(plan,copy),MAX_IMAGES)){
       this.checkpoint(job);this.event(job,'Creating photo: '+slot.key);
@@ -329,7 +344,7 @@ export class FarmhouseBuilder{
     if(!job.design){const n=this.store.fhList().filter(j=>j.design).length;job.design=dealDesign(n);}
     for(let round=0;round<2;round++){
       this.checkpoint(job);job.state=round?'repairing':'building';this.event(job,round?'Rebuilding with plain copy':'Running build.py gates');
-      const make=async()=>{const site=renderSite({plan:{...plan,logo},copy:completeCopy(plan,round?{images:copy.images}:copy),images,theme,hasMap,design:job.design});for(const [name,text] of Object.entries(site.files))fs.writeFileSync(path.join(src,name),text);return {site,result:await this.build(dir,job.slug)};};
+      const make=async()=>{const site=renderSite({plan:{...plan,logo},copy:completeCopy(plan,round?{images:copy.images}:copy),images,theme,hasMap,design:job.design});for(const font of site.fontFiles)for(const f of [font,font.replace(/\.woff2$/,'-OFL.txt')])if(fs.existsSync(path.join(FONTS,f)))fs.copyFileSync(path.join(FONTS,f),path.join(src,'fonts',f));for(const [name,text] of Object.entries(site.files))fs.writeFileSync(path.join(src,name),text);return {site,result:await this.build(dir,job.slug)};};
       const {site,result}=await make();
       job.gate={passed:result.passed,fails:result.fails.slice(0,40),warns:result.warns.slice(0,20),summary:result.summary,round,at:new Date().toISOString()};
       job.pages=site.pages;job.photos=Object.keys(images).length;

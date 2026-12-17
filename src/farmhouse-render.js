@@ -3,6 +3,7 @@
 // with photo, advantage ring, reviews, buyer questions, contact form). Models only supply words and
 // image prompts as JSON; this file places them, so no section, id, image or link can go missing.
 import {brandCss,FONT_PAIRS} from './farmhouse-theme.js';
+import {fontFiles} from './farmhouse-frameworks.js';
 
 const EM=String.fromCharCode(0x2014),DASH_CLASS='['+String.fromCharCode(0x2012)+'-'+String.fromCharCode(0x2015)+']';
 const DASH_ENTITY=new RegExp(['&m'+'dash;','&n'+'dash;','&#82'+'1[12];','&#x20'+'1[34];'].join('|'),'gi');
@@ -878,7 +879,7 @@ function sitemap(plan){
 export function renderSite({plan,copy,images={},theme,hasMap=false,design}){
   const questions=questionList(plan,copy),pages=pagesFor(plan,questions);
   const files={
-    'brand.css':brandCss(theme,plan.partnerName,FONT_PAIRS[0]),
+    'brand.css':brandCss(theme,plan.partnerName),
     'partials/nav.html':nav(plan,pages),'partials/footer.html':footer(plan,pages,hasMap||Boolean(plan.address.city)),
     'index.html':homePage(plan,copy,images,theme,pages,questions,design),
     'pages/services.html':servicesPage(plan,copy,images),'pages/about.html':aboutPage(plan,copy,images,hasMap),'pages/contact.html':contactPage(plan,copy),
@@ -886,6 +887,6 @@ export function renderSite({plan,copy,images={},theme,hasMap=false,design}){
   };
   if(pages.includes('industries'))files['pages/industries.html']=industriesPage(plan,copy,images);
   if(pages.includes('faq'))files['pages/faq.html']=faqPage(plan,copy,questions);
-  return {files:Object.fromEntries(Object.entries(files).map(([k,v])=>[k,stripDashes(v)])),pages,questions};
+  return {files:Object.fromEntries(Object.entries(files).map(([k,v])=>[k,stripDashes(v)])),pages,questions,framework:theme.framework||'farmhouse',fontFiles:fontFiles(theme.framework)};
 }
 export {kebab};

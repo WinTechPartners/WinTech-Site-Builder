@@ -1,6 +1,7 @@
 // Farmhouse theme: turns the partner's own brand colors into the full brand.css token set.
 // Every text and surface pair is adjusted in code until it reaches 4.6:1, so the build.py
 // contrast gates pass without asking a model to pick shades.
+import {frameworkFor} from './farmhouse-frameworks.js';
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 export function hexToRgb(hex){let h=String(hex).replace('#','');if(h.length===3)h=[...h].map(c=>c+c).join('');return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16));}
 export function rgbToHex(rgb){return '#'+rgb.map(v=>clamp(Math.round(v),0,255).toString(16).padStart(2,'0')).join('');}
@@ -29,7 +30,7 @@ const rgbList=hex=>hexToRgb(hex).join(',');
 const isBrand=hex=>{const [,s,l]=hexToHsl(hex);return s>=18&&l>=12&&l<=88;};
 
 // colors: {primary, secondary, accent} as chosen from the partner's live CSS. Any may be missing.
-export function buildTheme(colors={}){
+export function buildTheme(colors={},framework='farmhouse'){
   const picks=[colors.primary,colors.secondary,colors.accent].filter(c=>/^#[0-9a-f]{6}$/i.test(c||'')).map(c=>c.toLowerCase());
   const brand=picks.filter(isBrand);
   const primary=brand[0]||picks[0]||'#1f4f8f';
@@ -55,18 +56,20 @@ export function buildTheme(colors={}){
     'yes-bg':'#7ddc97','yes-ink':'#0c2414','no-bg':'#ff9b8a','no-ink':'#2a0d07',ok:'#1f7a3e',warn:'#8a5a00',bad:'#9b2c22',
     'map-land':hslToHex(ph,Math.min(sat,34),13),'map-edge':altLine,'map-served':hslToHex(ph,Math.min(sat,40),20),'map-served-edge':hslToHex(ph,Math.min(sat,36),42)
   };
-  return {tokens:t,primary,second,rgb:{altBg:rgbList(altBg),altLink:rgbList(altLink),altAccent:rgbList(altAccent)},glow:hslToHex(ph,Math.min(sat,40),17),footer:hslToHex(ph,Math.min(sat,42),4.5)};
+  const fw=frameworkFor(framework),ft=fw.tokens(t,{ph,ps,primary,second});
+  return {framework:fw.id,tokens:ft,primary,second,rgb:{altBg:rgbList(ft['alt-bg']),altLink:rgbList(ft['alt-link']),altAccent:rgbList(ft['alt-accent'])},glow:fw.glow?fw.glow(ft):hslToHex(ph,Math.min(sat,40),17),footer:fw.footer?fw.footer(ft):hslToHex(ph,Math.min(sat,42),4.5)};
 }
 
 export const FONT_PAIRS=[
   {name:'fraunces-inter',display:'Fraunces,Georgia,serif',body:'Inter,system-ui,sans-serif',weight:800,tracking:'-.01em',faces:[['Fraunces','fraunces.woff2','normal'],['Fraunces','fraunces-italic.woff2','italic'],['Inter','inter.woff2','normal']]}
 ];
 
-export function brandCss(theme,partnerName,fonts=FONT_PAIRS[0]){
+export function brandCss(theme,partnerName,fonts){
+  const fw=frameworkFor(theme.framework);fonts||=fw.fonts;
   const t=theme.tokens,v=(...keys)=>keys.map(k=>`--${k}:${t[k]};`).join(' ');
-  const faces=fonts.faces.map(([family,file,style])=>`@font-face{font-family:${family};src:url({{P}}fonts/${file}) format("woff2");font-weight:100 900;font-style:${style};font-display:swap}`).join('\n');
+  const faces=fonts.faces.map(([family,file,style])=>`@font-face{font-family:${family};src:url({{P}}fonts/${file}) format("woff2");font-weight:${fonts.static?.[file]||'100 900'};font-style:${style};font-display:swap}`).join('\n');
   const a=theme.rgb.altBg;
-  return `/* brand.css: ${String(partnerName).replace(/[*\/]/g,' ')}. Tokens are generated from the partner's own brand colors and checked for 4.5:1 contrast. */
+  return `/* brand.css: ${String(partnerName).replace(/[*\/]/g,' ')}. Framework: ${fw.label}. Tokens are generated from the partner's own brand colors and checked for 4.5:1 contrast. */
 ${faces}
 
 :root{
@@ -76,7 +79,7 @@ ${faces}
   --display-tracking:${fonts.tracking};
   --body-size:16px;
 
-  --r-btn:999px; --r-card:20px; --r-chip:999px;
+  --r-btn:${fw.shape.btn}; --r-card:${fw.shape.card}; --r-chip:${fw.shape.chip};
   --nav-h:76px; --max:1180px;
 
   ${v('bg','surface','line')}
@@ -141,5 +144,5 @@ footer{background:${theme.footer}}
 .area-only{max-width:760px}
 .also{margin-top:28px;font-size:16px;color:var(--muted)}
 .also a{color:var(--link);font-weight:600}
-`;
+${fw.css(t)}`;
 }
