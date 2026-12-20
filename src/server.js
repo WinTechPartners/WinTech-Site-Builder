@@ -19,6 +19,7 @@ import {stagePublicCatalog,PREVIEW_CONTROLS,publicOrigin,PublicPublisher} from '
 import {FarmhouseBuilder,loadQueue,builderModels,WORK} from './farmhouse.js';
 import {answersText} from './offer-answers.js';
 import {publishSite,registry} from './site-publish.js';
+import {studio,isStudioPath} from './studio/app.js';
 import {requestSite,promoteWaiting,deliverPending,publicStatus,visitorHash,recordLead,notifyLeads,viewInfo,leads,pricing,rebuildWithAnswers,redesign} from './offer.js';
 
 const MIME={'.woff2':'font/woff2','.json':'application/json; charset=utf-8','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.xml':'application/xml; charset=utf-8','.txt':'text/plain; charset=utf-8'};
@@ -56,6 +57,8 @@ export function createServers(options={}){
     try{
       if(!permittedHost(req))return send(res,403,{error:'Host not permitted'});
       const u=new URL(req.url,'http://localhost');
+      // The redesign studio (folded in from the old Website Builder) answers everything under /studio.
+      if(isStudioPath(u.pathname))return studio(req,res);
       if(u.pathname==='/ws'||u.pathname.startsWith('/ws/')||u.pathname.startsWith('/p/')||u.pathname.startsWith('/fh/')||u.pathname.startsWith('/fonts/')||u.pathname==='/preview-controls.js')return preview.emit('request',req,res);
       if(u.pathname==='/api/health')return send(res,200,{ok:true,paidCallsEnabled:process.env.MODEL_CALLS_ENABLED!=='false',workerEnabled:process.env.WORKER_ENABLED!=='false',scannerPassMark:80,keyConfigured:!!router.getKey(),budgetCap:0.5,previewOrigin:PREVIEW_ORIGIN,publicPreview:/^https:\/\//.test(PREVIEW_ORIGIN),models:MODELS,publicSiteOrigin:publicOrigin(),publicPublishing:process.env.PUBLIC_PUBLISH_ENABLED==='true'});
       // Public offer page. No management token: it can only queue one limited build per request and never returns a preview link.
