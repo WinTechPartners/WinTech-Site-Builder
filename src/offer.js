@@ -61,7 +61,7 @@ export function publicStatus(job){
   return 'building';
 }
 
-async function resend(message,transport){
+export async function resend(message,transport){
   const key=process.env.RESEND_API_KEY,from=process.env.RESEND_FROM;
   if(!key||!from)throw new Error('RESEND_SETUP_REQUIRED: set RESEND_API_KEY and RESEND_FROM');
   const response=await transport('https://api.resend.com/emails',{method:'POST',headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},body:JSON.stringify({from,...message}),signal:AbortSignal.timeout(20000)});

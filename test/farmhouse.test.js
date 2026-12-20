@@ -75,6 +75,14 @@ test('a site runs research to gates on its rotated builder, falls back on a prov
         for(const f of cityPages)assert.ok(files[f].includes('"FAQPage"')&&files[f].includes('<h1>IT services in '),f);
       }
     }
+    {
+      const args={copy,images:{},theme:buildTheme(plan.colors),hasMap:false,design:{}};
+      const off=render({plan,...args}).files,on=render({plan:{...plan,channel:{endpoint:'https://sitebuilder.example.com/channel/v1/lead'}},...args}).files;
+      for(const f of ['index.html','pages/contact.html']){
+        assert.ok(off[f].includes('data-preview-msg=')&&!off[f].includes('data-channel='),f+': without leads the form stays preview-only');
+        assert.ok(on[f].includes('data-channel="https://sitebuilder.example.com/channel/v1/lead"')&&!on[f].includes('data-preview-msg='),f+': with leads the form posts to the Channel Services origin');
+      }
+    }
     for(const v of [1,2]){
       const page=render({plan,copy,images:{},theme:buildTheme(plan.colors),hasMap:false,design:Object.fromEntries(DESIGN_KEYS.map(k=>[k,v]))}).files['index.html'];
       assert.ok(!page.includes(EM)&&!page.includes(EN));for(const id of ['services','calc','start','advantage','contact-cta'])assert.ok(page.includes(`id="${id}"`),`version ${v}: ${id} section is rendered`);
