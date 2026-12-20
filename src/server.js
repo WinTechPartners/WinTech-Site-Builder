@@ -22,6 +22,9 @@ import {publishSite,registry} from './site-publish.js';
 import {requestSite,promoteWaiting,deliverPending,publicStatus,visitorHash,recordLead,notifyLeads,viewInfo,leads,pricing,rebuildWithAnswers,redesign} from './offer.js';
 
 const MIME={'.woff2':'font/woff2','.json':'application/json; charset=utf-8','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.xml':'application/xml; charset=utf-8','.txt':'text/plain; charset=utf-8'};
+// Origins outside the builder that may call /offer/request and /offer/status. Comma-separated; set OFFER_PARTNER_ORIGINS to change.
+const PARTNER_ORIGINS=String(process.env.OFFER_PARTNER_ORIGINS??'https://wintechpartners.com,https://www.wintechpartners.com').split(',').map(o=>o.trim().replace(/\/+$/,'')).filter(Boolean);
+function partnerOrigin(req){const o=String(req.headers.origin||'');return PARTNER_ORIGINS.includes(o)?o:'';}
 function send(res,status,body,type='application/json; charset=utf-8'){res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(typeof body==='object'&&!Buffer.isBuffer(body)?JSON.stringify(body):body);}
 async function readBody(req,max=20000){let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>max)throw new Error('Request too large');}return JSON.parse(body||'{}');}
 export function createServers(options={}){
@@ -57,8 +60,15 @@ export function createServers(options={}){
       if(u.pathname==='/api/health')return send(res,200,{ok:true,paidCallsEnabled:process.env.MODEL_CALLS_ENABLED!=='false',workerEnabled:process.env.WORKER_ENABLED!=='false',scannerPassMark:80,keyConfigured:!!router.getKey(),budgetCap:0.5,previewOrigin:PREVIEW_ORIGIN,publicPreview:/^https:\/\//.test(PREVIEW_ORIGIN),models:MODELS,publicSiteOrigin:publicOrigin(),publicPublishing:process.env.PUBLIC_PUBLISH_ENABLED==='true'});
       // Public offer page. No management token: it can only queue one limited build per request and never returns a preview link.
       const offerHost=String(req.headers.host||'').split(':')[0].toLowerCase()===String(process.env.OFFER_HOST||'sitebuilder.wintechpartners.com').toLowerCase();
+      // The main WinTech site (wintechpartners.com/100) may queue a build and read its status from its own page.
+      // Only these two endpoints are opened to it; every other offer endpoint stays same-origin.
+      const partner=partnerOrigin(req);
+      if(partner&&(u.pathname==='/offer/request'||u.pathname==='/offer/status')){
+        res.setHeader('Access-Control-Allow-Origin',partner);res.setHeader('Vary','Origin');
+        if(req.method==='OPTIONS'){res.writeHead(204,{'Access-Control-Allow-Methods':'GET, POST','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'600'});return res.end();}
+      }
       if(req.method==='POST'&&u.pathname==='/offer/request'){
-        if(req.headers.origin&&req.headers.origin!==`http://${req.headers.host}`&&req.headers.origin!==`https://${req.headers.host}`)return send(res,403,{error:'Cross-origin request blocked'});
+        if(req.headers.origin&&!partner&&req.headers.origin!==`http://${req.headers.host}`&&req.headers.origin!==`https://${req.headers.host}`)return send(res,403,{error:'Cross-origin request blocked'});
         const body=await readBody(req,12000);
         if(body.fax)return send(res,202,{status:'building',id:null});
         const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim();
