@@ -16,11 +16,21 @@ export function cleanEmail(value){const v=String(value||'').trim().toLowerCase()
 // The visitor's address is only kept as a salted hash, enough to count requests without storing the IP.
 export function visitorHash(ip,salt){return crypto.createHash('sha256').update(String(salt)+'|'+String(ip||'')).digest('hex').slice(0,20);}
 
+// A preview is built only for an email at the website's own domain (subdomains count), so nobody can order
+// a preview of someone else's business. OFFER_ANY_DOMAIN_EMAILS (comma-separated) lists staff addresses that
+// may request any site; the public page never mentions it.
+export function emailMatchesSite(email,host,env=process.env){
+  const allow=String(env.OFFER_ANY_DOMAIN_EMAILS??'steve.winfield@wintechpartners.com').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean);
+  const e=String(email||'').toLowerCase(),d=e.split('@')[1]||'',h=String(host||'').toLowerCase().replace(/^www\./,'');
+  if(!d||!h)return false;
+  return allow.includes(e)||d===h||d.endsWith('.'+h)||h.endsWith('.'+d);
+}
 export function requestSite(farmhouse,store,{email,domain,company,visitor,answers},now=new Date()){
   email=cleanEmail(email);if(!email)throw new Error('Enter a valid email address.');
   let host;
   try{host=new URL(normalizeTarget(String(domain||'').trim().slice(0,200))).hostname.replace(/^www\./,'').toLowerCase();}catch{host='';}
   if(!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host))throw new Error('Enter your website address, for example yourcompany.com.');
+  if(!emailMatchesSite(email,host))throw new Error(`Please use your work email at ${host}, for example you@${host}. We only build a preview when the email matches the website.`);
   const jobs=store.fhList(),today=day(now.toISOString());
   const existing=jobs.find(j=>j.domain===host);
   if(existing)return {status:existing.state==='waiting'?'waitlist':'exists',id:existing.request?.email===email?existing.id:null};
