@@ -931,7 +931,7 @@ ${plan.industries.length?`
     <div>
       <span class="eyebrow">Industries</span>
       <h2 id="city-ind-h">Industries ${esc(P)} supports in ${esc(city.name)}</h2>
-      <p class="lead">${esc(P)} works with ${esc(joinList(plan.industries.slice(0,4).map(x=>lower(x.name))))}${plan.industries.length>4?' and more':''}. The same help is available to businesses in ${esc(city.name)}.</p>
+      <p class="lead">${esc(P)} works with businesses in ${esc(joinList(plan.industries.slice(0,4).map(x=>x.name)))}${plan.industries.length>4?' and more':''}. The same help is available to businesses in ${esc(city.name)}.</p>
       ${plan.industries.length>=2?`<div class="ctas"><a class="btn btn-ghost" href="{{U:industries}}">See every industry</a></div>`:''}
     </div>
     ${ticks(plan.industries.slice(0,8).map(x=>x.name))}
