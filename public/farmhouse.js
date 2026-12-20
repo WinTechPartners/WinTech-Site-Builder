@@ -1,9 +1,10 @@
-let token=window.LOCAL_TOKEN||sessionStorage.getItem('studio-token')||'';
+async function signIn(user,pass){const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:user,password:pass})});const d=await r.json().catch(()=>({}));const e=document.querySelector('#auth-error');if(!r.ok){if(e){e.hidden=false;e.textContent=d.error||'Sign-in failed.';}return false;}if(e)e.hidden=true;return true;}
+let token=window.LOCAL_TOKEN||'';
 const $=s=>document.querySelector(s);
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
 async function api(path,options={}){
-  const res=await fetch(path,{...options,headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'}});
-  if(res.status===401){$('#auth').hidden=false;throw new Error('Sign in with the admin token.');}
+  const res=await fetch(path,{...options,headers:{...(token?{'Authorization':'Bearer '+token}:{}),'Content-Type':'application/json'}});
+  if(res.status===401){$('#auth').hidden=false;throw new Error('Sign in with your username and password.');}
   const body=await res.json();if(!res.ok)throw new Error(body.error||('HTTP '+res.status));return body;
 }
 function button(label,onClick,secondary){const b=el('button',label,secondary?'secondary':'');b.type='button';b.onclick=async()=>{try{await onClick();await refresh();}catch(e){$('#msg').textContent=e.message;}};return b;}
@@ -37,7 +38,7 @@ async function refresh(){
   if(!(data.leads||[]).length){const tr=el('tr');tr.append(Object.assign(el('td','No leads yet.'),{colSpan:5}));leadRows.append(tr);}
   if(!data.jobs.length){const tr=el('tr');tr.append(Object.assign(el('td','Nothing queued yet.'),{colSpan:6}));rows.append(tr);}
 }
-$('#auth').onsubmit=async e=>{e.preventDefault();token=$('#token').value;sessionStorage.setItem('studio-token',token);$('#token').value='';await refresh();};
+$('#auth').onsubmit=async e=>{e.preventDefault();const ok=await signIn($('#user').value,$('#pass').value);$('#pass').value='';if(ok)await refresh();};
 $('#refresh').onclick=refresh;
 $('#enqueue-all').onclick=async()=>{if(!confirm('Queue every partner in farmhouse/queue.json that is not built yet? Each site spends model credit up to its budget cap.'))return;try{const r=await api('/api/farmhouse/enqueue',{method:'POST',body:JSON.stringify({all:true})});$('#msg').textContent=`${r.created} site(s) queued.`;}catch(e){$('#msg').textContent=e.message;}await refresh();};
 refresh();setInterval(refresh,10000);
