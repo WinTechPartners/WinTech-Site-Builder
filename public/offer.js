@@ -106,7 +106,9 @@
     count.textContent=(at+1)+' of '+STATS.length;
     stat.classList.remove('in');void stat.offsetWidth;stat.classList.add('in');
   }
-  function step(by){at=(at+by+STATS.length)%STATS.length;paint();}
+  // Each new number flashes the whole stat box so the change really pops.
+  function flash(){stat.classList.remove('flash');void stat.offsetWidth;stat.classList.add('flash');}
+  function step(by){at=(at+by+STATS.length)%STATS.length;paint();flash();}
   // A click on an arrow restarts the 5 second clock so the stat just chosen stays up for a full turn.
   function restart(){clearInterval(timer);timer=setInterval(function(){if(paused||hover||document.hidden)return;step(1);},5000);}
   paint();restart();
