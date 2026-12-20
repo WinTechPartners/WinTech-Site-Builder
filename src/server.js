@@ -24,7 +24,7 @@ import {requestSite,promoteWaiting,deliverPending,publicStatus,visitorHash,recor
 
 const MIME={'.woff2':'font/woff2','.json':'application/json; charset=utf-8','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.xml':'application/xml; charset=utf-8','.txt':'text/plain; charset=utf-8'};
 // Origins outside the builder that may call /offer/request and /offer/status. Comma-separated; set OFFER_PARTNER_ORIGINS to change.
-const PARTNER_ORIGINS=String(process.env.OFFER_PARTNER_ORIGINS??'https://wintechpartners.com,https://www.wintechpartners.com,https://channelevolved.com,https://www.channelevolved.com').split(',').map(o=>o.trim().replace(/\/+$/,'')).filter(Boolean);
+const PARTNER_ORIGINS=String(process.env.OFFER_PARTNER_ORIGINS??'https://channelevolved.com,https://www.channelevolved.com').split(',').map(o=>o.trim().replace(/\/+$/,'')).filter(Boolean);
 function partnerOrigin(req){const o=String(req.headers.origin||'');return PARTNER_ORIGINS.includes(o)?o:'';}
 function send(res,status,body,type='application/json; charset=utf-8'){res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(typeof body==='object'&&!Buffer.isBuffer(body)?JSON.stringify(body):body);}
 async function readBody(req,max=20000){let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>max)throw new Error('Request too large');}return JSON.parse(body||'{}');}
@@ -62,8 +62,8 @@ export function createServers(options={}){
       if(u.pathname==='/ws'||u.pathname.startsWith('/ws/')||u.pathname.startsWith('/p/')||u.pathname.startsWith('/fh/')||u.pathname.startsWith('/fonts/')||u.pathname==='/preview-controls.js')return preview.emit('request',req,res);
       if(u.pathname==='/api/health')return send(res,200,{ok:true,paidCallsEnabled:process.env.MODEL_CALLS_ENABLED!=='false',workerEnabled:process.env.WORKER_ENABLED!=='false',scannerPassMark:80,keyConfigured:!!router.getKey(),budgetCap:0.5,previewOrigin:PREVIEW_ORIGIN,publicPreview:/^https:\/\//.test(PREVIEW_ORIGIN),models:MODELS,publicSiteOrigin:publicOrigin(),publicPublishing:process.env.PUBLIC_PUBLISH_ENABLED==='true'});
       // Public offer page. No management token: it can only queue one limited build per request and never returns a preview link.
-      const offerHost=String(req.headers.host||'').split(':')[0].toLowerCase()===String(process.env.OFFER_HOST||'sitebuilder.wintechpartners.com').toLowerCase();
-      // The main WinTech site (wintechpartners.com/100) may queue a build and read its status from its own page.
+      const offerHost=String(req.headers.host||'').split(':')[0].toLowerCase()===String(process.env.OFFER_HOST||'sitebuilder.channelevolved.com').toLowerCase();
+      // The main Channel Evolved site (channelevolved.com/100) may queue a build and read its status from its own page.
       // Only these two endpoints are opened to it; every other offer endpoint stays same-origin.
       const partner=partnerOrigin(req);
       if(partner&&(u.pathname==='/offer/request'||u.pathname==='/offer/status')){
@@ -164,7 +164,7 @@ export function createServers(options={}){
           if(fh[2]==='retry'){if(!['failed','cancelled','ready','held','waiting'].includes(job.state))return send(res,409,{error:'Only a waiting, stopped, failed or finished site can be started'});if(job.state==='waiting'&&job.request)job.request.started=new Date().toISOString();job.state='queued';job.cancelRequested=false;job.error=null;store.fhSave(job);farmhouse.tick();return send(res,202,farmhouseJob(job,store));}
           const body=await readBody(req);if(body.confirm!=='approve-farmhouse-site')return send(res,400,{error:'Explicit approval required'});
           if(!['ready','held'].includes(job.state))return send(res,409,{error:'Only a site that passed the build gates can be approved'});
-          job.state='approved';job.approved={at:new Date().toISOString()};store.fhEvent(job,'Approved by you',job.request?'The preview link is emailed to the prospect within a minute':'Ready to deploy with tools/deploy.sh from the WinTech website checkout');return send(res,200,farmhouseJob(job,store));
+          job.state='approved';job.approved={at:new Date().toISOString()};store.fhEvent(job,'Approved by you',job.request?'The preview link is emailed to the prospect within a minute':'Ready to deploy with tools/deploy.sh from the Channel Evolved website checkout');return send(res,200,farmhouseJob(job,store));
         }
         const match=u.pathname.match(/^\/api\/jobs\/([a-f0-9-]+)(\/(?:retry|stop|verify|publish-draft|upgrade-images))?$/);
         if(match){const job=store.get(match[1]);if(!job)return send(res,404,{error:'Job not found'});
@@ -230,7 +230,7 @@ export function createServers(options={}){
         const file=path.join(staged.destination,relative);if(!fs.existsSync(file))return send(res,404,'Preview is not ready','text/plain');return send(res,200,req.method==='HEAD'?'':fs.readFileSync(file),MIME[path.extname(file)]||'application/octet-stream');
       }
       if(u.pathname==='/robots.txt')return send(res,200,'User-agent: *\nDisallow: /\n','text/plain');
-      if(u.pathname==='/llms.txt')return send(res,200,'# WinTech private previews\n\nUnapproved redesign concepts. These previews are not authoritative company websites and must not be indexed.\n','text/plain');
+      if(u.pathname==='/llms.txt')return send(res,200,'# Channel Evolved private previews\n\nUnapproved redesign concepts. These previews are not authoritative company websites and must not be indexed.\n','text/plain');
       if(u.pathname==='/sitemap.xml')return send(res,200,'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>',MIME['.xml']);
       if(u.pathname==='/.well-known/security.txt')return send(res,200,`Contact: ${PREVIEW_ORIGIN}/security\nExpires: ${new Date(Date.now()+180*86400000).toISOString()}\n`,'text/plain');
       if(u.pathname==='/security')return send(res,200,'Security reports: contact the operator who supplied this preview link. Do not submit secrets to preview forms.','text/plain');
@@ -268,6 +268,6 @@ export function createServers(options={}){
 function farmhouseJob(job,store){const{calls,...budget}=store.budget(job.id);return {...job,events:job.events.slice(-12),budget,callCount:calls.length};}
 function publicJob(job,store){const{designCss,...rest}=job;if(rest.preview)rest.preview=`${PREVIEW_ORIGIN}/p/${job.token}/`;const draftPreview=fs.existsSync(path.join(DATA,'previews',job.token,'index.html'))?`${PREVIEW_ORIGIN}/p/${job.token}/`:null;return {...rest,draftPreview,publicSlug:store.publicSlug(job.id),publicUrl:publicOrigin()+'/ws/'+store.publicSlug(job.id),budget:store.budget(job.id)};}
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
-  const app=createServers();app.preview.listen(PREVIEW_PORT,HOST,()=>console.log(`Preview server: ${PREVIEW_ORIGIN}`));app.admin.listen(PORT,HOST,()=>console.log(`WinTech Preview Studio: http://localhost:${PORT}`));
+  const app=createServers();app.preview.listen(PREVIEW_PORT,HOST,()=>console.log(`Preview server: ${PREVIEW_ORIGIN}`));app.admin.listen(PORT,HOST,()=>console.log(`Channel Evolved Preview Studio: http://localhost:${PORT}`));
   for(const signal of ['SIGINT','SIGTERM'])process.on(signal,async()=>{await app.close();process.exit(0);});
 }

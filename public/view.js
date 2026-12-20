@@ -1,10 +1,10 @@
-// Preview landing page: the WinTech panel beside the prospect's preview site.
+// Preview landing page: the Channel Evolved panel beside the prospect's preview site.
 (function(){
   var $=function(id){return document.getElementById(id);},token=location.pathname.split('/')[2]||'',info={domain:'your site',buyUrl:'',priceFrom:'$199'},december=new Date().getMonth()===11;
   $('waive').hidden=!december;
   fetch('/offer/view?token='+encodeURIComponent(token)).then(function(r){if(!r.ok)throw new Error('gone');return r.json();}).then(function(v){
     info=v;$('domain').textContent=v.domain;$('price').textContent=v.priceFrom;
-    if(v.founding){$('deal').hidden=false;$('dealTotal').textContent=v.founding.total;$('lead').textContent='';$('price').textContent=v.founding.price;$('regular').hidden=false;$('lock').hidden=false;$('regularPrice').textContent=v.priceFrom;$('waive').textContent='Waived for our first '+v.founding.total+' customers.';$('waive').hidden=false;}document.title='Preview for '+v.domain+' | WinTech Partners';
+    if(v.founding){$('deal').hidden=false;$('dealTotal').textContent=v.founding.total;$('lead').textContent='';$('price').textContent=v.founding.price;$('regular').hidden=false;$('lock').hidden=false;$('regularPrice').textContent=v.priceFrom;$('waive').textContent='Waived for our first '+v.founding.total+' customers.';$('waive').hidden=false;}document.title='Preview for '+v.domain+' | Channel Evolved';
     $('site').src=v.preview;$('open').href=v.preview;
     $('redo').hidden=!v.canRedesign;
     if(v.special){$('specialText').textContent=v.special;$('special').hidden=false;}
