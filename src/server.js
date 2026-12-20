@@ -23,7 +23,7 @@ import {requestSite,promoteWaiting,deliverPending,publicStatus,visitorHash,recor
 
 const MIME={'.woff2':'font/woff2','.json':'application/json; charset=utf-8','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.xml':'application/xml; charset=utf-8','.txt':'text/plain; charset=utf-8'};
 // Origins outside the builder that may call /offer/request and /offer/status. Comma-separated; set OFFER_PARTNER_ORIGINS to change.
-const PARTNER_ORIGINS=String(process.env.OFFER_PARTNER_ORIGINS??'https://wintechpartners.com,https://www.wintechpartners.com').split(',').map(o=>o.trim().replace(/\/+$/,'')).filter(Boolean);
+const PARTNER_ORIGINS=String(process.env.OFFER_PARTNER_ORIGINS??'https://wintechpartners.com,https://www.wintechpartners.com,https://channelevolved.com,https://www.channelevolved.com').split(',').map(o=>o.trim().replace(/\/+$/,'')).filter(Boolean);
 function partnerOrigin(req){const o=String(req.headers.origin||'');return PARTNER_ORIGINS.includes(o)?o:'';}
 function send(res,status,body,type='application/json; charset=utf-8'){res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(typeof body==='object'&&!Buffer.isBuffer(body)?JSON.stringify(body):body);}
 async function readBody(req,max=20000){let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>max)throw new Error('Request too large');}return JSON.parse(body||'{}');}
