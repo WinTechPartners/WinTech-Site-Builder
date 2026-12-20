@@ -3,6 +3,7 @@
 // with photo, advantage ring, reviews, buyer questions, contact form). Models only supply words and
 // image prompts as JSON; this file places them, so no section, id, image or link can go missing.
 import {brandCss,FONT_PAIRS} from './farmhouse-theme.js';
+import {serviceArea,miles,direction,distanceWords} from './service-area.js';
 
 const EM=String.fromCharCode(0x2014),DASH_CLASS='['+String.fromCharCode(0x2012)+'-'+String.fromCharCode(0x2015)+']';
 const DASH_ENTITY=new RegExp(['&m'+'dash;','&n'+'dash;','&#82'+'1[12];','&#x20'+'1[34];'].join('|'),'gi');
@@ -249,7 +250,7 @@ function nav(plan,pages){
 </nav>
 `;
 }
-function footer(plan,pages,hasArea){
+function footer(plan,pages,hasArea,area){
   const a=plan.address,addr=[a.street,[a.city,[a.state,a.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ')].filter(Boolean).map(esc).join('<br>');
   const reach=[addr?`<li>${addr}</li>`:'',plan.hours?`<li>${esc(plan.hours)}</li>`:'',plan.phoneTel?`<li><a href="tel:${esc(plan.phoneTel)}">${esc(plan.phoneDisplay)}</a></li>`:'',plan.email?`<li><a href="mailto:${esc(plan.email)}">${esc(plan.email)}</a></li>`:''].join('');
   return `<!-- Shared footer, cookie notice and script, included on every page. -->
@@ -267,7 +268,7 @@ function footer(plan,pages,hasArea){
       </div>
       <div>
         <h2 class="fh">Company</h2>
-        <ul><li><a href="{{U:about}}">About</a></li>${pages.includes('industries')?`<li><a href="{{U:industries}}">${esc(plan.navIndustries)}</a></li>`:''}${hasArea?'<li><a href="{{U:about}}#area">Where we work</a></li>':''}${pages.includes('faq')?'<li><a href="{{U:faq}}">FAQ</a></li>':''}<li><a href="{{U:contact}}">Contact</a></li><li><a href="${esc(plan.homeUrl)}">${esc(plan.partnerName)} website</a></li></ul>
+        <ul><li><a href="{{U:about}}">About</a></li>${pages.includes('industries')?`<li><a href="{{U:industries}}">${esc(plan.navIndustries)}</a></li>`:''}${hasArea?'<li><a href="{{U:about}}#area">Where we work</a></li>':''}${area&&area.cities.length?'<li><a href="{{U:service-area}}">Cities we serve</a></li>':''}${pages.includes('faq')?'<li><a href="{{U:faq}}">FAQ</a></li>':''}<li><a href="{{U:contact}}">Contact</a></li><li><a href="${esc(plan.homeUrl)}">${esc(plan.partnerName)} website</a></li></ul>
       </div>
       <div>
         <h2 class="fh">Get in touch</h2>
@@ -708,7 +709,7 @@ function industriesPage(plan,copy,images){
 `+FOOT;
 }
 
-function aboutPage(plan,copy,images,hasMap){
+function aboutPage(plan,copy,images,hasMap,sa){
   const a=copy.about,place=[plan.address.city,plan.address.state].filter(Boolean).join(', ');
   const area=hasMap?`
 <section class="alt" id="area" aria-labelledby="area-h">
@@ -718,6 +719,7 @@ function aboutPage(plan,copy,images,hasMap){
       <h2 id="area-h">${esc(a.areaHeadline)}</h2>
       <p class="lead">${esc(a.areaLead)}</p>
       <!--@include partials/city-list.html-->
+      ${sa&&sa.cities.length?'<div class="ctas"><a class="btn btn-ghost" href="{{U:service-area}}">See every city we serve</a></div>':''}
     </div>
     <figure class="map reveal">
       <!--@include partials/map.html-->
@@ -731,6 +733,7 @@ function aboutPage(plan,copy,images,hasMap){
     <span class="eyebrow">Where we work</span>
     <h2 id="area-h">${esc(a.areaHeadline)}</h2>
     <p class="lead">${esc(a.areaLead)}</p>
+    ${sa&&sa.cities.length?'<div class="ctas"><a class="btn btn-ghost" href="{{U:service-area}}">See every city we serve</a></div>':''}
   </div>
 </section>
 `:'';
@@ -833,6 +836,146 @@ function contactPage(plan,copy){
 `+FOOT;
 }
 
+
+// ---- Cities we serve: one listing page and one page per city (see service-area.js) ----
+const cityLabel=c=>`${c.name}, ${c.st}`;
+const joinList=items=>items.length<2?items.join(''):items.slice(0,-1).join(', ')+' and '+items[items.length-1];
+const fit=(text,max)=>text.length<=max?text:text.slice(0,max).replace(/\s+\S*$/,'');
+// Services a city page can describe in plain words, best described first.
+function areaServices(plan,copy){
+  const items=copy.services.items;
+  return plan.services.filter(s=>items[s.id]&&(items[s.id].summary||items[s.id].lead)).sort((a,b)=>Number(Boolean(items[a.id].thin))-Number(Boolean(items[b.id].thin))).slice(0,8);
+}
+function serviceAreaPage(plan,copy,area){
+  const hq=area.hq,metro=area.metro,P=plan.partnerName;
+  const region=metro?`the Greater ${metro.name} area`:`the ${hq.name} area`;
+  const lead=`${P} is based in ${cityLabel(hq)} and works with businesses in nearby cities across ${region}. Pick a city to see what ${P} offers there and how to reach the team.`;
+  const title=fit(`Cities We Serve | ${P}`,60).length>=10?fit(`Cities We Serve | ${P}`,60):'Cities We Serve';
+  const description=fit(`${P} serves businesses in ${joinList(area.cities.slice(0,5).map(c=>c.name))} and nearby cities across ${region}. See each city we serve.`,158);
+  const graph=[{'@type':'LocalBusiness','@id':plan.homeUrl+'#business',name:P,url:plan.homeUrl,...(plan.phoneTel?{telephone:plan.phoneTel}:{}),areaServed:area.cities.map(c=>({'@type':'City',name:cityLabel(c)}))},
+    {'@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'Home',item:plan.homeUrl},{'@type':'ListItem',position:2,name:'Cities we serve'}]}];
+  const svc=areaServices(plan,copy);
+  return head(plan,{title,description},graph)+pageHero('Cities we serve','Service area','Cities we serve',lead)+`
+<section id="cities" aria-labelledby="cities-h">
+  <div class="wrap reveal">
+    <span class="eyebrow">${esc(region.replace(/^the /,'The '))}</span>
+    <h2 id="cities-h">Every city ${esc(P)} serves</h2>
+    <p class="lead">Each city has its own page with the services ${esc(P)} offers there, how far it is from the ${esc(hq.name)} office and how to get started.</p>
+    <div class="services">
+      ${area.cities.map(c=>`<article class="svc"><span class="eyebrow">${c.kind==='hq'?'Home office':esc(distanceWords(c.miles)+' '+direction(hq,c)+' of '+hq.name)}</span><h3><a href="{{U:${c.slug}}}">${esc(cityLabel(c))}</a></h3><p>${c.kind==='hq'?`${esc(P)} is based here.`:`Services from ${esc(P)} for businesses in ${esc(c.name)}.`}</p></article>`).join('\n      ')}
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="area-services" aria-labelledby="area-svc-h">
+  <div class="wrap split reveal">
+    <div>
+      <span class="eyebrow">In every city</span>
+      <h2 id="area-svc-h">What ${esc(P)} offers across ${esc(region)}</h2>
+      <p class="lead">${esc(sentence(plan.oneSentence))} The same team and the same services cover every city on this page.</p>
+      <div class="ctas"><a class="btn btn-primary" href="{{U:contact}}">${esc(plan.primaryCta)}</a> <a class="btn btn-ghost" href="{{U:services}}">See all services</a></div>
+    </div>
+    ${ticks(svc.map(x=>x.name))}
+  </div>
+</section>
+`+FOOT;
+}
+function cityPage(plan,copy,area,city){
+  const hq=area.hq,P=plan.partnerName,items=copy.services.items,svc=areaServices(plan,copy),here=cityLabel(city),isHq=city.kind==='hq';
+  const far=isHq?'':`${distanceWords(city.miles)} ${direction(city,hq)} of ${city.name}`;
+  const a=plan.address,addr=[a.street,a.city,[a.state,a.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  const names=svc.slice(0,3).map(x=>x.name);
+  const lead=isHq?`${P} is based in ${here}. This page covers the services ${P} offers businesses in ${city.name} and how to reach the team.`
+    :city.kind==='named'?`${here} is one of the places ${P} works, ${distanceWords(city.miles)} from its ${hq.name} office. This page covers what ${P} offers businesses in ${city.name} and how to get started.`
+    :`Businesses in ${here} can work with ${P}, whose office in ${hq.name} is ${distanceWords(city.miles)} away. This page covers what ${P} offers in ${city.name} and how to get started.`;
+  const kw='IT Services in '+here;
+  const title=fit(`${kw} | ${P}`,60).length>kw.length+3?fit(`${kw} | ${P}`,60):fit(kw,60);
+  const description=fit(`${P} offers ${joinList(names)} to businesses in ${here}${isHq?', where the team is based':`, ${distanceWords(city.miles)} from its ${hq.name} office`}.`,158);
+  const others=area.cities.filter(c=>c.slug!==city.slug).map(c=>({...c,d:miles(city,c)})).sort((x,y)=>x.d-y.d);
+  const faqs=[
+    {question:`Does ${P} work with businesses in ${city.name}?`,answer:isHq?`Yes. ${P} is based in ${here}${a.street?`, at ${a.street}`:''}, and works with businesses in ${city.name} and the cities around it.`:`Yes. ${here} is in the area ${P} serves from its office in ${cityLabel(hq)}, ${distanceWords(city.miles)} away.`},
+    ...(names.length?[{question:`What services does ${P} offer in ${city.name}?`,answer:`${P} offers ${joinList(names)}${svc.length>3?' and more':''} to businesses in ${city.name}. Each service is described on the ${P} services page.`}]:[]),
+    isHq?{question:`Where is ${P} located?`,answer:addr?`${P} is located at ${addr}.`:`${P} is based in ${here}.`}:{question:`How far is ${P} from ${city.name}?`,answer:`The ${P} office in ${cityLabel(hq)} is ${far}.`},
+    ...(others.length?[{question:`Which other cities near ${city.name} does ${P} serve?`,answer:`${P} also serves ${joinList(others.slice(0,6).map(c=>c.name))}.`}]:[]),
+    ...(plan.phoneDisplay||plan.email?[{question:`How do I get in touch with ${P} from ${city.name}?`,answer:`Call ${P}${plan.phoneDisplay?` at ${plan.phoneDisplay}`:''}${plan.phoneDisplay&&plan.email?' or email':plan.email?' by email at':''}${plan.email?` ${plan.email}`:''}, or use the contact page to ask a question.`}]:[])
+  ].map(f=>({question:stripDashes(f.question),answer:stripDashes(f.answer)}));
+  const biz={'@type':'LocalBusiness','@id':plan.homeUrl+'#business',name:P,url:plan.homeUrl,...(plan.phoneTel?{telephone:plan.phoneTel}:{}),areaServed:area.cities.map(c=>({'@type':'City',name:cityLabel(c)}))};
+  const graph=[biz,
+    ...svc.filter(x=>items[x.id].summary||items[x.id].lead).map(x=>({'@type':'Service',name:x.name,description:items[x.id].summary||items[x.id].lead,provider:{'@id':plan.homeUrl+'#business'},areaServed:{'@type':'City',name:here}})),
+    {'@type':'FAQPage',mainEntity:faqs.map(q=>({'@type':'Question',name:q.question,acceptedAnswer:{'@type':'Answer',text:q.answer}}))},
+    {'@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'Home',item:plan.homeUrl},{'@type':'ListItem',position:2,name:'Cities we serve'},{'@type':'ListItem',position:3,name:here}]}];
+  return head(plan,{title,description},graph)+`
+<header class="page-hero alt" id="top">
+  <div class="wrap">
+    <p class="crumbs"><a href="{{U:}}">Home</a> <span aria-hidden="true">/</span> <a href="{{U:service-area}}">Cities we serve</a> <span aria-hidden="true">/</span> ${esc(city.name)}</p>
+    <span class="eyebrow">${esc(isHq?'Home office':here)}</span>
+    <h1>IT services in ${esc(here)}</h1>
+    <p class="lead">${esc(lead)}</p>
+  </div>
+</header>
+
+<main id="main">
+<section id="city-services" aria-labelledby="city-svc-h">
+  <div class="wrap reveal">
+    <span class="eyebrow">Services in ${esc(city.name)}</span>
+    <h2 id="city-svc-h">What ${esc(P)} offers businesses in ${esc(city.name)}</h2>
+    <p class="lead">${esc(sentence(plan.oneSentence))}</p>
+    <div class="services">
+      ${svc.map(x=>`<article class="svc"><div class="ico">${iconFor(x.name)}</div><h3><a href="{{U:services}}#${x.id}">${esc(x.name)}</a></h3><p>${esc(items[x.id].summary||fit(items[x.id].lead,150))}</p></article>`).join('\n      ')}
+    </div>
+  </div>
+</section>
+${plan.industries.length?`
+<section class="alt" id="city-industries" aria-labelledby="city-ind-h">
+  <div class="wrap split reveal">
+    <div>
+      <span class="eyebrow">Industries</span>
+      <h2 id="city-ind-h">Industries ${esc(P)} supports in ${esc(city.name)}</h2>
+      <p class="lead">${esc(P)} works with ${esc(joinList(plan.industries.slice(0,4).map(x=>lower(x.name))))}${plan.industries.length>4?' and more':''}. The same help is available to businesses in ${esc(city.name)}.</p>
+      ${plan.industries.length>=2?`<div class="ctas"><a class="btn btn-ghost" href="{{U:industries}}">See every industry</a></div>`:''}
+    </div>
+    ${ticks(plan.industries.slice(0,8).map(x=>x.name))}
+  </div>
+</section>
+`:''}
+<section${plan.industries.length?'':' class="alt"'} id="city-reach" aria-labelledby="city-reach-h">
+  <div class="wrap cta-band reveal">
+    <div>
+      <span class="eyebrow">${esc(isHq?'Visit or call':'Getting help in '+city.name)}</span>
+      <h2 id="city-reach-h">${esc(isHq?`${P} in ${city.name}`:`Reaching ${P} from ${city.name}`)}</h2>
+      <p class="lead">${esc(isHq?(addr?`The ${P} office is at ${addr}.`:`${P} is based in ${here}.`):`The ${P} office in ${cityLabel(hq)} is ${far}.`)}${plan.hours?' '+esc(`Hours: ${plan.hours}.`.replace(/\.\.$/,'.')):''}</p>
+    </div>
+    <div class="ctas">
+      ${contactButtons(plan)||`<a class="btn btn-primary" href="{{U:contact}}">${esc(plan.primaryCta)}</a>`}
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="city-faq" aria-labelledby="city-faq-h">
+  <div class="wrap faq">
+    <div class="reveal">
+      <span class="eyebrow">Questions</span>
+      <h2 id="city-faq-h">${esc(P)} in ${esc(city.name)}: common questions</h2>
+    </div>
+    <div class="reveal">
+      ${faqs.map((q,i)=>`<details${i?'':' open'}><summary>${esc(q.question)}</summary><p>${esc(q.answer)}</p></details>`).join('\n      ')}
+    </div>
+  </div>
+</section>
+${others.length?`
+<section id="city-nearby" aria-labelledby="city-near-h">
+  <div class="wrap reveal">
+    <span class="eyebrow">Nearby</span>
+    <h2 id="city-near-h">Other cities near ${esc(city.name)}</h2>
+    <ul class="city-list">
+      ${others.map(c=>`<li><a href="{{U:${c.slug}}}">${esc(cityLabel(c))}</a> <span class="fine">${esc(distanceWords(c.d))}</span></li>`).join('\n      ')}
+    </ul>
+    <div class="ctas"><a class="btn btn-ghost" href="{{U:service-area}}">All cities we serve</a> <a class="btn btn-primary" href="{{U:contact}}">${esc(plan.primaryCta)}</a></div>
+  </div>
+</section>
+`:''}`+FOOT;
+}
+
 export function logoSvg(plan,theme){
   const t=theme.tokens,letters=(plan.logoWord.match(/[A-Za-z0-9]/g)||['W']).slice(0,1).join('').toUpperCase();
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="9" fill="${t['alt-link']}"/><text x="20" y="28" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="24" fill="${t['alt-bg']}">${esc(letters)}</text></svg>\n`;
@@ -876,16 +1019,17 @@ function sitemap(plan){
 
 // Returns every generated source file as {path: text}. images is {slotKey: {file, alt, width, height}}.
 export function renderSite({plan,copy,images={},theme,hasMap=false,design}){
-  const questions=questionList(plan,copy),pages=pagesFor(plan,questions);
+  const questions=questionList(plan,copy),area=serviceArea(plan),pages=[...pagesFor(plan,questions),...(area.cities.length?['service-area',...area.cities.map(c=>c.slug)]:[])];
   const files={
     'brand.css':brandCss(theme,plan.partnerName,FONT_PAIRS[0]),
-    'partials/nav.html':nav(plan,pages),'partials/footer.html':footer(plan,pages,hasMap||Boolean(plan.address.city)),
+    'partials/nav.html':nav(plan,pages),'partials/footer.html':footer(plan,pages,hasMap||Boolean(plan.address.city),area),
     'index.html':homePage(plan,copy,images,theme,pages,questions,design),
-    'pages/services.html':servicesPage(plan,copy,images),'pages/about.html':aboutPage(plan,copy,images,hasMap),'pages/contact.html':contactPage(plan,copy),
+    'pages/services.html':servicesPage(plan,copy,images),'pages/about.html':aboutPage(plan,copy,images,hasMap,area),'pages/contact.html':contactPage(plan,copy),
     'llms.txt':llms(plan,copy,questions),'llms-full.txt':llmsFull(plan,copy,questions),'data.json':JSON.stringify(siteFacts(plan,copy,questions),null,2)+'\n','robots.txt':robots(plan),'sitemap.xml':sitemap(plan),'img/logo.svg':logoSvg(plan,theme),'favicon.svg':logoSvg(plan,theme)
   };
   if(pages.includes('industries'))files['pages/industries.html']=industriesPage(plan,copy,images);
   if(pages.includes('faq'))files['pages/faq.html']=faqPage(plan,copy,questions);
+  if(area.cities.length){files['pages/service-area.html']=serviceAreaPage(plan,copy,area);for(const city of area.cities)files[`pages/${city.slug}.html`]=cityPage(plan,copy,area,city);}
   return {files:Object.fromEntries(Object.entries(files).map(([k,v])=>[k,stripDashes(v)])),pages,questions};
 }
 export {kebab};

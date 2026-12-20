@@ -69,6 +69,11 @@ test('a site runs research to gates on its rotated builder, falls back on a prov
       assert.ok(files['llms.txt'].includes('llms-full.txt')&&files['llms.txt'].includes('data.json')&&files['llms-full.txt'].startsWith('# '+plan.partnerName));
       const shown=data.services.filter(s=>s.description);assert.equal((files['pages/services.html'].match(/"@type": "Service"/g)||[]).length,shown.length,'one Service entry per service shown');
       for(const s of shown)assert.ok(files['pages/services.html'].includes(s.description.replace(/&/g,'&amp;').replace(/"/g,'&quot;')),'schema and facts use the words the page shows');
+      if(plan.cities.length||plan.address.city){
+        assert.ok(files['pages/service-area.html'],'a Cities we serve page is built');assert.ok(files['partials/footer.html'].includes('{{U:service-area}}'),'the footer links to it');
+        const cityPages=Object.keys(files).filter(f=>/^pages\/[a-z0-9-]+-[a-z]{2}\.html$/.test(f));assert.ok(cityPages.length>=1,'each city gets its own page');
+        for(const f of cityPages)assert.ok(files[f].includes('"FAQPage"')&&files[f].includes('<h1>IT services in '),f);
+      }
     }
     for(const v of [1,2]){
       const page=render({plan,copy,images:{},theme:buildTheme(plan.colors),hasMap:false,design:Object.fromEntries(DESIGN_KEYS.map(k=>[k,v]))}).files['index.html'];
