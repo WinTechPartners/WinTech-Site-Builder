@@ -19,6 +19,7 @@ import {stagePublicCatalog,PREVIEW_CONTROLS,publicOrigin,PublicPublisher} from '
 import {FarmhouseBuilder,loadQueue,builderModels,WORK} from './farmhouse.js';
 import {answersText} from './offer-answers.js';
 import {publishSite,registry} from './site-publish.js';
+import {login,logout,hasSession,loginConfigured} from './admin-login.js';
 import {requestSite,promoteWaiting,deliverPending,publicStatus,visitorHash,recordLead,notifyLeads,viewInfo,leads,pricing,rebuildWithAnswers,redesign} from './offer.js';
 
 const MIME={'.woff2':'font/woff2','.json':'application/json; charset=utf-8','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.xml':'application/xml; charset=utf-8','.txt':'text/plain; charset=utf-8'};
@@ -109,8 +110,16 @@ export function createServers(options={}){
         const got=Buffer.from(String(req.headers.authorization||'').replace(/^Bearer\s+/i,'')),want=Buffer.from(process.env.REGISTRY_TOKEN);
         if(got.length===want.length&&crypto.timingSafeEqual(got,want))return send(res,200,registry(store));
       }
+      if(u.pathname==='/api/login'||u.pathname==='/api/logout'){
+        if(req.method!=='POST')return send(res,405,{error:'POST only'});
+        if(req.headers.origin && req.headers.origin!==`https://${req.headers.host}` && req.headers.origin!==`http://${req.headers.host}`)return send(res,403,{error:'Cross-origin sign-in blocked'});
+        let body={};try{body=await readBody(req,4000);}catch{return send(res,400,{error:'Bad request'});}
+        const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim();
+        const r=u.pathname==='/api/login'?login(ip,body,res):logout(req,res);return send(res,r.status,r.body);
+      }
+      if(req.method==='GET'&&u.pathname==='/api/session')return send(res,200,{signedIn:hasSession(req),loginConfigured:loginConfigured()});
       if(u.pathname.startsWith('/api/')){
-        if(req.headers.authorization!==`Bearer ${localAdminToken}`)return send(res,401,{error:'Management access required'});
+        if(req.headers.authorization!==`Bearer ${localAdminToken}`&&!hasSession(req))return send(res,401,{error:'Management access required'});
         if(req.headers.origin && req.headers.origin!==`http://${req.headers.host}` && req.headers.origin!==`https://${req.headers.host}`)return send(res,403,{error:'Cross-origin management request blocked'});
         if(req.method==='POST'&&u.pathname==='/api/migration'){migrationActive=true;try{const result=await importMigration(req,store);send(res,200,result);setTimeout(()=>process.exit(75),1000);return;}catch(error){migrationActive=false;throw error;}}
         if(req.method==='GET'&&u.pathname==='/api/migration-manifest'){
