@@ -215,10 +215,49 @@ test('the visual check sends screenshots to an image model, swaps a logo that do
   await fh.tick();
   const job=store.fhGet(id);assert.equal(job.state,'ready',job.error);assert.equal(deliverable(job),true,'visual findings never block a site');
   assert.deepEqual(calls,[{model:'c/3',images:2}],'the check uses an image model other than the builder');
-  assert.equal(job.vision.issues.length,2,'a finding with no text is dropped');assert.deepEqual(job.vision.fixed,['logo']);assert.equal(builds,2,'the site is rebuilt once with the lettermark');
+  assert.equal(job.vision.issues.length,2,'a finding with no text is dropped');assert.deepEqual(job.vision.fixed,['logo']);assert.equal(builds,5,'rebuilt once with the lettermark, then two more designs, then the first design again');
+  assert.deepEqual(job.options,[1,2,3],'the prospect gets three designs');for(const n of [2,3])assert.ok(fs.existsSync(path.join(dir,'options',String(n),'index.html')),`design ${n} is kept`);
   assert.ok(job.guesses.some(g=>/lettermark/.test(g)),'the prospect is told about the logo');
   const built=fs.readdirSync(path.join(dir,'src'),{recursive:true}).filter(f=>String(f).endsWith('.html'));
   assert.ok(built.length&&!built.some(f=>fs.readFileSync(path.join(dir,'src',String(f)),'utf8').includes('class="logo-real"')),'no page uses the downloaded logo any more');
+  fs.rmSync(dir,{recursive:true,force:true});
+});
+// Three designs: an option that fails the build gates is left out, and only the options that exist are served.
+test('a requested site comes with up to three designs; one that fails the gates is left out',async()=>{
+  const store=new Store(':memory:');
+  const router={extraModels:null,resume(){},cancel(){},async call(jobId,model,purpose){
+    if(purpose==='Farmhouse company brief')return {name:'Fixture IT',facts,services:[],industries:[],vendors:[]};
+    if(purpose==='Farmhouse site plan')return {services:[{name:'Managed IT'}],industries:[],faqs:[],steps:[],colors:{}};
+    if(purpose==='Farmhouse QA review')return {pass:true,issues:[]};
+    if(purpose==='Farmhouse visual check')return {issues:[]};
+    return {};
+  }};
+  const slug='options-fixture-'+process.pid,dir=path.join(WORK,slug);fs.rmSync(dir,{recursive:true,force:true});
+  const heroes=[];let builds=0;
+  const fh=new FarmhouseBuilder(store,router,{...quiet,
+    models:async()=>[{id:'a/1',slot:1,usable:true,input:1,output:1,vision:true}],
+    research:async()=>researchFixture,fetcher:async url=>({url,text:''}),capture:async()=>[],
+    build:async()=>{builds++;const html=fs.readFileSync(path.join(dir,'src/index.html'),'utf8');heroes.push(html);fs.mkdirSync(path.join(dir,'out/desktop'),{recursive:true});fs.writeFileSync(path.join(dir,'out/desktop/index.html'),'build '+builds);
+      return builds===3?{passed:false,fails:['broken link'],warns:[],summary:[]}:{passed:true,fails:[],warns:[],summary:[]};}});
+  const {id}=requestSite(fh,store,{email:'owner@'+slug+'.example.com',domain:slug+'.example.com',visitor:'v3'});
+  await fh.tick();
+  const job=store.fhGet(id);assert.equal(job.state,'ready',job.error);
+  assert.equal(builds,4,'first design, two more, then the first again');
+  assert.deepEqual(job.options,[1,2],'the design that failed its gates is left out');
+  assert.notEqual(heroes[1],heroes[0],'the second design differs from the first');assert.equal(heroes[3],heroes[0],'the served site is the first design again');
+  assert.equal(fs.readFileSync(path.join(dir,'options/2/index.html'),'utf8'),'build 2');assert.equal(fs.readFileSync(path.join(dir,'out/desktop/index.html'),'utf8'),'build 4');
+  const {viewInfo:view}=await import('../src/offer.js');const info=view(store,job.token);assert.deepEqual(info.options,[`/fh/${job.token}/`,`/fh/${job.token}/option-2/`]);assert.equal(info.canRedesign,false,'no separate redesign once there is a choice');
+  const {previewEmail}=await import('../src/offer.js');assert.match(previewEmail(job).text,/two designs to choose from/);
+  assert.ok(job.why.length&&job.why.every(w=>typeof w==='string'),'the reasons for the site are recorded');assert.match(previewEmail(job).text,/Why we built it this way/);assert.equal(job.designs.length,3);assert.deepEqual(info.why,job.why);
+  const {createServers}=await import('../src/server.js');
+  const app=createServers({store,router:{getKey:()=>''},worker:{async tick(){}},farmhouse:{busy:false,tick(){}}});
+  await new Promise(r=>app.admin.listen(0,'127.0.0.1',r));try{
+    const base=`http://127.0.0.1:${app.admin.address().port}/fh/${job.token}`;
+    assert.equal(await (await fetch(base+'/option-2/')).text(),'build 2');
+    assert.equal(await (await fetch(base+'/')).text(),'build 4');
+    assert.equal((await fetch(base+'/option-3/')).status,404,'a design that was left out is not served');
+    assert.equal((await fetch(base+'/option-2',{redirect:'manual'})).status,302);
+  }finally{app.admin.closeAllConnections();await app.close();}
   fs.rmSync(dir,{recursive:true,force:true});
 });
 // Leads and the preview landing page.

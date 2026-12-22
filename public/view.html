@@ -48,6 +48,7 @@ button{font:inherit;font-weight:600;border-radius:8px;cursor:pointer;min-height:
 .special span{display:block;font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin:0 0 2px}
 h2{font-size:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#2BB3BE;margin:24px 0 8px}
 .more-note{font-size:15px;color:#ffffff;margin:0 0 10px}
+.why ul{margin:0 0 14px;padding-left:18px;font-size:15px;color:#ffffff}.why li{margin:0 0 6px}.pick{border-left:3px solid #2BB3BE;padding:2px 0 2px 12px;margin:0 0 12px}.pick p{margin:0 0 4px;font-size:15px;color:#ffffff}.pick .pick-name{font-weight:700;color:#2BB3BE}
 ul.adds{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 ul.adds li{border:1px solid #2BB3BE;border-radius:10px;padding:12px 14px}
 ul.adds strong{display:block;font-size:17px;font-weight:600;color:#ffffff}
@@ -61,6 +62,7 @@ a.small{display:inline-flex;align-items:center;padding:0 16px;border-radius:8px;
 .tools button{min-height:44px;font-size:15px;border:1px solid #5B6478;background:#ffffff;color:#0B1F2A}
 .tools button[aria-pressed="true"]{background:#0E7C86;border-color:#0E7C86;color:#ffffff}
 .tools a{font-size:15px;font-weight:600;color:#0E7C86;padding:10px 6px}
+.opts{display:flex;align-items:center;gap:6px}.opts span{font-size:14px;font-weight:600;color:#0B1F2A;margin-right:2px}.opts button{min-width:44px}
 .frame{flex:1 1 auto;min-height:0;display:flex;justify-content:center;background:#EEF6F7}
 iframe{border:0;width:100%;height:100%;background:#ffffff}
 .frame.phone{padding:14px 0}
@@ -93,6 +95,11 @@ iframe{border:0;width:100%;height:100%;background:#ffffff}
     <p class="label">Your preview</p>
     <h1><strong id="domain">Your site</strong></h1>
     <p class="hedge">This is an early look, not a finished site. It uses only what your current site says. With your input it gets much better.</p>
+    <div class="why" id="whyBox" hidden>
+      <h2>Why we built it this way</h2>
+      <div class="pick" id="pick" hidden><p class="pick-name" id="pickName"></p><p id="pickSummary"></p><p id="pickReason"></p></div>
+      <ul id="why"></ul>
+    </div>
     <div class="price">
       <p class="from">Make this site yours</p>
       <p class="deal" id="deal" hidden>Special for our first <span id="dealTotal">100</span> customers</p>
@@ -131,6 +138,7 @@ iframe{border:0;width:100%;height:100%;background:#ffffff}
 <main class="stage">
   <div class="tools">
     <p id="note">Private preview. Forms on it do not send anything.</p>
+    <div class="opts" id="opts" role="group" aria-label="Choose a design" hidden><span>Design</span></div>
     <button type="button" class="size" id="desk" aria-pressed="true">Desktop</button>
     <button type="button" class="size" id="phone" aria-pressed="false">Phone</button>
     <a id="open" href="#" target="_blank" rel="noopener">Open full screen</a>

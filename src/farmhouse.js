@@ -12,7 +12,8 @@ import {evidencePacket,validateProfile,PROFILE_SYSTEM} from './generate.js';
 import {safeFetch,normalizeTarget} from './network.js';
 import {buildTheme} from './farmhouse-theme.js';
 import {leadEndpoint} from './channel.js';
-import {renderSite,dealDesign,completeCopy,imageSlots,guardNumbers,corpusOf,clean,stripDashes,kebab} from './farmhouse-render.js';
+import {chooseDesigns,siteReasons} from './design-choice.js';
+import {renderSite,dealDesign,nextDesign,completeCopy,imageSlots,guardNumbers,corpusOf,clean,stripDashes,kebab} from './farmhouse-render.js';
 import {generateImage,validCities,buildMap,STATES} from './farmhouse-assets.js';
 import {reviewSite,codeChecks} from './farmhouse-qa.js';
 import {ownerAnswers,answersText} from './offer-answers.js';
@@ -327,10 +328,18 @@ export class FarmhouseBuilder{
     const hasMap=plan.cities.length?await this.map(TEMPLATE,path.join(src,'partials'),plan,python):false;
     if(plan.cities.length&&!hasMap)this.event(job,'Service-area map skipped','mapgen.py did not produce the map');
     // Each site is dealt its own mix of module versions; the one before it never has the same hero.
-    if(!job.design){const n=this.store.fhList().filter(j=>j.design).length;job.design=dealDesign(n);}
+    if(!job.design){
+      const n=this.store.fhList().filter(j=>j.design).length;
+      // A prospect's three designs are picked for this partner, each with one reason drawn from its own facts. Anyone else gets the rotation.
+      if(job.request){
+        this.event(job,'Choosing three designs for this partner');
+        const {chosen,designs}=await chooseDesigns((system,user)=>this.ask(job,'Farmhouse design choice',[{role:'system',content:system},{role:'user',content:JSON.stringify(user)}],2000),job,plan,copy,n);
+        job.designs=designs;job.design=designs[0].design;this.event(job,chosen?'Designs chosen for this partner':'Designs dealt from the rotation',designs.map(d=>d.summary).join(' | '));
+      }else job.design=dealDesign(n);
+    }
     for(let round=0;round<2;round++){
       this.checkpoint(job);job.state=round?'repairing':'building';this.event(job,round?'Rebuilding with plain copy':'Running build.py gates');
-      const make=async()=>{const site=renderSite({plan:{...plan,logo,...(job.features?.leads?{channel:{endpoint:leadEndpoint()}}:{})},copy:completeCopy(plan,round?{images:copy.images}:copy),images,theme,hasMap,design:job.design});for(const [name,text] of Object.entries(site.files))fs.writeFileSync(path.join(src,name),text);return {site,result:await this.build(dir,job.slug)};};
+      const make=async(design=job.design)=>{const site=renderSite({plan:{...plan,logo,...(job.features?.leads?{channel:{endpoint:leadEndpoint()}}:{})},copy:completeCopy(plan,round?{images:copy.images}:copy),images,theme,hasMap,design});for(const [name,text] of Object.entries(site.files))fs.writeFileSync(path.join(src,name),text);return {site,result:await this.build(dir,job.slug)};};
       const {site,result}=await make();
       job.gate={passed:result.passed,fails:result.fails.slice(0,40),warns:result.warns.slice(0,20),summary:result.summary,round,at:new Date().toISOString()};
       job.pages=site.pages;job.photos=Object.keys(images).length;
@@ -377,6 +386,19 @@ export class FarmhouseBuilder{
           }
         }catch(e){if(/CANCELLED/.test(e.message))throw e;this.event(job,'Visual check skipped',e.message);}
         // A requested site is always sent once the automation is done. When findings remain, the prospect gets one friendly line asking for a look. The reviewer's own wording never reaches them.
+        // A prospect gets three designs of the same checked site to choose from: the same pages and words, the next version of every module.
+        // Each one must pass the build gates on its own; one that does not is left out. The text was already checked, so no model is called.
+        job.options=[1];fs.rmSync(file('options'),{recursive:true,force:true});
+        if(job.request){
+          let design=job.design;
+          for(let n=2;n<=3;n++){
+            this.checkpoint(job);design=job.designs?.[n-1]?.design||nextDesign(design);this.event(job,`Building design option ${n}`);
+            if((await make(design)).result.passed){fs.cpSync(file('out/desktop'),file(`options/${n}`),{recursive:true});job.options.push(n);}
+            else this.event(job,`Design option ${n} left out`,'It did not pass the build gates');
+          }
+          if(!(await make()).result.passed)throw new Error('BUILD_GATES_FAILING: the first design no longer builds');
+        }
+        job.why=siteReasons(plan,copy,{colors,answers:job.request?.answers,photos:Object.keys(images).length});
         const open=job.request&&!job.qa.passed?['A few details are worth a quick look from you before this goes live, and we are happy to adjust any of them.']:[];
         const seen=new Set();job.guesses=[...guesses,...open].filter(g=>{const k=g.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();return k&&!seen.has(k)&&seen.add(k);}).slice(-6);
         job.state='ready';
