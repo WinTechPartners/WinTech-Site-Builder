@@ -91,7 +91,10 @@ export function createServers(options={}){
         const body=await readBody(req,12000);
         if(body.fax)return send(res,202,{status:'building',id:null});
         const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim();
-        const result=requestSite(farmhouse,store,{email:body.email,domain:body.domain,answers:body.answers,visitor:visitorHash(ip,localAdminToken)});
+        let result;
+        try{result=requestSite(farmhouse,store,{email:body.email,domain:body.domain,answers:body.answers,visitor:visitorHash(ip,localAdminToken)});}
+        catch(error){console.log(`[offer] request for ${String(body.domain||'').slice(0,80)} refused: ${error.message}`);throw error;}
+        console.log(`[offer] request for ${String(body.domain||'').slice(0,80)}: ${result.status}`);
         farmhouse.tick();return send(res,202,result);
       }
       if(req.method==='POST'&&u.pathname==='/offer/contact'){

@@ -119,6 +119,15 @@ test('one site per domain, the daily total is capped, and the rest wait until th
   const second=requestSite(fh,store,{email:'steve.winfield@wintechpartners.com',domain:'two.example.com',visitor:'v9'},day1);
   assert.equal(second.status,'building','staff may request any domain the same day');
   assert.equal(requestSite(fh,store,{email:'b@one.example.com',domain:'one.example.com',visitor:'v2'},day1).id,null,'another person never gets a handle on an existing domain');
+  // Asking again for a built site sends the link again instead of doing nothing.
+  const built=store.fhGet(first.id);built.state='ready';built.delivered={at:'2026-12-10T00:00:00Z'};store.fhSave(built);
+  assert.equal(requestSite(fh,store,{email:'a@one.example.com',domain:'one.example.com',visitor:'v1'},day1).id,first.id);
+  assert.equal(store.fhGet(first.id).delivered,null,'the same person asking again gets the link sent again');
+  assert.equal(deliverable(store.fhGet(first.id)),true);
+  store.fhCreate({id:'55555555-5555-4555-8555-555555555555',token:'cd'.repeat(24),slug:'staff-built',name:'Staff',domain:'staffbuilt.example.com',state:'ready',events:[],preview:'/fh/x/'});
+  requestSite(fh,store,{email:'o@staffbuilt.example.com',domain:'staffbuilt.example.com',visitor:'v5'},day1);
+  assert.equal(store.fhGet('55555555-5555-4555-8555-555555555555').request.email,'o@staffbuilt.example.com','a site built earlier by staff is delivered to the person who asks for it');
+  assert.equal(deliverable(store.fhGet('55555555-5555-4555-8555-555555555555')),true);
   for(let i=0;i<48;i++)assert.equal(requestSite(fh,store,{email:`p${i}@site${i}.example.com`,domain:`site${i}.example.com`,visitor:'w'+i},day1).status,'building');
   const over=requestSite(fh,store,{email:'late@late.example.com',domain:'late.example.com',visitor:'late'},day1);
   assert.equal(over.status,'waitlist','the 51st build of the day waits');assert.equal(publicStatus(store.fhGet(over.id)),'waitlist');
