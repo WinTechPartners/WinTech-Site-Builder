@@ -135,6 +135,14 @@ test('one site per domain, the daily total is capped, and the rest wait until th
   const promoted=promoteWaiting(store,new Date('2026-12-11T00:05:00Z')).map(j=>j.domain);
   assert.deepEqual(promoted,['late.example.com']);assert.equal(store.fhGet(over.id).state,'queued');
 });
+test('a requested build interrupted by a restart resumes by itself, a staff build does not',()=>{
+  const store=new Store(':memory:');const base={token:'ab'.repeat(24),name:'N',events:[],preview:'/fh/x/'};
+  store.fhCreate({...base,id:'66666666-6666-4666-8666-666666666666',slug:'a',domain:'a.example.com',state:'building',request:{email:'o@a.example.com'}});
+  store.fhCreate({...base,id:'77777777-7777-4777-8777-777777777777',slug:'b',domain:'b.example.com',state:'building'});
+  new FarmhouseBuilder(store,{extraModels:null,resume(){},cancel(){},async call(){return {};}},quiet);
+  assert.equal(store.fhGet('66666666-6666-4666-8666-666666666666').state,'queued','the customer build resumes');
+  assert.equal(store.fhGet('77777777-7777-4777-8777-777777777777').state,'failed','a staff build waits for a person');
+});
 test('QA findings are fixed with best guesses that the email lists; a site that stays blocked is still sent, with the open findings as notes',async()=>{
   const store=new Store(':memory:');const blocked={pass:false,issues:[{severity:'block',page:'home',text:'Invented award'}]};let verdict=blocked,fixable=false,repairs=0;
   const router={extraModels:null,resume(){},cancel(){},async call(jobId,model,purpose){
