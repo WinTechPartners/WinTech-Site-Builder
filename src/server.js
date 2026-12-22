@@ -16,8 +16,7 @@ import {draftFingerprint} from './public-site.js';
 import {importMigration} from './migration.js';
 import {verifyFontAssets} from './font-assets.js';
 import {stagePublicCatalog,PREVIEW_CONTROLS,publicOrigin,PublicPublisher} from './public-site.js';
-import {FarmhouseBuilder,loadQueue,builderModels,WORK,RUNNING} from './farmhouse.js';
-import {HERO_STYLES,BLENDER_SCENES} from './hero-choice.js';
+import {FarmhouseBuilder,loadQueue,builderModels,WORK} from './farmhouse.js';
 import {answersText} from './offer-answers.js';
 import {publishSite,registry} from './site-publish.js';
 import {studio,isStudioPath} from './studio/app.js';
@@ -194,16 +193,6 @@ export function createServers(options={}){
           const job=store.fhGet(feat[1]);if(!job)return send(res,404,{error:'Farmhouse site not found'});
           const body=await readBody(req);job.features={...job.features,...cleanFeatures(body.features)};store.fhSave(job);
           return send(res,200,{features:job.features,next:'Retry the site to rebuild its pages with these features, then republish it.'});
-        }
-        // Hand-pick the hero tool for one site: auto, blender, flux or photo (and a Blender scene). Retry the site to rebuild with it.
-        const heroRoute=u.pathname.match(/^\/api\/farmhouse\/([a-f0-9-]{36})\/hero$/);
-        if(heroRoute&&req.method==='POST'){
-          const job=store.fhGet(heroRoute[1]);if(!job)return send(res,404,{error:'Farmhouse site not found'});
-          const body=await readBody(req);if(!HERO_STYLES.includes(body.style))return send(res,400,{error:'Send {"style":"auto|blender|flux|photo"} and optionally {"scene":"devices|objects|abstract"}'});
-          if(RUNNING.includes(job.state))return send(res,409,{error:'Wait for this site to finish building'});
-          job.heroStyle=body.style==='auto'?undefined:body.style;job.heroScene=BLENDER_SCENES.includes(body.scene)?body.scene:undefined;job.hero=null;
-          if(job.imageTasks?.hero)delete job.imageTasks.hero;fs.rmSync(path.join(WORK,job.slug,'photos','hero.webp'),{force:true});store.fhSave(job);
-          return send(res,200,{heroStyle:job.heroStyle||'auto',heroScene:job.heroScene||null,next:'Retry the site to rebuild it with this hero, then republish it if it is live.'});
         }
         const live=u.pathname.match(/^\/api\/farmhouse\/([a-f0-9-]{36})\/(go-live|republish)$/);
         if(live&&req.method==='POST'){

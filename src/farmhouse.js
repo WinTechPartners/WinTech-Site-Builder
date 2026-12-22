@@ -18,7 +18,6 @@ import {generateImage,validCities,buildMap,STATES} from './farmhouse-assets.js';
 import {reviewSite,codeChecks} from './farmhouse-qa.js';
 import {ownerAnswers,answersText} from './offer-answers.js';
 import {captureViews,visionMessages,visionIssues} from './farmhouse-vision.js';
-import {heroChoice,blenderBinary,renderBlenderHero,findPartnerPhoto,savePartnerPhoto,HERO_STYLES,BLENDER_SCENES} from './hero-choice.js';
 export {stripDashes};
 
 export const TEMPLATE=path.join(ROOT,'farmhouse','template');
@@ -198,7 +197,6 @@ export class FarmhouseBuilder{
   constructor(store,router,deps={}){
     this.store=store;this.router=router;this.busy=false;this.current=null;
     this.research=deps.research||defaultResearch;this.models=deps.models||(()=>builderModels());this.build=deps.build||runBuild;this.fetcher=deps.fetcher||safeFetch;this.transport=deps.transport||fetch;this.map=deps.map||buildMap;this.capture=deps.capture||captureViews;
-    this.blender=deps.blender;this.renderHero=deps.renderHero;this.findPhoto=deps.findPhoto;this.savePhoto=deps.savePhoto;
     for(const job of store.fhList()){
       if(RUNNING.includes(job.state)){job.state='failed';job.error='Interrupted by a restart. Retry continues from the saved research and files on the same budget.';store.fhSave(job);}
       // A build a customer asked for resumes by itself after a restart (up to three times) instead of waiting for a person.
@@ -216,7 +214,7 @@ export class FarmhouseBuilder{
       if(this.store.fhList().some(j=>j.domain===domain))continue;
       let slug=slugFor(domain);while(this.store.fhList().some(j=>j.slug===slug))slug+='-2';
       const now=new Date().toISOString();
-      const job={id:crypto.randomUUID(),token:crypto.randomBytes(24).toString('hex'),slug,name:String(entry.name||domain).slice(0,120),domain,url,state:entry.waiting?'waiting':'queued',request:entry.request||null,...(HERO_STYLES.includes(entry.hero)&&entry.hero!=='auto'?{heroStyle:entry.hero}:{}),...(BLENDER_SCENES.includes(entry.heroScene)?{heroScene:entry.heroScene}:{}),created:now,updated:now,events:[],builder:null,budgetCapMicro:cap,gate:null,preview:null,error:null,approved:null};
+      const job={id:crypto.randomUUID(),token:crypto.randomBytes(24).toString('hex'),slug,name:String(entry.name||domain).slice(0,120),domain,url,state:entry.waiting?'waiting':'queued',request:entry.request||null,created:now,updated:now,events:[],builder:null,budgetCapMicro:cap,gate:null,preview:null,error:null,approved:null};
       this.store.fhCreate(job);created.push(job);
     }
     return created;
@@ -269,38 +267,6 @@ export class FarmhouseBuilder{
     throw last;
   }
   // The partner's real logo, shown on a white chip in the header. Falls back to a lettermark when it cannot be read.
-  // The hero tool is chosen once per site: the partner's own photo, a Blender render or a Runware photo. A hero made
-  // on an earlier run is kept, so a retry never swaps the picture under a site the partner may already have seen.
-  async pickHero(job,plan,profile,research){
-    if(job.hero)return job.hero;
-    if(job.imageTasks?.hero?.state==='ready'){job.hero={kind:'flux',reason:'Kept the Runware hero from an earlier run'};this.store.fhSave(job);return job.hero;}
-    let photo=null;
-    if(job.heroStyle!=='flux'&&job.heroStyle!=='blender'){try{photo=await (this.findPhoto||findPartnerPhoto)(research,this.fetcher,imageSize);}catch{}}
-    job.hero=heroChoice({plan,profile,style:job.heroStyle,scene:job.heroScene,photo,blender:Boolean((this.blender||blenderBinary)())});
-    if(photo&&job.hero.kind==='photo')job.hero.photo={url:photo.url,width:photo.width,height:photo.height};
-    this.photoCache=photo;this.store.fhSave(job);
-    this.event(job,'Hero image: '+({photo:'partner photo',blender:'Blender render',flux:'Runware photo'}[job.hero.kind]),job.hero.reason);
-    return job.hero;
-  }
-  async makeHero(job,slot,theme,keep){
-    const file=path.join(keep,slot.file);
-    if(job.hero.state==='ready'&&job.hero.asset&&fs.existsSync(file))return job.hero.asset;
-    try{
-      this.event(job,job.hero.kind==='blender'?'Rendering the Blender hero':'Preparing the partner photo hero',job.hero.scene||job.hero.photo?.url||'');
-      let asset;
-      if(job.hero.kind==='blender')asset=await (this.renderHero||renderBlenderHero)({slot,theme,scene:job.hero.scene,seedKey:job.slug,outDir:keep});
-      else{
-        let photo=this.photoCache;
-        if(!photo||photo.url!==job.hero.photo?.url){const r=await this.fetcher(job.hero.photo.url,{accept:'image/jpeg,image/png,image/webp',maxBytes:4000000});const ext=/png/i.test(r.type)?'png':/webp/i.test(r.type)?'webp':'jpg';photo={...job.hero.photo,bytes:r.bytes,ext};}
-        asset=await (this.savePhoto||savePartnerPhoto)(photo,slot,keep);
-      }
-      job.hero={...job.hero,state:'ready',asset};this.store.fhSave(job);return asset;
-    }catch(e){
-      if(/CANCELLED/.test(e.message))throw e;
-      this.event(job,'Hero fell back to a Runware photo',e.message);
-      job.hero={kind:'flux',reason:`${job.hero.kind} hero failed, so the Runware photo is used`,failed:e.message.slice(0,300)};this.store.fhSave(job);return null;
-    }
-  }
   async fetchLogo(job,research,imgDir){
     const logo=(research.images||[]).find(i=>i.role==='logo');if(!logo)return null;
     try{
@@ -358,11 +324,8 @@ export class FarmhouseBuilder{
     fs.mkdirSync(file('tools'),{recursive:true});fs.copyFileSync(path.join(TEMPLATE,'tools','build.py'),file('tools/build.py'));
     const theme=buildTheme(plan.colors),images={};
     job.state='illustrating';
-    await this.pickHero(job,plan,profile,research);
     for(const slot of imageSlots(plan,completeCopy(plan,copy),MAX_IMAGES)){
-      this.checkpoint(job);
-      if(slot.key==='hero'&&job.hero?.kind!=='flux'){const made=await this.makeHero(job,slot,theme,keep);if(made){images.hero=made;continue;}}
-      this.event(job,'Creating photo: '+slot.key);
+      this.checkpoint(job);this.event(job,'Creating photo: '+slot.key);
       try{const made=await generateImage(this.store,job,slot,keep,{transport:this.transport,download:this.fetcher});if(made)images[slot.key]=made;else break;}
       catch(e){if(/CANCELLED/.test(e.message))throw e;this.event(job,'Photo skipped: '+slot.key,e.message);if(/BUDGET_CAP|BILLING_ANOMALY|MODEL_CALLS_DISABLED|RUNWARE_SETUP_REQUIRED/.test(e.message))break;}
     }

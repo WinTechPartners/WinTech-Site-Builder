@@ -401,24 +401,3 @@ footer a:hover{color:var(--text);text-decoration:underline}
 .adv .adv-photo{grid-column:1/-1;margin-top:8px}
 .adv-img{display:block;width:100%;height:auto;aspect-ratio:21/8;object-fit:cover;border-radius:var(--r-card,20px);border:1px solid var(--line)}
 @media (max-width:760px){.adv-img{aspect-ratio:16/10}}
-
-/* STREAM (home, optional): services and industries flow into one core, one line runs out to the contact button.
-   site.js draws the lines on the canvas from the card's own brand tokens. */
-.stream-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px 32px}
-.stream-head h2{max-width:22ch}
-.stream-tabs{margin:0}
-.stream-card{margin-top:32px;border-radius:var(--r-card,14px);border:1px solid var(--line);overflow:hidden;background:var(--bg)}
-.stream-stage{position:relative;display:flex;min-height:380px}
-.stream-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.stream-panel{position:relative;z-index:1;display:flex;max-width:46%}
-.stream-panel[hidden]{display:none}
-.stream-list{list-style:none;margin:0;padding:28px 0 28px clamp(16px,3vw,32px);display:flex;flex-direction:column;justify-content:space-around;gap:10px}
-.stream-list li{display:flex;align-items:center;gap:12px;font:600 16px/1.25 var(--f-body);color:var(--text)}
-.stream-ico{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:var(--r-chip,8px);background:var(--surface);border:1px solid var(--line);color:var(--accent)}
-.stream-ico svg{width:20px;height:20px}
-.stream-live{position:absolute;z-index:1;top:16px;right:20px;margin:0;display:flex;align-items:center;gap:8px;font:600 14px/1 var(--f-body);color:var(--accent)}
-.stream-live i{width:8px;height:8px;border-radius:50%;background:var(--accent)}
-.stream-core{position:absolute;z-index:1;left:62%;top:calc(50% + 30px);margin:0;transform:translateX(-50%);font:600 14px/1.2 var(--f-body);color:var(--muted);white-space:nowrap}
-.stream-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;padding:16px clamp(16px,3vw,32px);border-top:1px solid var(--line);background:var(--surface)}
-.stream-foot p{margin:0;color:var(--muted)}
-@media (max-width:600px){.stream-stage{min-height:320px}.stream-panel{max-width:56%}.stream-list{gap:6px}.stream-list li{font-size:14px;gap:8px}.stream-ico{width:30px;height:30px}.stream-ico svg{width:16px;height:16px}.stream-live{top:10px;right:12px;font-size:13px}.stream-core{font-size:13px}}
