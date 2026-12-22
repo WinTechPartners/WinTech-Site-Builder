@@ -98,6 +98,8 @@ for f, t in texts.items():
     if n: FAIL(f'{n} em/en dash(es) in {f}. Use commas, colons, periods or parentheses.')
     if not f.endswith('index.html') and '[[' in t: FAIL(f'unfilled [[placeholders]] in {f}')
 for t in ['eval(', 'new Function', 'fetch(', 'XMLHttpRequest', 'WebSocket', 'sendBeacon', 'import(']:
+    # The one allowed fetch is the channel lead form, which posts only to the https .../channel/v1/lead URL in form.dataset.channel (checked below).
+    if t == 'fetch(' and js.count('fetch(') == 1 and 'form.dataset.channel' in js: continue
     if t in js: FAIL(f'site.js uses {t} (blocked by CSP)')
 if re.search(r'url\(\s*["\']?https?:', css): FAIL('external url() in CSS (fonts and images must be self-hosted)')
 if '@import' in css: FAIL('@import in CSS')
