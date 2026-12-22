@@ -121,6 +121,10 @@ test('one site per domain, the daily total is capped, and the rest wait until th
   assert.equal(requestSite(fh,store,{email:'b@one.example.com',domain:'one.example.com',visitor:'v2'},day1).id,null,'another person never gets a handle on an existing domain');
   // Asking again for a built site sends the link again instead of doing nothing.
   const built=store.fhGet(first.id);built.state='ready';built.delivered={at:'2026-12-10T00:00:00Z'};store.fhSave(built);
+  const stopped=store.fhGet(first.id);stopped.state='failed';stopped.delivered=null;stopped.error='x';store.fhSave(stopped);
+  requestSite(fh,store,{email:'a@one.example.com',domain:'one.example.com',visitor:'v1'},day1);
+  assert.equal(store.fhGet(first.id).state,'queued','the same person asking again restarts a stopped build');
+  const back=store.fhGet(first.id);back.state='ready';back.delivered={at:'2026-12-10T00:00:00Z'};store.fhSave(back);
   assert.equal(requestSite(fh,store,{email:'a@one.example.com',domain:'one.example.com',visitor:'v1'},day1).id,first.id);
   assert.equal(store.fhGet(first.id).delivered,null,'the same person asking again gets the link sent again');
   assert.equal(deliverable(store.fhGet(first.id)),true);
