@@ -335,41 +335,6 @@ function wheel(theme,item){
     </div>`;
 }
 
-// Stream module: the partner's services and industries flow into one core, and one line runs out to the contact button.
-// The builder adds it only when the facts can carry the picture: four or more services and three or more industries.
-const IND_ICON={health:'<path d="M12 20s-8-5-8-11a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11z"/>',legal:'<path d="M12 4v16M8 20h8M5 7h14M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z"/>',
-  factory:'<path d="M3 21V10l6 4v-4l6 4V5h4v16zM3 21h18"/>',school:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',store:'<path d="M4 9l2-5h12l2 5M4 9v11h16V9M10 20v-5h4v5"/>',
-  bank:'<path d="M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 21h18"/>',faith:'<path d="M12 2v4M10 4h4M7 21v-9l5-5 5 5v9zM10 21v-4a2 2 0 0 1 4 0v4"/>',
-  building:'<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 7h.01M15 7h.01M9 11h.01M15 11h.01M9 15h.01M15 15h.01"/>'};
-const IND_RULES=[[/health|medic|dental|clinic|hospital|\bcare\b|pharm|veterin/i,'health'],[/\blaw\b|legal|attorney/i,'legal'],[/manufactur|industrial|factory|engineer|construct/i,'factory'],[/school|educat|universit|college|k-12/i,'school'],[/retail|restaurant|hospitality|shop|store/i,'store'],[/bank|financ|accounting|insur|credit/i,'bank'],[/church|faith|ministr|religio|nonprofit|non-profit/i,'faith']];
-export function industryIcon(name){return `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IND_ICON[(IND_RULES.find(([re])=>re.test(name))||[,'building'])[1]]}</svg>`;}
-export const streamFits=plan=>plan.services.length>=4&&plan.industries.length>=3;
-function stream(plan){
-  if(!streamFits(plan))return '';
-  const groups=[['services','Services',plan.services.slice(0,6).map(s=>[iconFor(s.name),s.name])],['industries',plan.navIndustries||'Industries',plan.industries.slice(0,6).map(x=>[industryIcon(x.name),x.name])]];
-  return `
-<section id="stream" aria-labelledby="stream-h">
-  <div class="wrap">
-    <div class="stream-head reveal">
-      <div><span class="eyebrow">How it connects</span><h2 id="stream-h">Everything runs through ${esc(plan.partnerName)}</h2></div>
-      <div class="tabs stream-tabs" role="tablist" aria-label="Show">
-        ${groups.map(([id,label],i)=>`<button class="tab" type="button" role="tab" id="st-${id}" aria-controls="stream-${id}" aria-selected="${i?'false':'true'}">${esc(label)}</button>`).join('\n        ')}
-      </div>
-    </div>
-    <div class="alt stream-card reveal">
-      <div class="stream-stage" data-stream>
-        <canvas class="stream-canvas" aria-hidden="true"></canvas>
-        <p class="stream-live"><i aria-hidden="true"></i>Connected</p>
-        ${groups.map(([id,,items],i)=>`<div class="stream-panel" role="tabpanel" id="stream-${id}" aria-labelledby="st-${id}"${i?' hidden':''}><ul class="stream-list">${items.map(([ic,name])=>`<li><span class="stream-ico">${ic}</span>${esc(name)}</li>`).join('')}</ul></div>`).join('\n        ')}
-        <p class="stream-core">${esc(plan.logoWord||plan.partnerName)}</p>
-      </div>
-      <div class="stream-foot"><p>Questions about any of these?</p><a class="btn btn-primary" href="{{U:contact}}">${esc(plan.primaryCta)}</a></div>
-    </div>
-  </div>
-</section>
-`;
-}
-
 // Design variations. Every site has the same modules; the version of each and the order of the middle ones differ.
 const LAYOUTS=[['serve','services','calc','start','advantage','reviews','qa'],['services','serve','advantage','calc','reviews','qa','start'],['calc','services','start','advantage','serve','qa','reviews']],SVC_CLASS=['',' svc-rows',' svc-feature'];
 export const DESIGN_KEYS=['hero','services','layout','tool','advantage','steps','reviews','qa','serve','proof'];
@@ -650,11 +615,11 @@ function homePage(plan,copy,images,theme,pages,questions,design){
   </div>
 </section>
 `;
-  const parts={serve,services,stream:stream(plan),calc:[calc,check,picker][toolV],start,advantage,reviews,qa};
+  const parts={serve,services,calc:[calc,check,picker][toolV],start,advantage,reviews,qa};
   return head(plan,{title:h.title,description:h.description},graph)+hero+`
 
 <main id="main">
-${proofStrip(plan,d.proof)}${LAYOUTS[d.layout].flatMap(k=>k==='services'?[k,'stream']:[k]).map(k=>parts[k]).join('')}
+${proofStrip(plan,d.proof)}${LAYOUTS[d.layout].map(k=>parts[k]).join('')}
 <section id="contact-cta" aria-labelledby="cta-h">
   <div class="wrap cta-grid">
     <div class="reveal">
