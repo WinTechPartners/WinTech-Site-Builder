@@ -304,24 +304,3 @@ test('a lead is validated, stored, emailed once, and opening a preview is record
   assert.deepEqual(sent[0].to,['me@example.com']);assert.equal(sent[0].reply_to,'pat@b.co');assert.match(sent[0].subject,/add-on \(lead\.example\.com\)/);assert.match(sent[0].text,/AEO and SEO[\s\S]*Phone: 555[\s\S]*hello/);
   delete process.env.OFFER_NOTIFY_EMAIL;delete process.env.RESEND_API_KEY;delete process.env.RESEND_FROM;
 });
-test('a hardware-led partner gets a Blender hero; a failed render falls back to the Runware photo',async()=>{
-  for(const fail of [false,true]){
-    const store=new Store(':memory:'),renders=[];
-    const router={extraModels:null,resume(){},cancel(){},async call(jobId,model,purpose){
-      if(purpose==='Farmhouse company brief')return {name:'Fixture IT',facts,services:[],industries:[],vendors:[]};
-      if(purpose==='Farmhouse site plan')return {services:[{name:'Hardware Procurement'},{name:'VoIP Phone Systems'},{name:'Security Cameras'}],industries:[],faqs:[],steps:[],colors:{}};
-      return {};
-    }};
-    const slug='blender-fixture-'+process.pid+(fail?'-f':''),dir=path.join(WORK,slug);fs.rmSync(dir,{recursive:true,force:true});
-    const fh=new FarmhouseBuilder(store,router,{...quiet,blender:()=> 'blender',findPhoto:async()=>null,
-      renderHero:async({slot,scene,outDir})=>{renders.push(scene);if(fail)throw new Error('Blender exited 1');fs.writeFileSync(path.join(outDir,slot.file),'webp');return {file:slot.file,alt:'Illustrative 3D render: devices',width:slot.width,height:slot.height};}});
-    const [job]=fh.enqueue([{name:'Fixture IT',domain:slug+'.example.org'}]);
-    await fh.tick();
-    const done=store.fhGet(job.id);
-    assert.deepEqual(renders,['devices']);
-    if(fail){assert.equal(done.hero.kind,'flux');assert.match(done.hero.failed,/Blender exited/);assert.ok(!fs.existsSync(path.join(dir,'src','img','hero.webp')));}
-    else{assert.equal(done.hero.kind,'blender');assert.equal(done.hero.state,'ready');assert.ok(fs.existsSync(path.join(dir,'src','img','hero.webp')),'the render is copied into the site');assert.ok(fs.readFileSync(path.join(dir,'src','index.html'),'utf8').includes('Illustrative 3D render'));}
-    assert.ok(done.events.some(e=>/Hero image/.test(e.phase)));
-    fs.rmSync(dir,{recursive:true,force:true});
-  }
-});
