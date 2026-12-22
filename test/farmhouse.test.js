@@ -248,6 +248,7 @@ test('a requested site comes with up to three designs; one that fails the gates 
   assert.equal(fs.readFileSync(path.join(dir,'options/2/index.html'),'utf8'),'build 2');assert.equal(fs.readFileSync(path.join(dir,'out/desktop/index.html'),'utf8'),'build 4');
   const {viewInfo:view}=await import('../src/offer.js');const info=view(store,job.token);assert.deepEqual(info.options,[`/fh/${job.token}/`,`/fh/${job.token}/option-2/`]);assert.equal(info.canRedesign,false,'no separate redesign once there is a choice');
   const {previewEmail}=await import('../src/offer.js');assert.match(previewEmail(job).text,/two designs to choose from/);
+  assert.ok(job.why.length&&job.why.every(w=>typeof w==='string'),'the reasons for the site are recorded');assert.match(previewEmail(job).text,/Why we built it this way/);assert.equal(job.designs.length,3);assert.deepEqual(info.why,job.why);
   const {createServers}=await import('../src/server.js');
   const app=createServers({store,router:{getKey:()=>''},worker:{async tick(){}},farmhouse:{busy:false,tick(){}}});
   await new Promise(r=>app.admin.listen(0,'127.0.0.1',r));try{

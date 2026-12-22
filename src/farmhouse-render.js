@@ -354,7 +354,7 @@ const CHECKS=[
   [/complian|hipaa|cmmc|\bpci\b|audit|risk assess|governance/i,'Could you hand an auditor a written security policy today?','Write down your security policy.'],
   [/voip|phone|telecom|unified comm|voice/i,'Would your phones keep working if the office internet went down?','Plan how calls are answered during an outage.'],
   [/consult|strateg|vcio|planning|budget|procure|hardware|lifecycle/i,'Do you have a written plan and budget for replacing aging equipment?','Plan and budget equipment replacement.']];
-const checkQuestions=services=>CHECKS.map(([re,q,fix])=>{const s=services.find(x=>re.test(x.name));return s?{q,fix,id:s.id}:null;}).filter(Boolean).slice(0,6);
+export const checkQuestions=services=>CHECKS.map(([re,q,fix])=>{const s=services.find(x=>re.test(x.name));return s?{q,fix,id:s.id}:null;}).filter(Boolean).slice(0,6);
 function homePage(plan,copy,images,theme,pages,questions,design){
   const d=pick(design);
   const shown=plan.services.filter(s=>!copy.services.items[s.id].thin).slice(0,12),checks=checkQuestions(plan.services);

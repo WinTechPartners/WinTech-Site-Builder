@@ -8,11 +8,15 @@
     $('site').src=v.preview;$('open').href=v.preview;
     // Three designs of the same site: one button each, and the frame and full-screen link follow the choice.
     var opts=v.options||[v.preview];
+    var designs=v.designs||[],why=v.why||[];
+    function showPick(i){var d=designs[i]||{};$('pickName').textContent=opts.length>1?'Design '+(i+1):'This design';$('pickSummary').textContent=d.summary||'';$('pickReason').textContent=d.reason||'';$('pick').hidden=!(d.summary||d.reason);}
+    why.forEach(function(w){var li=document.createElement('li');li.textContent=w;$('why').appendChild(li);});
+    showPick(0);$('whyBox').hidden=!(why.length||designs.some(function(d){return d.summary||d.reason;}));
     if(opts.length>1){
       var group=$('opts'),buttons=[];
       opts.forEach(function(url,i){
         var b=document.createElement('button');b.type='button';b.textContent=String(i+1);b.setAttribute('aria-label','Design '+(i+1));b.setAttribute('aria-pressed',String(i===0));
-        b.addEventListener('click',function(){$('site').src=url;$('open').href=url;buttons.forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});});
+        b.addEventListener('click',function(){$('site').src=url;$('open').href=url;showPick(i);buttons.forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});});
         buttons.push(b);group.appendChild(b);
       });
       group.hidden=false;
