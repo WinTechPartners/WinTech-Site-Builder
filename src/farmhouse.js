@@ -235,7 +235,7 @@ export class FarmhouseBuilder{
     if(!builderIds().length)return;
     this.busy=true;this.current=job;
     try{await this.run(job);}
-    catch(e){job.state=job.cancelRequested||/CANCELLED/.test(e.message)?'cancelled':'failed';job.error=String(e.message).slice(0,800);this.event(job,job.state==='cancelled'?'Stopped by you':'Stopped',job.error);}
+    catch(e){job.state=job.cancelRequested||/CANCELLED/.test(e.message)?'cancelled':'failed';job.error=String(e.message).slice(0,800);this.event(job,job.state==='cancelled'?'Stopped by you':'Stopped',job.error);console.error(`[offer] ${job.domain}: build ${job.state}: ${job.error.slice(0,300)}`);}
     finally{this.busy=false;this.current=null;}
   }
   async ask(job,purpose,messages,maxTokens){

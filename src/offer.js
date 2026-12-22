@@ -47,6 +47,15 @@ export function requestSite(farmhouse,store,{email,domain,company,visitor,answer
         console.log(`[offer] ${host}: already built, sending the link again`);
       }
     }
+    // A build that stopped (failed or was stopped) is started again when the same person asks again, at most once an hour.
+    if((existing.state==='failed'||existing.state==='cancelled')&&mine&&!existing.delivered){
+      const since=Date.parse(existing.retriedAt||0)||0;
+      if(now.getTime()-since>60*60000){
+        existing.retriedAt=now.toISOString();existing.state='queued';existing.cancelRequested=false;existing.error=null;store.fhSave(existing);
+        store.fhEvent(existing,'Started again at the prospect\'s request');
+        console.log(`[offer] ${host}: stopped build started again`);
+      }
+    }
     return {status:existing.state==='waiting'?'waitlist':'exists',id:existing.request?.email===email?existing.id:null};
   }
   if(jobs.filter(j=>j.state==='waiting').length>=MAX_WAITING)throw new Error('The waiting list is full right now. Please try again tomorrow.');
