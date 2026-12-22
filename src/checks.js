@@ -114,20 +114,20 @@ export async function scanSite(job,rendered,{external=false}={}){
   let browser;
   try{browser=await browserCheck(job,rendered.pages);issues.push(...browser.issues);}catch(e){browser={issues:[`Browser QA unavailable: ${e.message}`],screenshots:[],checks:[]};issues.push(...browser.issues);}
   let report=localReport(rendered.home,url);
-  if(report.scores.overall<80)issues.push(`WinTech scanner ${report.scores.overall} is below 80. Improve real page requirements using supported company content. Category scores: ${JSON.stringify(report.scores.categories)}`);
+  if(report.scores.overall<80)issues.push(`Channel Evolved scanner ${report.scores.overall} is below 80. Improve real page requirements using supported company content. Category scores: ${JSON.stringify(report.scores.categories)}`);
   if(report.readiness.overall<80)issues.push(`Local readiness ${report.readiness.overall} is below the accepted 80/100 pass mark; repair the listed missing requirements together.`);
   if(external&&/^https:\/\//i.test(PREVIEW_ORIGIN)){
     try{
       const raw=await scanner.fullScan(url);
       const measured=raw.performance.pagespeed?.scores;
       const verified=typeof measured?.performance==='number'&&typeof measured?.accessibility==='number'&&typeof measured?.['best-practices']==='number'&&raw.security.ssl.valid===true;
-      report={...raw,verified,measurement:verified?'WinTech full scan with HTTPS and mobile PageSpeed':'WinTech full scan; required external measurements incomplete'};
+      report={...raw,verified,measurement:verified?'Channel Evolved full scan with HTTPS and mobile PageSpeed':'Channel Evolved full scan; required external measurements incomplete'};
       if(verified){
         const c=raw.scores.categories;
         // The native scanner treats a zero performance score as unavailable and
         // can replace it with fast-response heuristics. Never let that pass QA.
         if(measured.performance<80)issues.push(`Measured mobile Lighthouse performance ${measured.performance} is below 80`);
-        if(raw.scores.overall<80)issues.push(`Raw WinTech score ${raw.scores.overall} is below 80`);
+        if(raw.scores.overall<80)issues.push(`Raw Channel Evolved score ${raw.scores.overall} is below 80`);
         // Overall pass mark is 80; explicit broken HTML/browser requirements still block publication.
       }
     }catch(e){report.scanError=e.message;}

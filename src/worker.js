@@ -74,7 +74,7 @@ export class Worker {
       this.store.event(job,'Checking saved pages before paid work','Apply refreshed identity/assets and free browser repairs before considering any new creative call');
       await this.verify(this.store,job);
       job.resumeCandidate='candidate-free-verified.json';job.repairCandidate=job.resumeCandidate;job.repairFeedback=job.latestScan.issues;
-      if(autoReady(job)){job.state='provisional';job.preview=`${PREVIEW_ORIGIN}/p/${job.token}/`;delete job.resumeCandidate;this.store.event(job,'Scanner target passed',`WinTech ${job.latestScan.report.scores.overall}/100; saved paid pages reused without additional creative calls`);await publishApproved(this.store,job);return;}
+      if(autoReady(job)){job.state='provisional';job.preview=`${PREVIEW_ORIGIN}/p/${job.token}/`;delete job.resumeCandidate;this.store.event(job,'Scanner target passed',`Channel Evolved ${job.latestScan.report.scores.overall}/100; saved paid pages reused without additional creative calls`);await publishApproved(this.store,job);return;}
     }
     job.direction=job.direction||creativeDirection(job.url);this.store.save(job);
     const imageConfig=runwareConfig();
@@ -111,7 +111,7 @@ export class Worker {
         site.responsiveFoundation=true;
         const home=site.pages.find(p=>p.slug==='');home.body=preserveVendors(home.body,job,job.assets);
         this.checkpoint(job);
-        previous=site;job.state='checking';this.store.event(job,'Checking the finished pages','WinTech rules, desktop/mobile rendering and independent factual review');
+        previous=site;job.state='checking';this.store.event(job,'Checking the finished pages','Channel Evolved rules, desktop/mobile rendering and independent factual review');
         let rendered=renderSite(job,site,job.assets);
         fs.writeFileSync(path.join(DATA,'previews',job.token,`candidate-${job.attempts}.json`),JSON.stringify(site));
         let scan=await this.scan(job,rendered);
@@ -127,7 +127,7 @@ export class Worker {
         this.checkpoint(job);
         if(autoReady(job)){
           job.state='provisional';job.preview=`${PREVIEW_ORIGIN}/p/${job.token}/`;job.designCss=site.css;job.durationMs=Date.now()-start;
-          this.store.event(job,'Scanner target passed',`WinTech ${scan.report.scores.overall}/100; all browser checks passed. Publishing concept automatically without paid review or repair calls.`);
+          this.store.event(job,'Scanner target passed',`Channel Evolved ${scan.report.scores.overall}/100; all browser checks passed. Publishing concept automatically without paid review or repair calls.`);
           await publishApproved(this.store,job);return;
         }
         const copyHash=crypto.createHash('sha256').update(JSON.stringify({contentContract:CONTENT_CONTRACT_VERSION,pages:site.pages,profile:job.profile,sources:job.research.sources,assets:job.assets})).digest('hex');
@@ -158,7 +158,7 @@ export class Worker {
         job.changeNotes=Array.isArray(site.changes)?site.changes.filter(s=>typeof s==='string').slice(0,8):[];this.store.save(job);
         if(!issues.length){
           job.state=scan.report.verified?'ready':'provisional';job.preview=`${PREVIEW_ORIGIN}/p/${job.token}/`;job.designCss=site.css;job.designRationale=String(site.designRationale||'').slice(0,1000);job.durationMs=Date.now()-start;
-          this.store.event(job,scan.report.verified?'Preview ready':'Local preview ready — external scan pending',scan.report.verified?`WinTech ${scan.report.scores.overall}/100; browser and copy checks passed`:'HTML, browser and copy checks passed. HTTPS/PageSpeed require public hosting.');
+          this.store.event(job,scan.report.verified?'Preview ready':'Local preview ready — external scan pending',scan.report.verified?`Channel Evolved ${scan.report.scores.overall}/100; browser and copy checks passed`:'HTML, browser and copy checks passed. HTTPS/PageSpeed require public hosting.');
           try{const publication=await publishApproved(this.store,job);if(publication)this.store.event(job,'Public preview ready',publication.url);}catch(error){job.publication={...job.publication,state:'pending',error:String(error.message).slice(0,500)};this.store.event(job,'Public publication pending','Checked local preview retained. '+String(error.message).slice(0,300));}
           return;
         }

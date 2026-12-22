@@ -29,7 +29,7 @@ export async function safeFetch(input, { maxBytes=1_500_000, timeout=15000, acce
     const selected=addresses[0];
     const agent = new (u.protocol==='https:'?https.Agent:http.Agent)({lookup:(_h,options,cb)=>options?.all?cb(null,[selected]):cb(null,selected.address,selected.family)});
     try {
-      const response=await fetch(target,{agent,redirect:'manual',timeout,size:maxBytes,headers:{'User-Agent':'WinTechPreviewStudio/1.0 (public company website research)',Accept:accept}});
+      const response=await fetch(target,{agent,redirect:'manual',timeout,size:maxBytes,headers:{'User-Agent':'ChannelEvolvedPreviewStudio/1.0 (public company website research)',Accept:accept}});
       if ([301,302,303,307,308].includes(response.status)) { const location=response.headers.get('location'); response.body?.destroy(); if (!location) throw new Error('Redirect lacks destination'); target=normalizeTarget(new URL(location,target).href); continue; }
       if (!response.ok) {response.body?.destroy(); throw new Error(`HTTP ${response.status}`);}
       const type=response.headers.get('content-type')||'';

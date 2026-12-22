@@ -1,6 +1,6 @@
-# WinTech Preview Studio
+# Channel Evolved Preview Studio
 
-A Node 24 application that takes a public company URL through public research, sourced company-voice extraction, distinctive website generation, automatic factual and browser checks, WinTech scoring, and bounded repairs. No person approves intermediate steps.
+A Node 24 application that takes a public company URL through public research, sourced company-voice extraction, distinctive website generation, automatic factual and browser checks, Channel Evolved scoring, and bounded repairs. No person approves intermediate steps.
 
 ## Start
 
@@ -31,7 +31,7 @@ The crawler reads the homepage and at most eight selected company pages; linked 
 
 Source images are downloaded with network/address checks and converted to smaller WebP assets when the browser is available. Original company photography remains separate from clearly conceptual generated artwork; no fabricated evidence or badges are added. All downloaded assets originate from public company pages; customer approval/licensing still belongs in the later paid production process.
 
-## WinTech integration and first-pass requirements
+## Channel Evolved integration and first-pass requirements
 
 Each model entry also has a `reasoning` setting. The supplied configuration disables reasoning for optional-reasoning builders and retains low reasoning for the mandatory-reasoning model. Responses stream with final usage reporting, avoiding long silent-response header timeouts. `BUILD_MAX_TOKENS` and `MODEL_TIMEOUT_MS` are configurable in `.env`; their reservations still fall under the immutable $0.50 per-company cap.
 
@@ -46,7 +46,7 @@ Checks run before any link is marked ready:
 - Applicable local readiness >=80, with hard failures for broken HTML, links, images and measured readability. No word-count, HowTo, demo-form, tracking or translation quota.
 - Independent copy check flags no unsupported claims or material voice departures.
 - CSS-token similarity to earlier successful previews <=0.90. This is a cheap similarity heuristic, not a guarantee of visual originality.
-- External WinTech scans are explicitly separate from free local repair cycles. Their accepted overall pass mark is 80.
+- External Channel Evolved scans are explicitly separate from free local repair cycles. Their accepted overall pass mark is 80.
 
 The first build's score is saved separately from repaired results. Privacy, analytics and language scores are reported honestly: no fake translations, unnecessary pixels, sham consent or irrelevant HowTo schema is inserted to inflate them. The scanner rewards these optional features, so not every legitimate preview can reach 95 overall.
 
@@ -105,7 +105,7 @@ Premium workflow verification: all prospect pages are checked at 390, 768 and 14
 
 ## Automatic public previews
 
-The existing WinTech website serves /ws/<stable-partner-name> and /ws/list. The list contains partner, city, state, current URL and new URL. Names are persisted and collision-safe; unavailable source-backed locations remain blank. Preview pages are public but noindexed. Only rendered pages, local images, licensed fonts, public directory metadata and the no-submission form controller are exported; credentials, model logs and management endpoints stay local.
+The existing Channel Evolved website serves /ws/<stable-partner-name> and /ws/list. The list contains partner, city, state, current URL and new URL. Names are persisted and collision-safe; unavailable source-backed locations remain blank. Preview pages are public but noindexed. Only rendered pages, local images, licensed fonts, public directory metadata and the no-submission form controller are exported; credentials, model logs and management endpoints stay local.
 
 Set PUBLIC_SITE_ORIGIN, PUBLIC_SITE_CHECKOUT (the existing website checkout), PUBLIC_RAILWAY_SCRIPT (the authenticated Railway CLI JavaScript entry), the explicit project/service/environment IDs and PUBLIC_PUBLISH_ENABLED=true. The website app requires serve-handler 6.1.7. The exporter installs hosting/static-server.mjs as app/server.mjs and changes its start script, retaining the existing main-site SPA fallback outside /ws.
 
