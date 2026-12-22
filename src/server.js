@@ -128,6 +128,27 @@ export function createServers(options={}){
         const got=Buffer.from(String(req.headers.authorization||'').replace(/^Bearer\s+/i,'')),want=Buffer.from(process.env.REGISTRY_TOKEN);
         if(got.length===want.length&&crypto.timingSafeEqual(got,want))return send(res,200,registry(store));
       }
+      // The admin hub at wintechpartners.com/admin holds HUB_KEY on its own server. It can list sites and start one build, nothing else.
+      if(u.pathname.startsWith('/api/hub/')){
+        const hubKey=String(process.env.HUB_KEY||''),given=String(req.headers['x-hub-key']||'');
+        const hash=v=>crypto.createHash('sha256').update(v).digest();
+        if(hubKey.length<32||!crypto.timingSafeEqual(hash(given),hash(hubKey)))return send(res,401,{error:'Hub access required'});
+        if(req.method==='GET'&&u.pathname==='/api/hub/sites'){
+          const live=new Map(registry(store).map(r=>[r.domain,r]));
+          const jobs=store.fhList().map(j=>({id:j.id,name:j.name,domain:j.domain,state:j.state,created:j.created,updated:j.updated,preview:j.preview?`/v/${j.token}`:null,live:j.site?.liveAt&&j.site?.domain?j.site.domain:null,error:j.error?String(j.error).slice(0,200):null}));
+          return send(res,200,{jobs,registry:[...live.values()]});
+        }
+        if(req.method==='POST'&&u.pathname==='/api/hub/build'){
+          const body=await readBody(req);let host;
+          try{host=new URL(normalizeTarget(String(body.url||'').trim().slice(0,200))).hostname.replace(/^www\./,'').toLowerCase();}catch{host='';}
+          if(!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host))return send(res,400,{error:'Enter a website address, for example example.com.'});
+          if(store.fhList().some(j=>j.domain===host))return send(res,409,{error:`${host} already has a build. Find it in the list.`});
+          const [job]=farmhouse.enqueue([{domain:host,name:String(body.name||host).slice(0,120)}]);
+          if(!job)return send(res,400,{error:'That website could not be queued.'});
+          farmhouse.tick();return send(res,202,{id:job.id,domain:job.domain});
+        }
+        return send(res,404,{error:'Not found'});
+      }
       if(u.pathname.startsWith('/api/')){
         if(req.headers.authorization!==`Bearer ${localAdminToken}`)return send(res,401,{error:'Management access required'});
         if(req.headers.origin && req.headers.origin!==`http://${req.headers.host}` && req.headers.origin!==`https://${req.headers.host}`)return send(res,403,{error:'Cross-origin management request blocked'});
