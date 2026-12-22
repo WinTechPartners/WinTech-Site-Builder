@@ -1,5 +1,6 @@
 FROM node:24.15.0-bookworm-slim
-RUN apt-get update && apt-get install -y --no-install-recommends chromium ca-certificates fonts-liberation dumb-init python3 git && rm -rf /var/lib/apt/lists/*
+# blender + webp: headless Blender hero renders (CPU Cycles), converted to WebP with cwebp.
+RUN apt-get update && apt-get install -y --no-install-recommends chromium ca-certificates fonts-liberation dumb-init python3 git blender webp && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 # Railway CLI: creates the free Website-type service for each customer site (railway up --website).
 RUN npm install -g @railway/cli@5.89.3
