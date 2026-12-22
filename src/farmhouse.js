@@ -199,7 +199,14 @@ export class FarmhouseBuilder{
     this.store=store;this.router=router;this.busy=false;this.current=null;
     this.research=deps.research||defaultResearch;this.models=deps.models||(()=>builderModels());this.build=deps.build||runBuild;this.fetcher=deps.fetcher||safeFetch;this.transport=deps.transport||fetch;this.map=deps.map||buildMap;this.capture=deps.capture||captureViews;
     this.blender=deps.blender;this.renderHero=deps.renderHero;this.findPhoto=deps.findPhoto;this.savePhoto=deps.savePhoto;
-    for(const job of store.fhList())if(RUNNING.includes(job.state)){job.state='failed';job.error='Interrupted by a restart. Retry continues from the saved research and files on the same budget.';store.fhSave(job);}
+    for(const job of store.fhList()){
+      if(RUNNING.includes(job.state)){job.state='failed';job.error='Interrupted by a restart. Retry continues from the saved research and files on the same budget.';store.fhSave(job);}
+      // A build a customer asked for resumes by itself after a restart (up to three times) instead of waiting for a person.
+      if(job.request&&!job.delivered&&job.state==='failed'&&/Interrupted by a restart/.test(job.error||'')&&(job.restartResumes||0)<3){
+        job.restartResumes=(job.restartResumes||0)+1;job.state='queued';job.cancelRequested=false;job.error=null;store.fhEvent(job,'Resumed after a restart');
+        console.log(`[offer] ${job.domain}: resumed after a restart`);
+      }
+    }
   }
   enqueue(entries){
     const cap=Math.min(900000,Math.max(1000,Math.round(Number(process.env.FARMHOUSE_BUDGET_USD||BUDGET_MICRO/1e6)*1e6)));
