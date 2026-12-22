@@ -129,21 +129,90 @@ if (nav) addEventListener('scroll', () => nav.classList.toggle('scrolled', scrol
   }, 2200);
 })();
 
-/* Tabs (role=tab / role=tabpanel, arrow keys move between tabs) */
+/* Tabs (role=tab / role=tabpanel, arrow keys move between tabs). Each tablist is its own group. */
 (() => {
-  const tabs = $$('[role=tab]'); if (!tabs.length) return;
-  const panels = tabs.map(t => document.getElementById(t.getAttribute('aria-controls')));
-  function show(i){
-    tabs.forEach((t, j) => { t.setAttribute('aria-selected', i === j); t.tabIndex = i === j ? 0 : -1; panels[j].hidden = i !== j; panels[j].classList.remove('fade'); });
-    panels[i].classList.remove('fade'); void panels[i].offsetWidth; panels[i].classList.add('fade');
-  }
-  tabs.forEach((t, i) => {
-    t.addEventListener('click', () => show(i));
-    t.addEventListener('keydown', e => { const k = {ArrowRight:1, ArrowLeft:-1}[e.key]; if (k){ const n = (i + k + tabs.length) % tabs.length; show(n); tabs[n].focus(); } });
+  $$('[role=tablist]').forEach(list => {
+    const tabs = $$('[role=tab]', list); if (!tabs.length) return;
+    const panels = tabs.map(t => document.getElementById(t.getAttribute('aria-controls')));
+    function show(i){
+      tabs.forEach((t, j) => { t.setAttribute('aria-selected', i === j); t.tabIndex = i === j ? 0 : -1; panels[j].hidden = i !== j; panels[j].classList.remove('fade'); });
+      panels[i].classList.remove('fade'); void panels[i].offsetWidth; panels[i].classList.add('fade');
+    }
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => show(i));
+      t.addEventListener('keydown', e => { const k = {ArrowRight:1, ArrowLeft:-1}[e.key]; if (k){ const n = (i + k + tabs.length) % tabs.length; show(n); tabs[n].focus(); } });
+    });
+    // Multi-page: a link like industries#p2 opens that tab
+    const fromHash = panels.findIndex(p => p && '#' + p.id === location.hash);
+    show(fromHash > 0 ? fromHash : 0);
   });
-  // Multi-page: a link like industries#p2 opens that tab
-  const fromHash = panels.findIndex(p => p && '#' + p.id === location.hash);
-  show(fromHash > 0 ? fromHash : 0);
+})();
+
+/* Stream: every line in the visible list flows into one core, and one heartbeat line runs out.
+   Colors come from the card's brand tokens; the visible tab sets the lines; still frame under reduced motion. */
+(() => {
+  const stage = $('[data-stream]'); if (!stage) return;
+  const c = $('.stream-canvas', stage), x = c.getContext('2d'), core = $('.stream-core', stage), panels = $$('.stream-panel', stage);
+  const rgb = v => { const p = document.createElement('i'); p.style.color = v; stage.append(p); const m = getComputedStyle(p).color.match(/[\d.]+/g) || ['255','255','255']; p.remove(); return m.slice(0, 3).join(','); };
+  const css = getComputedStyle(stage), col = {t:rgb(css.getPropertyValue('--text').trim()), a:rgb(css.getPropertyValue('--accent').trim()), l:rgb(css.getPropertyValue('--line').trim())};
+  const t0 = performance.now();
+  let W = 0, H = 0, L = 0, ox = 0, cy = 0, ys = [], shown = t0;
+  const ekg = p => { const g = (m, w, a) => a * Math.exp(-(((p - m) / w) ** 2)); return g(.16,.035,.13) + g(.29,.009,-.16) + g(.325,.013,1) + g(.36,.011,-.32) + g(.56,.05,.26); };
+  const strand = (i, k, u, t, y0) => {
+    const e0 = u < .12 ? 0 : (u - .12) / .88, e = e0 * e0 * (3 - 2 * e0), amp = (1 - e) * (5 + k * 3.5);
+    return y0 + (cy - y0) * e + Math.sin(u * 9 + t * 1.5 * (1 + k * .3) + i * 1.7 + k * 2.1) * amp + Math.sin(u * 23 - t * 2.2 + i * 3 + k) * amp * .35;
+  };
+  function frame(now){
+    if (!W || !H) return;
+    const t = reduce ? 1.4 : (now - t0) / 1000, rv = reduce ? 1 : Math.min(1, (now - shown) / 900);
+    x.clearRect(0, 0, W, H);
+    x.lineWidth = 1; x.strokeStyle = `rgba(${col.l},.45)`; x.beginPath();
+    for (let gx = ox + 24; gx < W - 8; gx += 26){ x.moveTo(gx + .5, 40); x.lineTo(gx + .5, H - 16); }
+    for (let gy = cy % 26; gy < H - 16; gy += 26) if (gy > 40){ x.moveTo(ox + 24, gy + .5); x.lineTo(W - 8, gy + .5); }
+    x.stroke();
+    const g = x.createLinearGradient(L, 0, ox, 0);
+    g.addColorStop(0, `rgba(${col.t},.95)`); g.addColorStop(.65, `rgba(${col.t},.7)`); g.addColorStop(1, `rgba(${col.a},1)`);
+    x.strokeStyle = g;
+    const N = 44, stop = Math.max(1, Math.round(N * rv));
+    ys.forEach((y0, i) => { for (let k = 0; k < 3; k++){
+      x.globalAlpha = [.9, .42, .2][k]; x.lineWidth = [1.6, 1.1, 1][k]; x.beginPath();
+      for (let s = 0; s <= stop; s++){ const u = s / N, px = L + (ox - L) * u, py = strand(i, k, u, t, y0); s ? x.lineTo(px, py) : x.moveTo(px, py); }
+      x.stroke();
+    } });
+    x.globalAlpha = 1;
+    if (!reduce && rv === 1) ys.forEach((y0, i) => { const p = (t * .32 + i * .173) % 1; x.fillStyle = `rgba(${col.a},${Math.sin(Math.PI * p) * .95})`; x.beginPath(); x.arc(L + (ox - L) * p, strand(i, 0, p, t, y0), 2.4, 0, 6.2832); x.fill(); });
+    const x0 = ox + 14, x1 = W - 14;
+    if (x1 > x0){
+      const P = Math.max(110, Math.min(180, (x1 - x0) / 2.3)), amp = Math.min(H * .24, 74), ph = reduce ? P * .3 : (t * 58) % P;
+      const sg = x.createLinearGradient(x0, 0, x1, 0);
+      sg.addColorStop(0, `rgba(${col.a},1)`); sg.addColorStop(.75, `rgba(${col.a},.75)`); sg.addColorStop(1, `rgba(${col.a},.05)`);
+      const line = () => { x.beginPath(); for (let px = x0; px <= x1; px += 1.5){ const q = ((((px - ox - ph) % P) + P) % P) / P, py = cy - ekg(q) * amp; px === x0 ? x.moveTo(px, py) : x.lineTo(px, py); } };
+      x.strokeStyle = sg; x.lineJoin = 'round';
+      x.globalAlpha = .16; x.lineWidth = 7; line(); x.stroke();
+      x.globalAlpha = 1; x.lineWidth = 2; line(); x.stroke();
+    }
+    const r = 10 + (reduce ? 0 : Math.sin(t * 2.4) * 1.3), glow = x.createRadialGradient(ox, cy, 0, ox, cy, 52);
+    glow.addColorStop(0, `rgba(${col.a},.45)`); glow.addColorStop(.4, `rgba(${col.a},.14)`); glow.addColorStop(1, `rgba(${col.a},0)`);
+    x.fillStyle = glow; x.beginPath(); x.arc(ox, cy, 52, 0, 6.2832); x.fill();
+    x.strokeStyle = `rgba(${col.a},.5)`; x.lineWidth = 1.2; x.beginPath(); x.arc(ox, cy, r + 8, 0, 6.2832); x.stroke();
+    x.fillStyle = `rgba(${col.a},1)`; x.beginPath(); x.arc(ox, cy, r, 0, 6.2832); x.fill();
+    x.fillStyle = `rgba(${col.t},.95)`; x.beginPath(); x.arc(ox, cy, 3, 0, 6.2832); x.fill();
+  }
+  function measure(){
+    const r = stage.getBoundingClientRect(), DPR = Math.min(devicePixelRatio || 1, 2);
+    W = r.width; H = r.height; c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); x.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const panel = panels.find(p => !p.hidden) || panels[0];
+    L = panel.getBoundingClientRect().right - r.left + 12;
+    ys = $$('li', panel).map(li => { const b = li.getBoundingClientRect(); return b.top - r.top + b.height / 2; });
+    cy = H / 2; ox = L + (W - L) * (W < 600 ? .24 : .3);
+    core.style.left = ox + 'px'; core.style.top = (cy + 30) + 'px';
+    shown = performance.now(); frame(shown);
+  }
+  measure();
+  const sizeWatch = new ResizeObserver(measure); sizeWatch.observe(stage);
+  const tabWatch = new MutationObserver(measure); panels.forEach(p => tabWatch.observe(p, {attributes:true, attributeFilter:['hidden']}));
+  if (document.fonts) document.fonts.ready.then(measure);
+  loopWhenVisible(stage, frame);
 })();
 
 /* Cost calculator. EDIT the formula and the copy for this partner; every default needs a cited source. */
