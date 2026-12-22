@@ -33,7 +33,22 @@ export function requestSite(farmhouse,store,{email,domain,company,visitor,answer
   if(!emailMatchesSite(email,host))throw new Error(`Please use your work email at ${host}, for example you@${host}. We only build a preview when the email matches the website.`);
   const jobs=store.fhList(),today=day(now.toISOString());
   const existing=jobs.find(j=>j.domain===host);
-  if(existing)return {status:existing.state==='waiting'?'waitlist':'exists',id:existing.request?.email===email?existing.id:null};
+  if(existing){
+    // Asking again for a site that is already built must not end in silence: the same person gets the link sent again,
+    // and a site built earlier by staff (no request on it yet) is delivered to the person who asked for it now.
+    const finished=existing.state==='ready'||existing.state==='approved';
+    const mine=existing.request?.email===email;
+    if(finished&&(mine||!existing.request)){
+      const last=Date.parse(existing.delivered?.at||existing.delivery?.at||0)||0;
+      if(!existing.request)existing.request={email,visitor,at:now.toISOString(),started:null};
+      if(!existing.delivered||now.getTime()-last>RETRY_EMAIL_MS){
+        existing.delivered=null;existing.delivery=null;store.fhSave(existing);
+        store.fhEvent(existing,'Preview link sent again at the prospect\'s request');
+        console.log(`[offer] ${host}: already built, sending the link again`);
+      }
+    }
+    return {status:existing.state==='waiting'?'waitlist':'exists',id:existing.request?.email===email?existing.id:null};
+  }
   if(jobs.filter(j=>j.state==='waiting').length>=MAX_WAITING)throw new Error('The waiting list is full right now. Please try again tomorrow.');
   const startedToday=jobs.filter(j=>day(j.request?.started)===today);
   const waiting=startedToday.length>=DAILY_TOTAL;
@@ -95,12 +110,12 @@ export async function deliverPending(store,transport=fetch,now=Date.now()){
     try{
       if(deliverable(job)&&due(job.delivery?.at)){
         job.delivery={at:new Date(now).toISOString(),error:null};store.fhSave(job);
-        job.delivered={id:await resend(previewEmail(job),transport),at:new Date().toISOString()};store.fhEvent(job,'Preview emailed to the prospect',job.request.email);
+        job.delivered={id:await resend(previewEmail(job),transport),at:new Date().toISOString()};store.fhEvent(job,'Preview emailed to the prospect',job.request.email);console.log(`[offer] ${job.domain}: preview emailed`);
       }else if(notify&&job.request&&job.state==='held'&&!job.heldNotice){
         job.heldNotice={at:new Date(now).toISOString()};store.fhSave(job);
         await resend({to:[notify],subject:`Site held for your review: ${job.domain}`,text:`The preview for ${job.domain} (requested by ${job.request.email}) could not be fixed automatically, so it was not emailed.\n\nOpen /farmhouse to rebuild it or approve it.\n`},transport);
       }
-    }catch(error){job.delivery={...(job.delivery||{}),error:String(error.message).slice(0,300)};store.fhSave(job);}
+    }catch(error){job.delivery={...(job.delivery||{}),error:String(error.message).slice(0,300)};store.fhSave(job);console.error(`[offer] ${job.domain}: email failed: ${job.delivery.error}`);}
   }
   await notifyLeads(store,transport,now);
 }
