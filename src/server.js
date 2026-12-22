@@ -263,9 +263,13 @@ export function createServers(options={}){
         const job=store.fhList().find(j=>j.token===fhm[1]);if(!job)return send(res,404,'Preview not found','text/plain');
         res.setHeader('X-Frame-Options','SAMEORIGIN');res.setHeader('Content-Security-Policy',securityHeaders['Content-Security-Policy'].replace("frame-ancestors 'none'","frame-ancestors 'self'"));
         if(!fhm[2]){res.writeHead(302,{Location:u.pathname+'/'});return res.end();}
-        const rel=decodeURIComponent(fhm[2]).replace(/^\/+/,'');
+        let rel=decodeURIComponent(fhm[2]).replace(/^\/+/,'');
         if(rel.includes('..')||rel.includes('\\')||rel.includes('\0'))return send(res,400,'Invalid path','text/plain');
-        const root=path.resolve(WORK,job.slug,'out','desktop');let file=path.resolve(root,rel||'index.html');
+        // /fh/<token>/option-2/ and option-3/ serve the other two designs of the same site.
+        const opt=rel.match(/^option-([23])(?:\/(.*))?$/);
+        if(opt&&!(job.options||[]).includes(Number(opt[1])))return send(res,404,'Not found','text/plain');
+        if(opt&&opt[2]===undefined){res.writeHead(302,{Location:u.pathname+'/'});return res.end();}
+        const root=opt?path.resolve(WORK,job.slug,'options',opt[1]):path.resolve(WORK,job.slug,'out','desktop');if(opt)rel=opt[2];let file=path.resolve(root,rel||'index.html');
         if(file!==root&&!file.startsWith(root+path.sep))return send(res,404,'Not found','text/plain');
         if(fs.existsSync(file)&&fs.statSync(file).isDirectory())file=path.join(file,'index.html');
         if(!fs.existsSync(file))return send(res,404,'Preview is not ready','text/plain');

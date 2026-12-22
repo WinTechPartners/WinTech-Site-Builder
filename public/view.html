@@ -61,6 +61,7 @@ a.small{display:inline-flex;align-items:center;padding:0 16px;border-radius:8px;
 .tools button{min-height:44px;font-size:15px;border:1px solid #5B6478;background:#ffffff;color:#0B1F2A}
 .tools button[aria-pressed="true"]{background:#0E7C86;border-color:#0E7C86;color:#ffffff}
 .tools a{font-size:15px;font-weight:600;color:#0E7C86;padding:10px 6px}
+.opts{display:flex;align-items:center;gap:6px}.opts span{font-size:14px;font-weight:600;color:#0B1F2A;margin-right:2px}.opts button{min-width:44px}
 .frame{flex:1 1 auto;min-height:0;display:flex;justify-content:center;background:#EEF6F7}
 iframe{border:0;width:100%;height:100%;background:#ffffff}
 .frame.phone{padding:14px 0}
@@ -131,6 +132,7 @@ iframe{border:0;width:100%;height:100%;background:#ffffff}
 <main class="stage">
   <div class="tools">
     <p id="note">Private preview. Forms on it do not send anything.</p>
+    <div class="opts" id="opts" role="group" aria-label="Choose a design" hidden><span>Design</span></div>
     <button type="button" class="size" id="desk" aria-pressed="true">Desktop</button>
     <button type="button" class="size" id="phone" aria-pressed="false">Phone</button>
     <a id="open" href="#" target="_blank" rel="noopener">Open full screen</a>

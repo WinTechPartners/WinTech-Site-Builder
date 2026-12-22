@@ -6,6 +6,18 @@
     info=v;$('domain').textContent=v.domain;$('price').textContent=v.priceFrom;
     if(v.founding){$('deal').hidden=false;$('dealTotal').textContent=v.founding.total;$('lead').textContent='';$('price').textContent=v.founding.price;$('regular').hidden=false;$('lock').hidden=false;$('regularPrice').textContent=v.priceFrom;$('waive').textContent='Waived for our first '+v.founding.total+' customers.';$('waive').hidden=false;}document.title='Preview for '+v.domain+' | Channel Evolved';
     $('site').src=v.preview;$('open').href=v.preview;
+    // Three designs of the same site: one button each, and the frame and full-screen link follow the choice.
+    var opts=v.options||[v.preview];
+    if(opts.length>1){
+      var group=$('opts'),buttons=[];
+      opts.forEach(function(url,i){
+        var b=document.createElement('button');b.type='button';b.textContent=String(i+1);b.setAttribute('aria-label','Design '+(i+1));b.setAttribute('aria-pressed',String(i===0));
+        b.addEventListener('click',function(){$('site').src=url;$('open').href=url;buttons.forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});});
+        buttons.push(b);group.appendChild(b);
+      });
+      group.hidden=false;
+      $('note').textContent=(opts.length===3?'Three':'Two')+' designs to choose from. Forms on it do not send anything.';
+    }
     $('redo').hidden=!v.canRedesign;
     if(v.special){$('specialText').textContent=v.special;$('special').hidden=false;}
   }).catch(function(){
