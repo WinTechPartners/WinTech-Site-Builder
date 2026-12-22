@@ -219,6 +219,8 @@ const steps=(plan,reveal=' reveal',cls='')=>`<ol class="steps${cls}">
     </ol>`;
 const contactButtons=plan=>[plan.phoneTel?`<a class="btn btn-primary" href="tel:${esc(plan.phoneTel)}">Call ${esc(plan.phoneDisplay)}</a>`:'',plan.email?`<a class="btn btn-ghost" href="mailto:${esc(plan.email)}">${esc(plan.email)}</a>`:''].filter(Boolean).join('\n        ');
 const previewMsg=plan=>esc(['Preview only. No information was sent or stored.',plan.phoneDisplay||plan.email?`Please ${[plan.phoneDisplay?'call '+plan.phoneDisplay:'',plan.email?'email '+plan.email:''].filter(Boolean).join(' or ')}.`:''].filter(Boolean).join(' '));
+// With leads on, the form posts to the Channel Services origin from site.js; otherwise it is the preview-only form.
+const formAttrs=plan=>plan.channel?`data-channel="${esc(plan.channel.endpoint)}" data-sending="Sending..." data-thanks="Thank you. We got your message and will reply soon." data-failed="${previewMsg(plan).replace('Preview only. No information was sent or stored.','Sorry, that did not send.')}"`:`data-preview-msg="${previewMsg(plan)}"`;
 const privacy=plan=>plan.privacyUrl?`<p class="note full">See our <a href="${esc(plan.privacyUrl)}">privacy policy</a>.</p>`:'';
 const sameSite=(url,plan)=>{try{return new URL(url).hostname.replace(/^www\./,'')===new URL(plan.homeUrl).hostname.replace(/^www\./,'')?url:'';}catch{return '';}};
 
@@ -629,7 +631,7 @@ ${proofStrip(plan,d.proof)}${LAYOUTS[d.layout].map(k=>parts[k]).join('')}
         <a class="btn btn-ghost" href="{{U:contact}}">All the ways to reach us</a>
       </div>
     </div>
-    <form class="form card reveal" data-preview-msg="${previewMsg(plan)}">
+    <form class="form card reveal" ${formAttrs(plan)}>
       <div><label for="h-name">Your name</label><input id="h-name" name="name" autocomplete="name" required></div>
       <div><label for="h-email">Email</label><input id="h-email" name="email" type="email" autocomplete="email" required></div>
       <div class="full"><label for="h-msg">${esc(h.formLabel)}</label><textarea id="h-msg" name="message"></textarea></div>
@@ -811,7 +813,7 @@ function contactPage(plan,copy){
       </div>
       ${addr||plan.hours?`<p class="lead" style="margin-top:28px">${addr?`<strong>Visit:</strong> ${esc(addr)}`:''}${addr&&plan.hours?'<br>':''}${plan.hours?`<strong>Hours:</strong> ${esc(plan.hours)}`:''}</p>`:''}
     </div>
-    <form class="form card reveal" data-preview-msg="${previewMsg(plan)}">
+    <form class="form card reveal" ${formAttrs(plan)}>
       <div><label for="f-name">Your name</label><input id="f-name" name="name" autocomplete="name" required></div>
       <div><label for="f-company">Business name</label><input id="f-company" name="company" autocomplete="organization"></div>
       <div><label for="f-email">Email</label><input id="f-email" name="email" type="email" autocomplete="email" required></div>

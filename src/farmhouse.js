@@ -11,6 +11,7 @@ import {research as defaultResearch} from './research.js';
 import {evidencePacket,validateProfile,PROFILE_SYSTEM} from './generate.js';
 import {safeFetch,normalizeTarget} from './network.js';
 import {buildTheme} from './farmhouse-theme.js';
+import {leadEndpoint} from './channel.js';
 import {renderSite,dealDesign,completeCopy,imageSlots,guardNumbers,corpusOf,clean,stripDashes,kebab} from './farmhouse-render.js';
 import {generateImage,validCities,buildMap,STATES} from './farmhouse-assets.js';
 import {reviewSite,codeChecks} from './farmhouse-qa.js';
@@ -329,7 +330,7 @@ export class FarmhouseBuilder{
     if(!job.design){const n=this.store.fhList().filter(j=>j.design).length;job.design=dealDesign(n);}
     for(let round=0;round<2;round++){
       this.checkpoint(job);job.state=round?'repairing':'building';this.event(job,round?'Rebuilding with plain copy':'Running build.py gates');
-      const make=async()=>{const site=renderSite({plan:{...plan,logo},copy:completeCopy(plan,round?{images:copy.images}:copy),images,theme,hasMap,design:job.design});for(const [name,text] of Object.entries(site.files))fs.writeFileSync(path.join(src,name),text);return {site,result:await this.build(dir,job.slug)};};
+      const make=async()=>{const site=renderSite({plan:{...plan,logo,...(job.features?.leads?{channel:{endpoint:leadEndpoint()}}:{})},copy:completeCopy(plan,round?{images:copy.images}:copy),images,theme,hasMap,design:job.design});for(const [name,text] of Object.entries(site.files))fs.writeFileSync(path.join(src,name),text);return {site,result:await this.build(dir,job.slug)};};
       const {site,result}=await make();
       job.gate={passed:result.passed,fails:result.fails.slice(0,40),warns:result.warns.slice(0,20),summary:result.summary,round,at:new Date().toISOString()};
       job.pages=site.pages;job.photos=Object.keys(images).length;

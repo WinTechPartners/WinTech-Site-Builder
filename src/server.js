@@ -20,6 +20,7 @@ import {FarmhouseBuilder,loadQueue,builderModels,WORK} from './farmhouse.js';
 import {answersText} from './offer-answers.js';
 import {publishSite,registry} from './site-publish.js';
 import {studio,isStudioPath} from './studio/app.js';
+import {cleanFeatures,siteForOrigin,recordChannelLead,notifyChannelLeads} from './channel.js';
 import {requestSite,promoteWaiting,deliverPending,publicStatus,visitorHash,recordLead,notifyLeads,viewInfo,leads,pricing,rebuildWithAnswers,redesign} from './offer.js';
 
 const MIME={'.woff2':'font/woff2','.json':'application/json; charset=utf-8','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.xml':'application/xml; charset=utf-8','.txt':'text/plain; charset=utf-8'};
@@ -61,6 +62,20 @@ export function createServers(options={}){
       if(isStudioPath(u.pathname))return studio(req,res);
       if(u.pathname==='/ws'||u.pathname.startsWith('/ws/')||u.pathname.startsWith('/p/')||u.pathname.startsWith('/fh/')||u.pathname.startsWith('/fonts/')||u.pathname==='/preview-controls.js')return preview.emit('request',req,res);
       if(u.pathname==='/api/health')return send(res,200,{ok:true,paidCallsEnabled:process.env.MODEL_CALLS_ENABLED!=='false',workerEnabled:process.env.WORKER_ENABLED!=='false',scannerPassMark:80,keyConfigured:!!router.getKey(),budgetCap:0.5,previewOrigin:PREVIEW_ORIGIN,publicPreview:/^https:\/\//.test(PREVIEW_ORIGIN),models:MODELS,publicSiteOrigin:publicOrigin(),publicPublishing:process.env.PUBLIC_PUBLISH_ENABLED==='true'});
+      // Channel Services: a live site's contact form posts here from the customer's own domain (step 2 of the channel plan).
+      // Only a published site with leads switched on is answered; any other Origin gets no CORS headers and a 403.
+      if(u.pathname==='/channel/v1/lead'){
+        const site=siteForOrigin(store,req.headers.origin);
+        if(!site)return send(res,403,{error:'Not available for this site'});
+        res.setHeader('Access-Control-Allow-Origin',req.headers.origin);res.setHeader('Vary','Origin');
+        if(req.method==='OPTIONS'){res.writeHead(204,{'Access-Control-Allow-Methods':'POST','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'600'});return res.end();}
+        if(req.method!=='POST')return send(res,405,{error:'POST only'});
+        const body=await readBody(req,8000);
+        if(body.fax)return send(res,202,{ok:true});
+        const ip=String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim();
+        try{recordChannelLead(store,site,body,visitorHash(ip,localAdminToken));}catch(error){return send(res,400,{error:error.message});}
+        notifyChannelLeads(store,options.mail||fetch).catch(()=>{});return send(res,202,{ok:true});
+      }
       // Public offer page. No management token: it can only queue one limited build per request and never returns a preview link.
       const offerHost=String(req.headers.host||'').split(':')[0].toLowerCase()===String(process.env.OFFER_HOST||'sitebuilder.channelevolved.com').toLowerCase();
       // The main Channel Evolved site (channelevolved.com/100) may queue a build and read its status from its own page.
@@ -149,6 +164,12 @@ export function createServers(options={}){
           const created=farmhouse.enqueue(pick);farmhouse.tick();return send(res,202,{created:created.length,jobs:created.map(j=>farmhouseJob(j,store))});
         }
         if(req.method==='GET'&&u.pathname==='/api/sites/registry')return send(res,200,registry(store));
+        const feat=u.pathname.match(/^\/api\/farmhouse\/([a-f0-9-]{36})\/features$/);
+        if(feat&&req.method==='POST'){
+          const job=store.fhGet(feat[1]);if(!job)return send(res,404,{error:'Farmhouse site not found'});
+          const body=await readBody(req);job.features={...job.features,...cleanFeatures(body.features)};store.fhSave(job);
+          return send(res,200,{features:job.features,next:'Retry the site to rebuild its pages with these features, then republish it.'});
+        }
         const live=u.pathname.match(/^\/api\/farmhouse\/([a-f0-9-]{36})\/(go-live|republish)$/);
         if(live&&req.method==='POST'){
           const job=store.fhGet(live[1]);if(!job)return send(res,404,{error:'Farmhouse site not found'});

@@ -147,6 +147,8 @@ for name, body in HP.items():
     for t in re.findall(r'<(?:script|img|source|video|audio|track)\b[^>]*\ssrc="https?:[^"]*"', body): FAIL(f'{tag}: external resource blocked by CSP: {t[:100]}')
     for t in ['<iframe', '<object', '<embed']:
         if t in body: FAIL(f'{tag}: {t}> is blocked by CSP')
+    for t in re.findall(r'data-channel="([^"]*)"', body):
+        if not re.match(r'https://[a-z0-9.-]+/channel/v1/lead$', t): FAIL(f'{tag}: data-channel must be an https .../channel/v1/lead URL: {t[:90]}')
     if re.search(r'<form\b[^>]*\saction=', body): FAIL(f'{tag}: form with an action (form-action none; a mailto: action logs a Mixed Content warning)')
 
     # Readable text: 13px minimum
