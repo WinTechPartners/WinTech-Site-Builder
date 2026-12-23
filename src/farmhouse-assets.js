@@ -22,6 +22,11 @@ export async function generateImage(store,job,slot,imgDir,{transport=fetch,downl
     if(!response.ok||value.errors?.length)throw new Error('Runware request failed: '+String(value.errors?.[0]?.message||response.status).replaceAll(cfg.key,'[redacted]'));
     return value.data||[];
   };
+  if(record?.state==='uncertain'&&!record.response){
+    // An earlier attempt never finished (for example the key was rejected). Look once; if the provider has nothing, submit afresh instead of polling a dead UUID forever.
+    let found=null;try{found=(await api({taskType:'getResponse',taskUUID:record.taskUUID})).find(r=>r.taskUUID===record.taskUUID&&r.imageURL)||null;}catch{}
+    if(found)record.response=found;else record.state='failed';
+  }
   if(!record||record.state==='failed'){
     const taskUUID=crypto.randomUUID(),call=store.reserve(job.id,'runware/'+cfg.model,'Farmhouse photo: '+slot.key,Math.ceil(cfg.maximum*1e6));
     record=job.imageTasks[slot.key]={taskUUID,call,state:'submitted',prompt:slot.prompt};store.fhSave(job);
