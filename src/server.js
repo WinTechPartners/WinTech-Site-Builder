@@ -151,6 +151,14 @@ export function createServers(options={}){
           if(!job)return send(res,400,{error:'That website could not be queued.'});
           farmhouse.tick();return send(res,202,{id:job.id,domain:job.domain});
         }
+        if(req.method==='POST'&&u.pathname==='/api/hub/rebuild'){
+          const body=await readBody(req);let host;
+          try{host=new URL(normalizeTarget(String(body.url||'').trim().slice(0,200))).hostname.replace(/^www\./,'').toLowerCase();}catch{host='';}
+          const job=store.fhList().find(j=>j.domain===host);
+          if(!job)return send(res,404,{error:`${host||'That site'} has no build to run again.`});
+          if(!['failed','cancelled','ready','held'].includes(job.state))return send(res,409,{error:'Only a stopped, failed or finished build can be run again'});
+          job.state='queued';job.cancelRequested=false;job.error=null;store.fhSave(job);store.fhEvent(job,'Built again at the demo generator\'s request');farmhouse.tick();return send(res,202,{id:job.id,domain:job.domain});
+        }
         return send(res,404,{error:'Not found'});
       }
       if(u.pathname.startsWith('/api/')){
