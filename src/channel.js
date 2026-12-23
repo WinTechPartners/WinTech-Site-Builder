@@ -15,7 +15,7 @@ export function cleanFeatures(input){
   for(const key of CHANNEL_FEATURES)if(input&&Object.hasOwn(input,key))out[key]=input[key]===true;
   return out;
 }
-export function channelOrigin(env=process.env){return String(env.CHANNEL_PUBLIC_URL||'https://sitebuilder.wintechpartners.com').replace(/\/+$/,'');}
+export function channelOrigin(env=process.env){return String(env.CHANNEL_PUBLIC_URL||'https://sitebuilder.channelevolved.com').replace(/\/+$/,'');}
 export const leadEndpoint=(env=process.env)=>channelOrigin(env)+'/channel/v1/lead';
 const host=v=>{try{return new URL(v).hostname.toLowerCase().replace(/^www\./,'');}catch{return '';}};
 
