@@ -139,7 +139,7 @@ export function createServers(options={}){
         if(!allowed.some(k=>crypto.timingSafeEqual(hash(given),hash(k))))return send(res,401,{error:'Hub access required'});
         if(req.method==='GET'&&u.pathname==='/api/hub/sites'){
           const live=new Map(registry(store).map(r=>[r.domain,r]));
-          const jobs=store.fhList().map(j=>({id:j.id,name:j.name,domain:j.domain,state:j.state,created:j.created,updated:j.updated,preview:j.preview?`/v/${j.token}`:null,live:j.site?.liveAt&&j.site?.domain?j.site.domain:null,cost:Number((store.budget(j.id).accounted||0).toFixed(4)),error:j.error?String(j.error).slice(0,200):null}));
+          const jobs=store.fhList().map(j=>({id:j.id,name:j.name,domain:j.domain,state:j.state,created:j.created,updated:j.updated,preview:j.preview?`/v/${j.token}`:null,live:j.site?.liveAt&&j.site?.domain?j.site.domain:null,cost:Number((store.budget(j.id).accounted||0).toFixed(4)),recent:(j.events||[]).slice(-4).map(e=>`${e.phase}${e.detail?': '+String(e.detail).slice(0,160):''}`),error:j.error?String(j.error).slice(0,200):null}));
           return send(res,200,{jobs,registry:[...live.values()]});
         }
         if(req.method==='POST'&&u.pathname==='/api/hub/build'){
