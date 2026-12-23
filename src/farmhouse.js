@@ -326,7 +326,7 @@ export class FarmhouseBuilder{
     job.state='illustrating';
     for(const slot of imageSlots(plan,completeCopy(plan,copy),MAX_IMAGES)){
       this.checkpoint(job);this.event(job,'Creating photo: '+slot.key);
-      try{const made=await generateImage(this.store,job,slot,keep,{transport:this.transport,download:this.fetcher});if(made)images[slot.key]=made;else break;}
+      try{const made=await generateImage(this.store,job,slot,keep,{transport:this.transport,download:this.fetcher});if(made)images[slot.key]=made;else{this.event(job,'Photos are switched off','RUNWARE_ENABLED is not true, so this site is built without photos');break;}}
       catch(e){if(/CANCELLED/.test(e.message))throw e;this.event(job,'Photo skipped: '+slot.key,e.message);if(/BUDGET_CAP|BILLING_ANOMALY|MODEL_CALLS_DISABLED|RUNWARE_SETUP_REQUIRED/.test(e.message))break;}
     }
     for(const made of Object.values(images))fs.copyFileSync(path.join(keep,made.file),path.join(imgDir,made.file));

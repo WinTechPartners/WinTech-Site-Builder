@@ -17,7 +17,7 @@ export async function generateImage(store,job,slot,imgDir,{transport=fetch,downl
   if(process.env.MODEL_CALLS_ENABLED==='false')throw new Error('MODEL_CALLS_DISABLED: New image calls are blocked');
   const api=async task=>{
     if(signal?.aborted)throw new Error('CANCELLED: Stopped by user');
-    const response=await transport('https://api.runware.ai/v1',{method:'POST',headers:{Authorization:`Bearer ${cfg.key}`,'Content-Type':'application/json'},body:JSON.stringify([task]),signal:signal?AbortSignal.any([AbortSignal.timeout(90000),signal]):AbortSignal.timeout(90000)});
+    const response=await transport(cfg.endpoint||'https://api.runware.ai/v1',{method:'POST',headers:{Authorization:`Bearer ${cfg.key}`,'Content-Type':'application/json'},body:JSON.stringify([task]),signal:signal?AbortSignal.any([AbortSignal.timeout(90000),signal]):AbortSignal.timeout(90000)});
     const value=await response.json();
     if(!response.ok||value.errors?.length)throw new Error('Runware request failed: '+String(value.errors?.[0]?.message||response.status).replaceAll(cfg.key,'[redacted]'));
     return value.data||[];
