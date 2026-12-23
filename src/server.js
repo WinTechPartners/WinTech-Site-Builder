@@ -132,12 +132,14 @@ export function createServers(options={}){
       }
       // The admin hub at wintechpartners.com/admin holds HUB_KEY on its own server. It can list sites and start one build, nothing else.
       if(u.pathname.startsWith('/api/hub/')){
-        const hubKey=String(process.env.HUB_KEY||''),given=String(req.headers['x-hub-key']||'');
+        // HUB_KEY is the admin hub's; DEMO_BUILD_KEY is the demo generator's own, so either can be rotated alone.
+        const given=String(req.headers['x-hub-key']||'');
         const hash=v=>crypto.createHash('sha256').update(v).digest();
-        if(hubKey.length<32||!crypto.timingSafeEqual(hash(given),hash(hubKey)))return send(res,401,{error:'Hub access required'});
+        const allowed=[process.env.HUB_KEY,process.env.DEMO_BUILD_KEY].map(k=>String(k||'')).filter(k=>k.length>=32);
+        if(!allowed.some(k=>crypto.timingSafeEqual(hash(given),hash(k))))return send(res,401,{error:'Hub access required'});
         if(req.method==='GET'&&u.pathname==='/api/hub/sites'){
           const live=new Map(registry(store).map(r=>[r.domain,r]));
-          const jobs=store.fhList().map(j=>({id:j.id,name:j.name,domain:j.domain,state:j.state,created:j.created,updated:j.updated,preview:j.preview?`/v/${j.token}`:null,live:j.site?.liveAt&&j.site?.domain?j.site.domain:null,error:j.error?String(j.error).slice(0,200):null}));
+          const jobs=store.fhList().map(j=>({id:j.id,name:j.name,domain:j.domain,state:j.state,created:j.created,updated:j.updated,preview:j.preview?`/v/${j.token}`:null,live:j.site?.liveAt&&j.site?.domain?j.site.domain:null,cost:Number((store.budget(j.id).accounted||0).toFixed(4)),error:j.error?String(j.error).slice(0,200):null}));
           return send(res,200,{jobs,registry:[...live.values()]});
         }
         if(req.method==='POST'&&u.pathname==='/api/hub/build'){
