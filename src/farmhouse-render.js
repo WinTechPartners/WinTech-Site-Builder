@@ -312,7 +312,7 @@ function proofStrip(plan,v=0){
 }
 function trustItems(plan){
   const place=[plan.address.city,plan.address.state].filter(Boolean).join(', ');
-  return [plan.reviews.length>=2&&plan.ratingText?{stars:true,small:plan.ratingText}:null,plan.yearFounded?{big:plan.yearFounded,small:'Serving clients since'}:null,place?{big:place,small:'Based in'}:null,{big:`${plan.services.length} services`,small:'From one team'},plan.industries.length>=2?{big:`${plan.industries.length} industries`,small:'Served by name'}:null].filter(Boolean).slice(0,3);
+  return [plan.reviews.length>=2&&plan.ratingText?{stars:true,small:plan.ratingText}:null,plan.yearFounded?{big:plan.yearFounded,small:'Year founded'}:null,place?{big:place,small:'Headquarters'}:null,{big:`${plan.services.length} services`,small:'Handled by one team'},plan.industries.length>=2?{big:`${plan.industries.length} industries`,small:'Industries we serve'}:null].filter(Boolean).slice(0,3);
 }
 function headline(home,rotator){
   let text=esc(home.headline);
