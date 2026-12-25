@@ -11,7 +11,9 @@ export function runwareConfig(){
  const enabled=read('RUNWARE_ENABLED')==='true',key=read('RUNWARE_API_KEY'),model=read('RUNWARE_MODEL_ID'),maximum=Number(read('RUNWARE_IMAGE_MAX_USD')||'.04');
  if(!Number.isFinite(maximum)||maximum<=0||maximum>.10)throw new Error('Runware image reservation must be greater than zero and at most $0.10');
  if(Object.keys(params).some(k=>!['width','height','steps','seed'].includes(k))||![params.width,params.height].every(n=>Number.isInteger(n)&&n>=128&&n<=1536&&n%16===0)||params.width*params.height>1572864||(params.steps!==undefined&&(!Number.isInteger(params.steps)||params.steps<1||params.steps>16)))throw new Error('Runware preview images are limited to 1.5MP, 16 steps, one output and no paid add-ons');
- return {enabled,key,model,maximum,params};
+ // With KEYPROXY_URL and KEYPROXY_TOKEN set, pictures go through KeyProxy (which holds the real key, logs and caps the spend).
+ const proxy=read('KEYPROXY_URL').replace(/\/$/,''),proxyToken=read('KEYPROXY_TOKEN'),viaProxy=Boolean(proxy&&proxyToken);
+ return {enabled,key:viaProxy?proxyToken:key,endpoint:viaProxy?proxy+'/runware/v1':'https://api.runware.ai/v1',model,maximum,params};
 }
 
 export async function generateHero(store,job,transport=fetch,download=safeFetch,signal,imageUpgrade=false){
@@ -21,7 +23,7 @@ export async function generateHero(store,job,transport=fetch,download=safeFetch,
  if(process.env.MODEL_CALLS_ENABLED==='false')throw Error('MODEL_CALLS_DISABLED: New image calls are blocked');
  const api=async task=>{
    if(signal?.aborted)throw new Error('CANCELLED: Stopped by user');
-   const response=await transport('https://api.runware.ai/v1',{method:'POST',headers:{Authorization:`Bearer ${cfg.key}`,'Content-Type':'application/json'},body:JSON.stringify([task]),signal:signal?AbortSignal.any([AbortSignal.timeout(90000),signal]):AbortSignal.timeout(90000)});
+   const response=await transport(cfg.endpoint||'https://api.runware.ai/v1',{method:'POST',headers:{Authorization:`Bearer ${cfg.key}`,'Content-Type':'application/json'},body:JSON.stringify([task]),signal:signal?AbortSignal.any([AbortSignal.timeout(90000),signal]):AbortSignal.timeout(90000)});
    const value=await response.json();if(!response.ok||value.errors?.length)throw new Error('Runware request failed: '+String(value.errors?.[0]?.message||response.status).replaceAll(cfg.key,'[redacted]'));return value.data||[];
  };
  let record=job.runwareTask;

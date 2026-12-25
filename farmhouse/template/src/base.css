@@ -1,4 +1,4 @@
-/* base.css: shared structure for WinTech partner concepts.
+/* base.css: shared structure for Channel Evolved partner concepts.
    Colors, fonts and shapes come ONLY from the tokens in brand.css. Never put a brand color here.
    Every text token must pass 4.5:1 on the surface it sits on (build.py checks the token pairs).
    Never fade text with opacity. Minimum font size is 13px everywhere. */

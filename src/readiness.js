@@ -24,5 +24,5 @@ export function localReadiness(signals,raw){
  const weights={seo:16,aeo:12,security:12,accessibility:10,content:8,trust:8,bestPractices:6,privacy:6,i18n:5};
  for(const c of Object.values(categories))c.score=Math.max(0,Math.min(100,c.score));
  const total=Object.values(weights).reduce((a,b)=>a+b,0),overall=Math.round(Object.entries(weights).reduce((n,[k,w])=>n+categories[k].score*w,0)/total);
- return {overall,categories,pending,label:'Local readiness',passMark:80,passed:overall>=80,explanation:'Applicable local checks only. Raw WinTech score remains separate; live HTTPS/performance and independent design/content review are not certified by this number.'};
+ return {overall,categories,pending,label:'Local readiness',passMark:80,passed:overall>=80,explanation:'Applicable local checks only. Raw Channel Evolved score remains separate; live HTTPS/performance and independent design/content review are not certified by this number.'};
 }

@@ -1,6 +1,6 @@
 # Partner site starter template
 
-The shared scaffolding for WinTech partner redesign concepts. The full process (research, art direction,
+The shared scaffolding for Channel Evolved partner redesign concepts. The full process (research, art direction,
 tools, images, gates, hosting) is in `C:\Users\SteveWinfiel_12vs805\Documents\WinTech-Site-Builder\partner-sites\PLAYBOOK.md`.
 Read that first.
 
@@ -31,7 +31,7 @@ py tools/build.py . --slug <slug>      # fails until every [[placeholder]] is fi
 | `tools/check-page.js` | Browser check: every text element's contrast (including over photos), size, labels, opacity, and overflow. | No |
 | `tools/check-reveal.js` | Scrolls like a visitor without forcing reveals, then lists any text still under full opacity. Run by live-check.js before check-page.js. | No |
 | `tools/live-check.js` | Headless Chrome runner for check-reveal.js and check-page.js at an exact width, plus every console error and warning. Use on the live URL at 375 and 1280; must print `RESULT: PASS`. | No |
-| `tools/scan.js` | WinTech Site Scanner wrapper. | No |
+| `tools/scan.js` | Channel Evolved Site Scanner wrapper. | No |
 | `tools/mapgen.py` | Service-area map from US states or counties. `py tools/mapgen.py --list 05` lists Arkansas county ids. | No |
 | `tools/fetch-fonts.sh` | Self-hosted woff2 plus license from Fontsource. | No |
 | `tools/deploy.sh` | Locked, verified deploy of one slug to wintechpartners.com. Only after Steve says yes. `--dry-run` touches nothing. | No |

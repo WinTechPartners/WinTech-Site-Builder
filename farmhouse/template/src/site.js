@@ -270,9 +270,20 @@ if (nav) addEventListener('scroll', () => nav.classList.toggle('scrolled', scrol
 })();
 
 /* Concept forms never submit: no action attribute (a mailto: action logs a Mixed Content warning on https),
-   so say so instead of failing silently. */
+   so say so instead of failing silently. A form with data-channel (leads switched on for a live site) posts its
+   fields as JSON to that one HTTPS endpoint with fetch, which the build gate checks. */
 {
-  $$('form.form').forEach(form => form.addEventListener('submit', ev => { ev.preventDefault();
+  $$('form.form').forEach(form => form.addEventListener('submit', async ev => { ev.preventDefault();
     let m = $('[role="status"]', form); if (!m){ m = document.createElement('p'); m.setAttribute('role', 'status'); m.className = 'note full'; form.append(m); }
-    m.textContent = form.dataset.previewMsg; }));
+    const url = form.dataset.channel;
+    if (!url){ m.textContent = form.dataset.previewMsg; return; }
+    const btn = $('button[type="submit"]', form); if (btn) btn.disabled = true;
+    m.textContent = form.dataset.sending;
+    try {
+      const body = Object.fromEntries(new FormData(form).entries()); body.page = location.pathname;
+      const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (!r.ok) throw new Error('send');
+      form.reset(); m.textContent = form.dataset.thanks;
+    } catch (e) { m.textContent = form.dataset.failed; if (btn) btn.disabled = false; }
+  }));
 }

@@ -1,11 +1,27 @@
-// Preview landing page: the WinTech panel beside the prospect's preview site.
+// Preview landing page: the Channel Evolved panel beside the prospect's preview site.
 (function(){
   var $=function(id){return document.getElementById(id);},token=location.pathname.split('/')[2]||'',info={domain:'your site',buyUrl:'',priceFrom:'$199'},december=new Date().getMonth()===11;
   $('waive').hidden=!december;
   fetch('/offer/view?token='+encodeURIComponent(token)).then(function(r){if(!r.ok)throw new Error('gone');return r.json();}).then(function(v){
     info=v;$('domain').textContent=v.domain;$('price').textContent=v.priceFrom;
-    if(v.founding){$('deal').hidden=false;$('dealTotal').textContent=v.founding.total;$('lead').textContent='';$('price').textContent=v.founding.price;$('regular').hidden=false;$('lock').hidden=false;$('regularPrice').textContent=v.priceFrom;$('waive').textContent='Waived for our first '+v.founding.total+' customers.';$('waive').hidden=false;}document.title='Preview for '+v.domain+' | WinTech Partners';
+    if(v.founding){$('deal').hidden=false;$('dealTotal').textContent=v.founding.total;$('lead').textContent='';$('price').textContent=v.founding.price;$('regular').hidden=false;$('lock').hidden=false;$('regularPrice').textContent=v.priceFrom;$('waive').textContent='Waived for our first '+v.founding.total+' customers.';$('waive').hidden=false;}document.title='Preview for '+v.domain+' | Channel Evolved';
     $('site').src=v.preview;$('open').href=v.preview;
+    // Three designs of the same site: one button each, and the frame and full-screen link follow the choice.
+    var opts=v.options||[v.preview];
+    var designs=v.designs||[],why=v.why||[];
+    function showPick(i){var d=designs[i]||{};$('pickName').textContent=opts.length>1?'Design '+(i+1):'This design';$('pickSummary').textContent=d.summary||'';$('pickReason').textContent=d.reason||'';$('pick').hidden=!(d.summary||d.reason);}
+    why.forEach(function(w){var li=document.createElement('li');li.textContent=w;$('why').appendChild(li);});
+    showPick(0);$('whyBox').hidden=!(why.length||designs.some(function(d){return d.summary||d.reason;}));
+    if(opts.length>1){
+      var group=$('opts'),buttons=[];
+      opts.forEach(function(url,i){
+        var b=document.createElement('button');b.type='button';b.textContent=String(i+1);b.setAttribute('aria-label','Design '+(i+1));b.setAttribute('aria-pressed',String(i===0));
+        b.addEventListener('click',function(){$('site').src=url;$('open').href=url;showPick(i);buttons.forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});});
+        buttons.push(b);group.appendChild(b);
+      });
+      group.hidden=false;
+      $('note').textContent=(opts.length===3?'Three':'Two')+' designs to choose from. Forms on it do not send anything.';
+    }
     $('redo').hidden=!v.canRedesign;
     if(v.special){$('specialText').textContent=v.special;$('special').hidden=false;}
   }).catch(function(){

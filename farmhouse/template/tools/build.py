@@ -98,6 +98,8 @@ for f, t in texts.items():
     if n: FAIL(f'{n} em/en dash(es) in {f}. Use commas, colons, periods or parentheses.')
     if not f.endswith('index.html') and '[[' in t: FAIL(f'unfilled [[placeholders]] in {f}')
 for t in ['eval(', 'new Function', 'fetch(', 'XMLHttpRequest', 'WebSocket', 'sendBeacon', 'import(']:
+    # The one allowed fetch is the channel lead form, which posts only to the https .../channel/v1/lead URL in form.dataset.channel (checked below).
+    if t == 'fetch(' and js.count('fetch(') == 1 and 'form.dataset.channel' in js: continue
     if t in js: FAIL(f'site.js uses {t} (blocked by CSP)')
 if re.search(r'url\(\s*["\']?https?:', css): FAIL('external url() in CSS (fonts and images must be self-hosted)')
 if '@import' in css: FAIL('@import in CSS')
@@ -147,6 +149,8 @@ for name, body in HP.items():
     for t in re.findall(r'<(?:script|img|source|video|audio|track)\b[^>]*\ssrc="https?:[^"]*"', body): FAIL(f'{tag}: external resource blocked by CSP: {t[:100]}')
     for t in ['<iframe', '<object', '<embed']:
         if t in body: FAIL(f'{tag}: {t}> is blocked by CSP')
+    for t in re.findall(r'data-channel="([^"]*)"', body):
+        if not re.match(r'https://[a-z0-9.-]+/channel/v1/lead$', t): FAIL(f'{tag}: data-channel must be an https .../channel/v1/lead URL: {t[:90]}')
     if re.search(r'<form\b[^>]*\saction=', body): FAIL(f'{tag}: form with an action (form-action none; a mailto: action logs a Mixed Content warning)')
 
     # Readable text: 13px minimum

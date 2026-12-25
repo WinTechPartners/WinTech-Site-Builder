@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {FRAMEWORKS,FRAMEWORK_IDS,fontFiles} from '../src/farmhouse-frameworks.js';
 import {buildTheme,brandCss,contrast} from '../src/farmhouse-theme.js';
-import {frameworkPool,assignFramework,FONTS} from '../src/farmhouse.js';
+import {frameworkPool,assignFramework,withVariety,FONTS} from '../src/farmhouse.js';
 
 // The same pairs build.py fails on, plus the Almanac ink band that build.py does not know about.
 const PAIRS=[['text','bg'],['muted','bg'],['accent','bg'],['link','bg'],['text','surface'],['muted','surface'],['accent','surface'],['link','surface'],['btn-ink','btn'],
@@ -31,8 +31,18 @@ test('brand.css carries the framework fonts and shapes, and every font file it n
 });
 test('frameworks rotate from the configured pool and survive a new store reader',()=>{
   const settings=new Map(),store={setting:(k,v)=>v===undefined?settings.get(k):settings.set(k,v)};
-  assert.deepEqual(frameworkPool({}),FRAMEWORK_IDS);
+  assert.deepEqual(frameworkPool({}),['farmhouse'],'parked: new sites are classic Farmhouse unless switched on');
+  assert.deepEqual(frameworkPool({FARMHOUSE_FRAMEWORKS:'nope'}),['farmhouse']);
+  assert.deepEqual(frameworkPool({FARMHOUSE_FRAMEWORKS:'all'}),FRAMEWORK_IDS);
+  assert.equal(assignFramework(store,{}),'farmhouse');assert.equal(assignFramework(store,{}),'farmhouse');settings.clear();
   assert.deepEqual(frameworkPool({FARMHOUSE_FRAMEWORKS:'ledger, nope, almanac,ledger'}),['ledger','almanac']);
   const env={FARMHOUSE_FRAMEWORKS:'ledger,almanac,nightshift'};
   assert.deepEqual([1,2,3,4].map(()=>assignFramework(store,env)),['ledger','almanac','nightshift','ledger']);
+});
+
+test('modules, floor plans and controls are parked: a rotation design is untouched unless FARMHOUSE_VARIETY is on',()=>{
+  const d={hero:1,services:2};
+  assert.deepEqual(withVariety(d,5,{}),d);assert.deepEqual(withVariety(d,5,{FARMHOUSE_VARIETY:'off'}),d);
+  const on=withVariety(d,5,{FARMHOUSE_VARIETY:'on'});
+  assert.ok(Array.isArray(on.modules)&&on.floorplan&&on.control&&on.hero===1);
 });

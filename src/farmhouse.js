@@ -14,7 +14,9 @@ import {buildTheme} from './farmhouse-theme.js';
 import {FRAMEWORKS,FRAMEWORK_IDS} from './farmhouse-frameworks.js';
 import {dealModules} from './farmhouse-modules.js';
 import {dealFloorplan,dealControl} from './farmhouse-floorplans.js';
-import {renderSite,dealDesign,completeCopy,imageSlots,guardNumbers,corpusOf,clean,stripDashes,kebab} from './farmhouse-render.js';
+import {leadEndpoint} from './channel.js';
+import {chooseDesigns,siteReasons} from './design-choice.js';
+import {renderSite,dealDesign,nextDesign,completeCopy,imageSlots,guardNumbers,corpusOf,clean,stripDashes,kebab} from './farmhouse-render.js';
 import {generateImage,validCities,buildMap,STATES} from './farmhouse-assets.js';
 import {reviewSite,codeChecks} from './farmhouse-qa.js';
 import {ownerAnswers,answersText} from './offer-answers.js';
@@ -65,11 +67,20 @@ export function assignBuilder(store,models){
   const n=Number(store.setting('farmhouse-builder-next')||0);
   for(let i=0;i<models.length;i++){const m=models[(n+i)%models.length];if(m.usable){store.setting('farmhouse-builder-next',String((n+i+1)%models.length));return m.id;}}
 }
-// Frameworks in rotation come from FARMHOUSE_FRAMEWORKS (comma list), default all of them. The next one is kept
-// in the settings table, so consecutive sites get different looks and the order survives restarts.
+// PARKED: new sites are classic Farmhouse. The other frameworks (ledger, almanac, nightshift) stay in the code and
+// can be switched back on with FARMHOUSE_FRAMEWORKS (a comma list, or "all"). The next one is kept in the settings
+// table, so consecutive sites get different looks and the order survives restarts.
 export function frameworkPool(env=process.env){
-  const wanted=String(env.FARMHOUSE_FRAMEWORKS||'').split(',').map(s=>s.trim().toLowerCase()).filter(id=>FRAMEWORKS[id]);
-  return wanted.length?[...new Set(wanted)]:FRAMEWORK_IDS;
+  const raw=String(env.FARMHOUSE_FRAMEWORKS||'').trim().toLowerCase();
+  if(raw==='all')return FRAMEWORK_IDS;
+  const wanted=raw.split(',').map(s=>s.trim()).filter(id=>FRAMEWORKS[id]);
+  return wanted.length?[...new Set(wanted)]:['farmhouse'];
+}
+// PARKED: motion modules, floor plans and calculator controls are added to a rotation design only when
+// FARMHOUSE_VARIETY is on. Off (the default) leaves the design exactly as dealDesign made it.
+export function withVariety(design,n,env=process.env){
+  if(!/^(1|on|true|yes)$/i.test(String(env.FARMHOUSE_VARIETY||'').trim()))return design;
+  return {...design,mix:n,modules:dealModules(n),floorplan:dealFloorplan(n),control:dealControl(n)};
 }
 export function assignFramework(store,env=process.env){
   const pool=frameworkPool(env),n=Number(store.setting('farmhouse-framework-next')||0);
@@ -210,7 +221,14 @@ export class FarmhouseBuilder{
   constructor(store,router,deps={}){
     this.store=store;this.router=router;this.busy=false;this.current=null;
     this.research=deps.research||defaultResearch;this.models=deps.models||(()=>builderModels());this.build=deps.build||runBuild;this.fetcher=deps.fetcher||safeFetch;this.transport=deps.transport||fetch;this.map=deps.map||buildMap;this.capture=deps.capture||captureViews;
-    for(const job of store.fhList())if(RUNNING.includes(job.state)){job.state='failed';job.error='Interrupted by a restart. Retry continues from the saved research and files on the same budget.';store.fhSave(job);}
+    for(const job of store.fhList()){
+      if(RUNNING.includes(job.state)){job.state='failed';job.error='Interrupted by a restart. Retry continues from the saved research and files on the same budget.';store.fhSave(job);}
+      // A build a customer asked for resumes by itself after a restart (up to three times) instead of waiting for a person.
+      if(job.request&&!job.delivered&&job.state==='failed'&&/Interrupted by a restart/.test(job.error||'')&&(job.restartResumes||0)<3){
+        job.restartResumes=(job.restartResumes||0)+1;job.state='queued';job.cancelRequested=false;job.error=null;store.fhEvent(job,'Resumed after a restart');
+        console.log(`[offer] ${job.domain}: resumed after a restart`);
+      }
+    }
   }
   enqueue(entries){
     const cap=Math.min(900000,Math.max(1000,Math.round(Number(process.env.FARMHOUSE_BUDGET_USD||BUDGET_MICRO/1e6)*1e6)));
@@ -239,7 +257,7 @@ export class FarmhouseBuilder{
     if(!builderIds().length)return;
     this.busy=true;this.current=job;
     try{await this.run(job);}
-    catch(e){job.state=job.cancelRequested||/CANCELLED/.test(e.message)?'cancelled':'failed';job.error=String(e.message).slice(0,800);this.event(job,job.state==='cancelled'?'Stopped by you':'Stopped',job.error);}
+    catch(e){job.state=job.cancelRequested||/CANCELLED/.test(e.message)?'cancelled':'failed';job.error=String(e.message).slice(0,800);this.event(job,job.state==='cancelled'?'Stopped by you':'Stopped',job.error);console.error(`[offer] ${job.domain}: build ${job.state}: ${job.error.slice(0,300)}`);}
     finally{this.busy=false;this.current=null;}
   }
   async ask(job,purpose,messages,maxTokens){
@@ -334,7 +352,7 @@ export class FarmhouseBuilder{
     job.state='illustrating';
     for(const slot of imageSlots(plan,completeCopy(plan,copy),MAX_IMAGES)){
       this.checkpoint(job);this.event(job,'Creating photo: '+slot.key);
-      try{const made=await generateImage(this.store,job,slot,keep,{transport:this.transport,download:this.fetcher});if(made)images[slot.key]=made;else break;}
+      try{const made=await generateImage(this.store,job,slot,keep,{transport:this.transport,download:this.fetcher});if(made)images[slot.key]=made;else{this.event(job,'Photos are switched off','RUNWARE_ENABLED is not true, so this site is built without photos');break;}}
       catch(e){if(/CANCELLED/.test(e.message))throw e;this.event(job,'Photo skipped: '+slot.key,e.message);if(/BUDGET_CAP|BILLING_ANOMALY|MODEL_CALLS_DISABLED|RUNWARE_SETUP_REQUIRED/.test(e.message))break;}
     }
     for(const made of Object.values(images))fs.copyFileSync(path.join(keep,made.file),path.join(imgDir,made.file));
@@ -343,10 +361,18 @@ export class FarmhouseBuilder{
     const hasMap=plan.cities.length?await this.map(TEMPLATE,path.join(src,'partials'),plan,python):false;
     if(plan.cities.length&&!hasMap)this.event(job,'Service-area map skipped','mapgen.py did not produce the map');
     // Each site is dealt its own mix of module versions; the one before it never has the same hero.
-    if(!job.design){const n=this.store.fhList().filter(j=>j.design).length;job.design={...dealDesign(n),mix:n,modules:dealModules(n),floorplan:dealFloorplan(n),control:dealControl(n)};}
+    if(!job.design){
+      const n=this.store.fhList().filter(j=>j.design).length;
+      // A prospect's three designs are picked for this partner, each with one reason drawn from its own facts. Anyone else gets the rotation.
+      if(job.request){
+        this.event(job,'Choosing three designs for this partner');
+        const {chosen,designs}=await chooseDesigns((system,user)=>this.ask(job,'Farmhouse design choice',[{role:'system',content:system},{role:'user',content:JSON.stringify(user)}],2000),job,plan,copy,n);
+        job.designs=designs;job.design=designs[0].design;this.event(job,chosen?'Designs chosen for this partner':'Designs dealt from the rotation',designs.map(d=>d.summary).join(' | '));
+      }else job.design=withVariety(dealDesign(n),n);
+    }
     for(let round=0;round<2;round++){
       this.checkpoint(job);job.state=round?'repairing':'building';this.event(job,round?'Rebuilding with plain copy':'Running build.py gates');
-      const make=async()=>{const site=renderSite({plan:{...plan,logo},copy:completeCopy(plan,round?{images:copy.images}:copy),images,theme,hasMap,design:job.design});for(const font of site.fontFiles)for(const f of [font,font.replace(/\.woff2$/,'-OFL.txt')])if(fs.existsSync(path.join(FONTS,f)))fs.copyFileSync(path.join(FONTS,f),path.join(src,'fonts',f));for(const [name,text] of Object.entries(site.files))fs.writeFileSync(path.join(src,name),text);return {site,result:await this.build(dir,job.slug)};};
+      const make=async(design=job.design)=>{const site=renderSite({plan:{...plan,logo,...(job.features?.leads?{channel:{endpoint:leadEndpoint()}}:{})},copy:completeCopy(plan,round?{images:copy.images}:copy),images,theme,hasMap,design});for(const font of site.fontFiles)for(const f of [font,font.replace(/\.woff2$/,'-OFL.txt')])if(fs.existsSync(path.join(FONTS,f)))fs.copyFileSync(path.join(FONTS,f),path.join(src,'fonts',f));for(const [name,text] of Object.entries(site.files))fs.writeFileSync(path.join(src,name),text);return {site,result:await this.build(dir,job.slug)};};
       const {site,result}=await make();
       job.gate={passed:result.passed,fails:result.fails.slice(0,40),warns:result.warns.slice(0,20),summary:result.summary,round,at:new Date().toISOString()};
       job.pages=site.pages;job.photos=Object.keys(images).length;
@@ -393,6 +419,19 @@ export class FarmhouseBuilder{
           }
         }catch(e){if(/CANCELLED/.test(e.message))throw e;this.event(job,'Visual check skipped',e.message);}
         // A requested site is always sent once the automation is done. When findings remain, the prospect gets one friendly line asking for a look. The reviewer's own wording never reaches them.
+        // A prospect gets three designs of the same checked site to choose from: the same pages and words, the next version of every module.
+        // Each one must pass the build gates on its own; one that does not is left out. The text was already checked, so no model is called.
+        job.options=[1];fs.rmSync(file('options'),{recursive:true,force:true});
+        if(job.request){
+          let design=job.design;
+          for(let n=2;n<=3;n++){
+            this.checkpoint(job);design=job.designs?.[n-1]?.design||nextDesign(design);this.event(job,`Building design option ${n}`);
+            if((await make(design)).result.passed){fs.cpSync(file('out/desktop'),file(`options/${n}`),{recursive:true});job.options.push(n);}
+            else this.event(job,`Design option ${n} left out`,'It did not pass the build gates');
+          }
+          if(!(await make()).result.passed)throw new Error('BUILD_GATES_FAILING: the first design no longer builds');
+        }
+        job.why=siteReasons(plan,copy,{colors,answers:job.request?.answers,photos:Object.keys(images).length});
         const open=job.request&&!job.qa.passed?['A few details are worth a quick look from you before this goes live, and we are happy to adjust any of them.']:[];
         const seen=new Set();job.guesses=[...guesses,...open].filter(g=>{const k=g.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();return k&&!seen.has(k)&&seen.add(k);}).slice(-6);
         job.state='ready';

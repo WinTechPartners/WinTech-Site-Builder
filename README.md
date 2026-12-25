@@ -1,6 +1,6 @@
-# WinTech Preview Studio
+# Channel Evolved Preview Studio
 
-A Node 24 application that takes a public company URL through public research, sourced company-voice extraction, distinctive website generation, automatic factual and browser checks, WinTech scoring, and bounded repairs. No person approves intermediate steps.
+A Node 24 application that takes a public company URL through public research, sourced company-voice extraction, distinctive website generation, automatic factual and browser checks, Channel Evolved scoring, and bounded repairs. No person approves intermediate steps.
 
 ## Start
 
@@ -31,7 +31,7 @@ The crawler reads the homepage and at most eight selected company pages; linked 
 
 Source images are downloaded with network/address checks and converted to smaller WebP assets when the browser is available. Original company photography remains separate from clearly conceptual generated artwork; no fabricated evidence or badges are added. All downloaded assets originate from public company pages; customer approval/licensing still belongs in the later paid production process.
 
-## WinTech integration and first-pass requirements
+## Channel Evolved integration and first-pass requirements
 
 Each model entry also has a `reasoning` setting. The supplied configuration disables reasoning for optional-reasoning builders and retains low reasoning for the mandatory-reasoning model. Responses stream with final usage reporting, avoiding long silent-response header timeouts. `BUILD_MAX_TOKENS` and `MODEL_TIMEOUT_MS` are configurable in `.env`; their reservations still fall under the immutable $0.50 per-company cap.
 
@@ -46,7 +46,7 @@ Checks run before any link is marked ready:
 - Applicable local readiness >=80, with hard failures for broken HTML, links, images and measured readability. No word-count, HowTo, demo-form, tracking or translation quota.
 - Independent copy check flags no unsupported claims or material voice departures.
 - CSS-token similarity to earlier successful previews <=0.90. This is a cheap similarity heuristic, not a guarantee of visual originality.
-- External WinTech scans are explicitly separate from free local repair cycles. Their accepted overall pass mark is 80.
+- External Channel Evolved scans are explicitly separate from free local repair cycles. Their accepted overall pass mark is 80.
 
 The first build's score is saved separately from repaired results. Privacy, analytics and language scores are reported honestly: no fake translations, unnecessary pixels, sham consent or irrelevant HowTo schema is inserted to inflate them. The scanner rewards these optional features, so not every legitimate preview can reach 95 overall.
 
@@ -105,7 +105,7 @@ Premium workflow verification: all prospect pages are checked at 390, 768 and 14
 
 ## Automatic public previews
 
-The existing WinTech website serves /ws/<stable-partner-name> and /ws/list. The list contains partner, city, state, current URL and new URL. Names are persisted and collision-safe; unavailable source-backed locations remain blank. Preview pages are public but noindexed. Only rendered pages, local images, licensed fonts, public directory metadata and the no-submission form controller are exported; credentials, model logs and management endpoints stay local.
+The existing Channel Evolved website serves /ws/<stable-partner-name> and /ws/list. The list contains partner, city, state, current URL and new URL. Names are persisted and collision-safe; unavailable source-backed locations remain blank. Preview pages are public but noindexed. Only rendered pages, local images, licensed fonts, public directory metadata and the no-submission form controller are exported; credentials, model logs and management endpoints stay local.
 
 Set PUBLIC_SITE_ORIGIN, PUBLIC_SITE_CHECKOUT (the existing website checkout), PUBLIC_RAILWAY_SCRIPT (the authenticated Railway CLI JavaScript entry), the explicit project/service/environment IDs and PUBLIC_PUBLISH_ENABLED=true. The website app requires serve-handler 6.1.7. The exporter installs hosting/static-server.mjs as app/server.mjs and changes its start script, retaining the existing main-site SPA fallback outside /ws.
 
@@ -172,7 +172,7 @@ Farmhouse is now one of four frameworks. All four use the same pages, modules, r
 | `almanac` | Warm editorial: cream paper, Newsreader serif headlines, italic accents, one ink-dark band. | Long-established, relationship-driven, family-owned or community-rooted partners. |
 | `nightshift` | Dark and precise: near-black throughout, Space Grotesk, hairline borders, one bright accent on a capsule button. | Security and SOC focused partners, cloud and engineering shops, younger brands. |
 
-New sites are dealt frameworks in rotation from `FARMHOUSE_FRAMEWORKS` (blank means all four). A `queue.json` entry can name one with `"framework"`. A site built before frameworks existed keeps Farmhouse, so a rebuild never changes a look a prospect has already seen. Fonts are self-hosted from `farmhouse/fonts` (SIL OFL, licenses beside each file) and only the ones a site uses are copied into it.
+**Parked:** new sites are classic Farmhouse. The other frameworks stay in the code; set `FARMHOUSE_FRAMEWORKS` to a comma list (or `all`) to deal them in rotation again. A `queue.json` entry can name one with `"framework"`. A site built before frameworks existed keeps Farmhouse, so a rebuild never changes a look a prospect has already seen. Fonts are self-hosted from `farmhouse/fonts` (SIL OFL, licenses beside each file) and only the ones a site uses are copied into it.
 
 `node farmhouse/preview/render-sample.mjs <framework>` renders a fictional sample partner in that framework and runs `build.py`, with no model or image calls.
 
@@ -184,7 +184,7 @@ Frameworks change the paint; motion modules change the furniture. `src/farmhouse
 
 Some modules stand in for a built-in section (bento, switcher or rail for services; sticky story or flip cards for why us; scroll timeline for getting started; industry finder for who we serve; quote spotlight for reviews). A stand-in keeps the built-in section id, so nav links and gates still work. The rest are added between sections.
 
-New sites get a mix from `dealModules(n)`, which rotates so neighbouring sites look different, and a redesign deals the next mix. Sites built before modules existed have no `design.modules` and render exactly as before. To look through every module on one page:
+**Parked, off unless `FARMHOUSE_VARIETY=on`.** New sites would get a mix from `dealModules(n)`, which rotates so neighbouring sites look different, and a redesign deals the next mix. Sites built before modules existed have no `design.modules` and render exactly as before. To look through every module on one page:
 
 ```
 MODULES=all node farmhouse/preview/render-sample.mjs nightshift
@@ -204,4 +204,4 @@ A framework is the paint and a module is the furniture; a floor plan is where th
 
 The calculator's inputs also change shape: sliders, knobs, steppers or preset chips. The real range inputs stay in the page for keyboards and screen readers.
 
-Every plan is progressive: without JavaScript (and, for Beach House, with reduced motion or on a phone) the page falls back to the stacked layout, so content and `build.py` never depend on it. New sites are dealt `design.floorplan` and `design.control` (neighbours never share a plan), a redesign moves to the next one, and older sites without those keys are unchanged. `test/floorplans.test.js` runs every plan through `build.py`.
+Every plan is progressive: without JavaScript (and, for Beach House, with reduced motion or on a phone) the page falls back to the stacked layout, so content and `build.py` never depend on it. **Parked, off unless `FARMHOUSE_VARIETY=on`.** When on, new rotation sites are dealt `design.floorplan` and `design.control` (neighbours never share a plan), a redesign moves to the next one, and older sites without those keys are unchanged. `test/floorplans.test.js` runs every plan through `build.py`.

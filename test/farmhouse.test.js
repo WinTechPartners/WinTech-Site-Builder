@@ -69,6 +69,19 @@ test('a site runs research to gates on its rotated builder, falls back on a prov
       assert.ok(files['llms.txt'].includes('llms-full.txt')&&files['llms.txt'].includes('data.json')&&files['llms-full.txt'].startsWith('# '+plan.partnerName));
       const shown=data.services.filter(s=>s.description);assert.equal((files['pages/services.html'].match(/"@type": "Service"/g)||[]).length,shown.length,'one Service entry per service shown');
       for(const s of shown)assert.ok(files['pages/services.html'].includes(s.description.replace(/&/g,'&amp;').replace(/"/g,'&quot;')),'schema and facts use the words the page shows');
+      if(plan.cities.length||plan.address.city){
+        assert.ok(files['pages/service-area.html'],'a Cities we serve page is built');assert.ok(files['partials/footer.html'].includes('{{U:service-area}}'),'the footer links to it');
+        const cityPages=Object.keys(files).filter(f=>/^pages\/[a-z0-9-]+-[a-z]{2}\.html$/.test(f));assert.ok(cityPages.length>=1,'each city gets its own page');
+        for(const f of cityPages)assert.ok(files[f].includes('"FAQPage"')&&files[f].includes('<h1>IT services in '),f);
+      }
+    }
+    {
+      const args={copy,images:{},theme:buildTheme(plan.colors),hasMap:false,design:{}};
+      const off=render({plan,...args}).files,on=render({plan:{...plan,channel:{endpoint:'https://sitebuilder.example.com/channel/v1/lead'}},...args}).files;
+      for(const f of ['index.html','pages/contact.html']){
+        assert.ok(off[f].includes('data-preview-msg=')&&!off[f].includes('data-channel='),f+': without leads the form stays preview-only');
+        assert.ok(on[f].includes('data-channel="https://sitebuilder.example.com/channel/v1/lead"')&&!on[f].includes('data-preview-msg='),f+': with leads the form posts to the Channel Services origin');
+      }
     }
     for(const v of [1,2]){
       const page=render({plan,copy,images:{},theme:buildTheme(plan.colors),hasMap:false,design:Object.fromEntries(DESIGN_KEYS.map(k=>[k,v]))}).files['index.html'];
@@ -92,23 +105,47 @@ test('a budget stop is not retried on another builder',async()=>{
 });
 
 // Public offer page: limits, waiting list, QA hold and the email guard.
-const {requestSite,promoteWaiting,deliverable,deliverPending,publicStatus}=await import('../src/offer.js');
+const {emailMatchesSite,requestSite,promoteWaiting,deliverable,deliverPending,publicStatus}=await import('../src/offer.js');
 const quiet={capture:async()=>[],research:async()=>researchFixture,models:async()=>[{id:'a/1',slot:1,usable:true,input:1,output:1},{id:'b/2',slot:2,usable:true,input:1,output:1}],fetcher:async()=>({url:'https://example.org/',text:''}),build:async()=>({passed:true,fails:[],warns:[],summary:[]})};
 test('one site per domain, the daily total is capped, and the rest wait until the allowance opens',()=>{
   const store=new Store(':memory:'),fh=new FarmhouseBuilder(store,{resume(){},cancel(){}},quiet),day1=new Date('2026-12-10T15:00:00Z');
   assert.throws(()=>requestSite(fh,store,{email:'nope',domain:'one.example.com',visitor:'v1'},day1),/valid email/);
   assert.throws(()=>requestSite(fh,store,{email:'a@one.example.com',domain:'not a domain',visitor:'v1'},day1),/website address/);
+  assert.throws(()=>requestSite(fh,store,{email:'someone@gmail.com',domain:'one.example.com',visitor:'v1'},day1),/work email at one\.example\.com/,'a mismatched email is refused with a reason');
+  assert.equal(emailMatchesSite('Steve.Winfield@WinTechPartners.com','any.example.org'),true,'staff addresses pass for any site');
+  assert.equal(emailMatchesSite('it@mail.one.example.com','one.example.com'),true,'a subdomain email matches');
   const first=requestSite(fh,store,{email:'a@one.example.com',domain:'https://www.one.example.com/about',visitor:'v1'},day1);
   assert.equal(first.status,'building');assert.equal(store.fhGet(first.id).state,'queued');assert.equal(store.fhGet(first.id).domain,'one.example.com');
-  const second=requestSite(fh,store,{email:'a@one.example.com',domain:'two.example.com',visitor:'v9'},day1);
-  assert.equal(second.status,'building','the same person may request a second domain the same day');
-  assert.equal(requestSite(fh,store,{email:'b@x.example.com',domain:'one.example.com',visitor:'v2'},day1).id,null,'another person never gets a handle on an existing domain');
-  for(let i=0;i<48;i++)assert.equal(requestSite(fh,store,{email:`p${i}@x.example.com`,domain:`site${i}.example.com`,visitor:'w'+i},day1).status,'building');
-  const over=requestSite(fh,store,{email:'late@x.example.com',domain:'late.example.com',visitor:'late'},day1);
+  const second=requestSite(fh,store,{email:'steve.winfield@wintechpartners.com',domain:'two.example.com',visitor:'v9'},day1);
+  assert.equal(second.status,'building','staff may request any domain the same day');
+  assert.equal(requestSite(fh,store,{email:'b@one.example.com',domain:'one.example.com',visitor:'v2'},day1).id,null,'another person never gets a handle on an existing domain');
+  // Asking again for a built site sends the link again instead of doing nothing.
+  const built=store.fhGet(first.id);built.state='ready';built.delivered={at:'2026-12-10T00:00:00Z'};store.fhSave(built);
+  const stopped=store.fhGet(first.id);stopped.state='failed';stopped.delivered=null;stopped.error='x';store.fhSave(stopped);
+  requestSite(fh,store,{email:'a@one.example.com',domain:'one.example.com',visitor:'v1'},day1);
+  assert.equal(store.fhGet(first.id).state,'queued','the same person asking again restarts a stopped build');
+  const back=store.fhGet(first.id);back.state='ready';back.delivered={at:'2026-12-10T00:00:00Z'};store.fhSave(back);
+  assert.equal(requestSite(fh,store,{email:'a@one.example.com',domain:'one.example.com',visitor:'v1'},day1).id,first.id);
+  assert.equal(store.fhGet(first.id).delivered,null,'the same person asking again gets the link sent again');
+  assert.equal(deliverable(store.fhGet(first.id)),true);
+  store.fhCreate({id:'55555555-5555-4555-8555-555555555555',token:'cd'.repeat(24),slug:'staff-built',name:'Staff',domain:'staffbuilt.example.com',state:'ready',events:[],preview:'/fh/x/'});
+  requestSite(fh,store,{email:'o@staffbuilt.example.com',domain:'staffbuilt.example.com',visitor:'v5'},day1);
+  assert.equal(store.fhGet('55555555-5555-4555-8555-555555555555').request.email,'o@staffbuilt.example.com','a site built earlier by staff is delivered to the person who asks for it');
+  assert.equal(deliverable(store.fhGet('55555555-5555-4555-8555-555555555555')),true);
+  for(let i=0;i<48;i++)assert.equal(requestSite(fh,store,{email:`p${i}@site${i}.example.com`,domain:`site${i}.example.com`,visitor:'w'+i},day1).status,'building');
+  const over=requestSite(fh,store,{email:'late@late.example.com',domain:'late.example.com',visitor:'late'},day1);
   assert.equal(over.status,'waitlist','the 51st build of the day waits');assert.equal(publicStatus(store.fhGet(over.id)),'waitlist');
   assert.equal(promoteWaiting(store,day1).length,0,'nothing starts while the day is full');
   const promoted=promoteWaiting(store,new Date('2026-12-11T00:05:00Z')).map(j=>j.domain);
   assert.deepEqual(promoted,['late.example.com']);assert.equal(store.fhGet(over.id).state,'queued');
+});
+test('a requested build interrupted by a restart resumes by itself, a staff build does not',()=>{
+  const store=new Store(':memory:');const base={token:'ab'.repeat(24),name:'N',events:[],preview:'/fh/x/'};
+  store.fhCreate({...base,id:'66666666-6666-4666-8666-666666666666',slug:'a',domain:'a.example.com',state:'building',request:{email:'o@a.example.com'}});
+  store.fhCreate({...base,id:'77777777-7777-4777-8777-777777777777',slug:'b',domain:'b.example.com',state:'building'});
+  new FarmhouseBuilder(store,{extraModels:null,resume(){},cancel(){},async call(){return {};}},quiet);
+  assert.equal(store.fhGet('66666666-6666-4666-8666-666666666666').state,'queued','the customer build resumes');
+  assert.equal(store.fhGet('77777777-7777-4777-8777-777777777777').state,'failed','a staff build waits for a person');
 });
 test('QA findings are fixed with best guesses that the email lists; a site that stays blocked is still sent, with the open findings as notes',async()=>{
   const store=new Store(':memory:');const blocked={pass:false,issues:[{severity:'block',page:'home',text:'Invented award'}]};let verdict=blocked,fixable=false,repairs=0;
@@ -122,13 +159,13 @@ test('QA findings are fixed with best guesses that the email lists; a site that 
   const slug='qa-fixture-'+process.pid,dir=path.join(WORK,slug);fs.rmSync(dir,{recursive:true,force:true});
   const page='<main>'+['top','services','calc','start','advantage','contact-cta','heroCanvas'].map(id=>`<section id="${id}">`).join('')+' word'.repeat(300)+'</main>';
   const fh=new FarmhouseBuilder(store,router,{...quiet,build:async()=>{fs.mkdirSync(path.join(dir,'out/desktop/img'),{recursive:true});fs.writeFileSync(path.join(dir,'out/desktop/index.html'),page);for(const f of ['hero.webp','start.webp','about.webp'])fs.writeFileSync(path.join(dir,'out/desktop/img',f),'x');return {passed:true,fails:[],warns:[],summary:[]};}});
-  const {id}=requestSite(fh,store,{email:'owner@qa.example.com',domain:slug+'.example.com',visitor:'v'});
+  const {id}=requestSite(fh,store,{email:'owner@'+slug+'.example.com',domain:slug+'.example.com',visitor:'v'});
   await fh.tick();
   let job=store.fhGet(id);assert.equal(job.state,'ready',job.error);assert.equal(job.qa.passed,false);assert.equal(repairs,2,'two rounds of fixes are tried');assert.equal(deliverable(job),true,'no person is waited on');assert.equal(publicStatus(job),'review');
   const sent=[];process.env.RESEND_API_KEY='re_test';process.env.RESEND_FROM='Sites <sites@example.com>';
   const mail=async(url,init)=>{sent.push(JSON.parse(init.body));return {ok:true,async json(){return {id:'mail-1'};}};};
   await deliverPending(store,mail);await deliverPending(store,mail);
-  assert.equal(sent.length,1,'exactly one email is sent');assert.match(sent[0].text,/worth a quick look from you/);assert.ok(!sent[0].text.includes('Invented award'),'the reviewer wording never reaches the prospect');assert.ok(sent[0].text.includes('/v/'+job.token+'#buy')&&sent[0].html.includes('/v/'+job.token+'#meet'),'the email links to buying and to a meeting');assert.deepEqual(sent[0].to,['owner@qa.example.com']);assert.ok(sent[0].text.includes('/v/'+job.token),'the email links to the landing page');
+  assert.equal(sent.length,1,'exactly one email is sent');assert.match(sent[0].text,/worth a quick look from you/);assert.ok(!sent[0].text.includes('Invented award'),'the reviewer wording never reaches the prospect');assert.ok(sent[0].text.includes('/v/'+job.token+'#buy')&&sent[0].html.includes('/v/'+job.token+'#meet'),'the email links to buying and to a meeting');assert.deepEqual(sent[0].to,['owner@'+slug+'.example.com']);assert.ok(sent[0].text.includes('/v/'+job.token),'the email links to the landing page');
   assert.equal(publicStatus(store.fhGet(id)),'sent');
   verdict=blocked;fixable=true;job=store.fhGet(id);job.state='queued';job.delivered=null;job.delivery=null;store.fhSave(job);await fh.tick();
   job=store.fhGet(id);assert.equal(job.state,'ready');assert.equal(deliverable(job),true,'a site fixed by best guesses is deliverable without a person');
@@ -162,7 +199,7 @@ test('the owner\'s answers shape the copy, count as a source for QA, and can reb
   const slug='lens-fixture-'+process.pid,dir=path.join(WORK,slug);fs.rmSync(dir,{recursive:true,force:true});
   const page='<main>'+['top','services','calc','start','advantage','contact-cta','heroCanvas'].map(id=>`<section id="${id}">`).join('')+' word'.repeat(300)+'</main>';
   const fh=new FarmhouseBuilder(store,router,{...quiet,build:async()=>{fs.mkdirSync(path.join(dir,'out/desktop/img'),{recursive:true});fs.writeFileSync(path.join(dir,'out/desktop/index.html'),page);for(const f of ['hero.webp','start.webp','about.webp'])fs.writeFileSync(path.join(dir,'out/desktop/img',f),'x');return {passed:true,fails:[],warns:[],summary:[]};}});
-  const now=new Date('2026-12-10T15:00:00Z'),{id}=requestSite(fh,store,{email:'owner@lens.example.com',domain:slug+'.example.com',visitor:'v3',answers:{why:'We started to help dentists stop losing patient files.'}},now);
+  const now=new Date('2026-12-10T15:00:00Z'),{id}=requestSite(fh,store,{email:'owner@'+slug+'.example.com',domain:slug+'.example.com',visitor:'v3',answers:{why:'We started to help dentists stop losing patient files.'}},now);
   await fh.tick();
   let job=store.fhGet(id);assert.equal(job.state,'ready',job.error);
   assert.deepEqual(seen.copy[0],[{question:'Why did you start this business?',answer:'We started to help dentists stop losing patient files.'}],'the copywriter is given the owner\'s answer');
@@ -195,14 +232,53 @@ test('the visual check sends screenshots to an image model, swaps a logo that do
     fetcher:async url=>/logo\.png$/.test(url)?{url,type:'image/png',bytes:png}:{url:'https://example.org/',text:''},
     capture:async()=>[{name:'desktop',data:'data:image/jpeg;base64,AAAA'},{name:'phone',data:'data:image/jpeg;base64,BBBB'}],
     build:async()=>{builds++;fs.mkdirSync(path.join(dir,'out/desktop/img'),{recursive:true});fs.writeFileSync(path.join(dir,'out/desktop/index.html'),page);for(const f of ['hero.webp','start.webp','about.webp'])fs.writeFileSync(path.join(dir,'out/desktop/img',f),'x');return {passed:true,fails:[],warns:[],summary:[]};}});
-  const {id}=requestSite(fh,store,{email:'owner@vision.example.com',domain:slug+'.example.com',visitor:'v2'});
+  const {id}=requestSite(fh,store,{email:'owner@'+slug+'.example.com',domain:slug+'.example.com',visitor:'v2'});
   await fh.tick();
   const job=store.fhGet(id);assert.equal(job.state,'ready',job.error);assert.equal(deliverable(job),true,'visual findings never block a site');
   assert.deepEqual(calls,[{model:'c/3',images:2}],'the check uses an image model other than the builder');
-  assert.equal(job.vision.issues.length,2,'a finding with no text is dropped');assert.deepEqual(job.vision.fixed,['logo']);assert.equal(builds,2,'the site is rebuilt once with the lettermark');
+  assert.equal(job.vision.issues.length,2,'a finding with no text is dropped');assert.deepEqual(job.vision.fixed,['logo']);assert.equal(builds,5,'rebuilt once with the lettermark, then two more designs, then the first design again');
+  assert.deepEqual(job.options,[1,2,3],'the prospect gets three designs');for(const n of [2,3])assert.ok(fs.existsSync(path.join(dir,'options',String(n),'index.html')),`design ${n} is kept`);
   assert.ok(job.guesses.some(g=>/lettermark/.test(g)),'the prospect is told about the logo');
   const built=fs.readdirSync(path.join(dir,'src'),{recursive:true}).filter(f=>String(f).endsWith('.html'));
   assert.ok(built.length&&!built.some(f=>fs.readFileSync(path.join(dir,'src',String(f)),'utf8').includes('class="logo-real"')),'no page uses the downloaded logo any more');
+  fs.rmSync(dir,{recursive:true,force:true});
+});
+// Three designs: an option that fails the build gates is left out, and only the options that exist are served.
+test('a requested site comes with up to three designs; one that fails the gates is left out',async()=>{
+  const store=new Store(':memory:');
+  const router={extraModels:null,resume(){},cancel(){},async call(jobId,model,purpose){
+    if(purpose==='Farmhouse company brief')return {name:'Fixture IT',facts,services:[],industries:[],vendors:[]};
+    if(purpose==='Farmhouse site plan')return {services:[{name:'Managed IT'}],industries:[],faqs:[],steps:[],colors:{}};
+    if(purpose==='Farmhouse QA review')return {pass:true,issues:[]};
+    if(purpose==='Farmhouse visual check')return {issues:[]};
+    return {};
+  }};
+  const slug='options-fixture-'+process.pid,dir=path.join(WORK,slug);fs.rmSync(dir,{recursive:true,force:true});
+  const heroes=[];let builds=0;
+  const fh=new FarmhouseBuilder(store,router,{...quiet,
+    models:async()=>[{id:'a/1',slot:1,usable:true,input:1,output:1,vision:true}],
+    research:async()=>researchFixture,fetcher:async url=>({url,text:''}),capture:async()=>[],
+    build:async()=>{builds++;const html=fs.readFileSync(path.join(dir,'src/index.html'),'utf8');heroes.push(html);fs.mkdirSync(path.join(dir,'out/desktop'),{recursive:true});fs.writeFileSync(path.join(dir,'out/desktop/index.html'),'build '+builds);
+      return builds===3?{passed:false,fails:['broken link'],warns:[],summary:[]}:{passed:true,fails:[],warns:[],summary:[]};}});
+  const {id}=requestSite(fh,store,{email:'owner@'+slug+'.example.com',domain:slug+'.example.com',visitor:'v3'});
+  await fh.tick();
+  const job=store.fhGet(id);assert.equal(job.state,'ready',job.error);
+  assert.equal(builds,4,'first design, two more, then the first again');
+  assert.deepEqual(job.options,[1,2],'the design that failed its gates is left out');
+  assert.notEqual(heroes[1],heroes[0],'the second design differs from the first');assert.equal(heroes[3],heroes[0],'the served site is the first design again');
+  assert.equal(fs.readFileSync(path.join(dir,'options/2/index.html'),'utf8'),'build 2');assert.equal(fs.readFileSync(path.join(dir,'out/desktop/index.html'),'utf8'),'build 4');
+  const {viewInfo:view}=await import('../src/offer.js');const info=view(store,job.token);assert.deepEqual(info.options,[`/fh/${job.token}/`,`/fh/${job.token}/option-2/`]);assert.equal(info.canRedesign,false,'no separate redesign once there is a choice');
+  const {previewEmail}=await import('../src/offer.js');assert.match(previewEmail(job).text,/two designs to choose from/);
+  assert.ok(job.why.length&&job.why.every(w=>typeof w==='string'),'the reasons for the site are recorded');assert.match(previewEmail(job).text,/Why we built it this way/);assert.equal(job.designs.length,3);assert.deepEqual(info.why,job.why);
+  const {createServers}=await import('../src/server.js');
+  const app=createServers({store,router:{getKey:()=>''},worker:{async tick(){}},farmhouse:{busy:false,tick(){}}});
+  await new Promise(r=>app.admin.listen(0,'127.0.0.1',r));try{
+    const base=`http://127.0.0.1:${app.admin.address().port}/fh/${job.token}`;
+    assert.equal(await (await fetch(base+'/option-2/')).text(),'build 2');
+    assert.equal(await (await fetch(base+'/')).text(),'build 4');
+    assert.equal((await fetch(base+'/option-3/')).status,404,'a design that was left out is not served');
+    assert.equal((await fetch(base+'/option-2',{redirect:'manual'})).status,302);
+  }finally{app.admin.closeAllConnections();await app.close();}
   fs.rmSync(dir,{recursive:true,force:true});
 });
 // Leads and the preview landing page.

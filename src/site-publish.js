@@ -62,7 +62,7 @@ export function githubForge({token=process.env.SITE_GITHUB_TOKEN||process.env.GI
       const found=await api('GET',`/repos/${org}/${name}`);
       if(found.ok)return {fullName:`${org}/${name}`,remote:`https://x-access-token:${token}@github.com/${org}/${name}.git`,created:false};
       if(found.status!==404)throw new Error(`GitHub repo lookup failed: ${found.status}`);
-      const body={name,private:true,auto_init:false,description:'Customer website built by WinTech Site Builder'};
+      const body={name,private:true,auto_init:false,description:'Customer website built by Channel Evolved Site Builder'};
       let made=await api('POST',`/orgs/${org}/repos`,body);
       if(made.status===404)made=await api('POST','/user/repos',body); // owner is a personal account, not an organization
       if(!made.ok)throw new Error(`GitHub repo create failed: ${made.status} ${made.data?.message||''}`);
@@ -142,7 +142,7 @@ export async function publishSite(store,job,deps={}){
   const repo=await forge.ensureRepo(`site-${job.slug}`);
   const work=fs.mkdtempSync(path.join(os.tmpdir(),'site-'));
   try{
-    git(work,'init','--quiet');git(work,'config','user.email','sites@wintechpartners.com');git(work,'config','user.name','WinTech Site Builder');
+    git(work,'init','--quiet');git(work,'config','user.email','sites@channelevolved.com');git(work,'config','user.name','Channel Evolved Site Builder');
     git(work,'remote','add','origin',repo.remote);
     let hasMain=true;
     try{git(work,'fetch','--quiet','origin','main');git(work,'checkout','--quiet','-B','main','origin/main');}
@@ -150,7 +150,7 @@ export async function publishSite(store,job,deps={}){
     const result=reconcile({repoDir:work,generated,manifest:site.manifest||{}});
     git(work,'add','-A');
     const changed=git(work,'status','--porcelain')!=='';
-    if(changed){git(work,'commit','--quiet','-m',site.liveAt?'Regenerate site (customer and fix edits kept)':'Publish site from WinTech Site Builder');git(work,'push','--quiet','origin','main');}
+    if(changed){git(work,'commit','--quiet','-m',site.liveAt?'Regenerate site (customer and fix edits kept)':'Publish site from Channel Evolved Site Builder');git(work,'push','--quiet','origin','main');}
     else if(!hasMain){throw new Error('Nothing to publish');}
     const hosting=host?await host.ensureSite({slug:job.slug,repo:repo.fullName,domain,serviceId:site.serviceId,files:generated}):{serviceId:site.serviceId||null,dns:site.dns||[]};
     job.site={repo:repo.fullName,branch:'main',dir:'',domain,serviceId:hosting.serviceId,dns:hosting.dns,manifest:result.manifest,contact:job.request?.email||site.contact||null,liveAt:site.liveAt||new Date().toISOString(),updatedAt:new Date().toISOString(),preserved:result.preserved};

@@ -16,14 +16,48 @@ export function cleanEmail(value){const v=String(value||'').trim().toLowerCase()
 // The visitor's address is only kept as a salted hash, enough to count requests without storing the IP.
 export function visitorHash(ip,salt){return crypto.createHash('sha256').update(String(salt)+'|'+String(ip||'')).digest('hex').slice(0,20);}
 
+// A preview is built only for an email at the website's own domain (subdomains count), so nobody can order
+// a preview of someone else's business. OFFER_ANY_DOMAIN_EMAILS (comma-separated) lists staff addresses that
+// may request any site; the public page never mentions it.
+export function emailMatchesSite(email,host,env=process.env){
+  const allow=String(env.OFFER_ANY_DOMAIN_EMAILS??'steve.winfield@wintechpartners.com').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean);
+  const e=String(email||'').toLowerCase(),d=e.split('@')[1]||'',h=String(host||'').toLowerCase().replace(/^www\./,'');
+  if(!d||!h)return false;
+  return allow.includes(e)||d===h||d.endsWith('.'+h)||h.endsWith('.'+d);
+}
 export function requestSite(farmhouse,store,{email,domain,company,visitor,answers},now=new Date()){
   email=cleanEmail(email);if(!email)throw new Error('Enter a valid email address.');
   let host;
   try{host=new URL(normalizeTarget(String(domain||'').trim().slice(0,200))).hostname.replace(/^www\./,'').toLowerCase();}catch{host='';}
   if(!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host))throw new Error('Enter your website address, for example yourcompany.com.');
+  if(!emailMatchesSite(email,host))throw new Error(`Please use your work email at ${host}, for example you@${host}. We only build a preview when the email matches the website.`);
   const jobs=store.fhList(),today=day(now.toISOString());
   const existing=jobs.find(j=>j.domain===host);
-  if(existing)return {status:existing.state==='waiting'?'waitlist':'exists',id:existing.request?.email===email?existing.id:null};
+  if(existing){
+    // Asking again for a site that is already built must not end in silence: the same person gets the link sent again,
+    // and a site built earlier by staff (no request on it yet) is delivered to the person who asked for it now.
+    const finished=existing.state==='ready'||existing.state==='approved';
+    const mine=existing.request?.email===email;
+    if(finished&&(mine||!existing.request)){
+      const last=Date.parse(existing.delivered?.at||existing.delivery?.at||0)||0;
+      if(!existing.request)existing.request={email,visitor,at:now.toISOString(),started:null};
+      if(!existing.delivered||now.getTime()-last>RETRY_EMAIL_MS){
+        existing.delivered=null;existing.delivery=null;store.fhSave(existing);
+        store.fhEvent(existing,'Preview link sent again at the prospect\'s request');
+        console.log(`[offer] ${host}: already built, sending the link again`);
+      }
+    }
+    // A build that stopped (failed or was stopped) is started again when the same person asks again, at most once an hour.
+    if((existing.state==='failed'||existing.state==='cancelled')&&mine&&!existing.delivered){
+      const since=Date.parse(existing.retriedAt||0)||0;
+      if(now.getTime()-since>60*60000){
+        existing.retriedAt=now.toISOString();existing.state='queued';existing.cancelRequested=false;existing.error=null;store.fhSave(existing);
+        store.fhEvent(existing,'Started again at the prospect\'s request');
+        console.log(`[offer] ${host}: stopped build started again`);
+      }
+    }
+    return {status:existing.state==='waiting'?'waitlist':'exists',id:existing.request?.email===email?existing.id:null};
+  }
   if(jobs.filter(j=>j.state==='waiting').length>=MAX_WAITING)throw new Error('The waiting list is full right now. Please try again tomorrow.');
   const startedToday=jobs.filter(j=>day(j.request?.started)===today);
   const waiting=startedToday.length>=DAILY_TOTAL;
@@ -51,7 +85,7 @@ export function publicStatus(job){
   return 'building';
 }
 
-async function resend(message,transport){
+export async function resend(message,transport){
   const key=process.env.RESEND_API_KEY,from=process.env.RESEND_FROM;
   if(!key||!from)throw new Error('RESEND_SETUP_REQUIRED: set RESEND_API_KEY and RESEND_FROM');
   const response=await transport('https://api.resend.com/emails',{method:'POST',headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},body:JSON.stringify({from,...message}),signal:AbortSignal.timeout(20000)});
@@ -60,14 +94,20 @@ async function resend(message,transport){
   return value.id||null;
 }
 export function previewEmail(job){
+  const count=(job.options||[1]).length,choice=count>1?`. You have ${count===3?'three':'two'} designs to choose from on the preview page`:'';
   const link=`${(process.env.OFFER_PREVIEW_ORIGIN||PREVIEW_ORIGIN)}/v/${job.token}`,buy=link+'#buy',meet=link+'#meet',name=job.name||job.domain,notes=(job.guesses||[]).filter(Boolean),{priceFrom,founding}=pricing();
   const priceHead=founding?`Special for our first ${founding.total} customers: ${founding.price} a month`:`Make it yours, ${priceFrom} a month`,priceSub=founding?`Locked in for as long as you stay subscribed. Regular price ${priceFrom} a month. `:'';
   const noteHead='A few things we took care of',noteLead='While building your preview we made a few small judgment calls so everything reads consistently. If any of them are off, just reply and we will change it.';
+  // Why the site is built this way, and why each design: only reasons the builder recorded from the partner's own facts.
+  const why=(job.why||[]).slice(0,4),picks=(job.options||[1]).map((n,i)=>({i:i+1,reason:job.designs?.[n-1]?.reason||''})).filter(d=>d.reason&&(job.options||[]).length>1);
+  const whyHead='Why we built it this way';
+  const whyText=why.length||picks.length?`\n${whyHead}\n${[...why,...picks.map(d=>`Design ${d.i}: ${d.reason}`)].map(g=>'- '+g).join('\n')}\n`:'';
+  const whyHtml=why.length||picks.length?`<div style="border-left:4px solid #0E7C86;padding:4px 0 4px 16px;margin:0 0 22px"><p style="font-size:15px;font-weight:600;color:#0B0A33;margin:0 0 6px">${whyHead}</p><ul style="font-size:14px;color:#131623;margin:0;padding-left:20px">${[...why.map(esc),...picks.map(d=>`<b>Design ${d.i}:</b> ${esc(d.reason)}`)].map(g=>`<li style="margin:0 0 4px">${g}</li>`).join('')}</ul></div>`:'';
   const noteText=notes.length?`\n${noteHead}\n${noteLead}\n${notes.map(g=>'- '+g).join('\n')}\n`:'';
   const noteHtml=notes.length?`<div style="background:#F5F3FB;border-left:4px solid #6D36C4;border-radius:8px;padding:14px 16px;margin:0 0 22px"><p style="font-size:15px;font-weight:600;color:#0B0A33;margin:0 0 6px">${noteHead}</p><p style="font-size:14px;color:#131623;margin:0 0 8px">${noteLead}</p><ul style="font-size:14px;color:#131623;margin:0;padding-left:20px">${notes.map(g=>`<li style="margin:0 0 4px">${esc(g)}</li>`).join('')}</ul></div>`:'';
-  const text=`Your preview site for ${job.domain} is ready.\n\nSee your preview: ${link}\n\nThis is an early look built from what ${name} already publishes, and you still get to customize and tweak everything before it goes live.\n\n${priceHead}.\n${priceSub}\nBuy now: ${buy}\nSet up a meeting: ${meet}\n${noteText}\nNothing has been changed on your live website. The photos are illustrative, and the contact forms on the preview do not send anything.\n\nReply to this email with any questions or changes you would like.\n`;
+  const text=`Your preview site for ${job.domain} is ready.\n\nSee your preview: ${link}\n\nThis is an early look built from what ${name} already publishes${choice}, and you still get to customize and tweak everything before it goes live.\n\n${priceHead}.\n${priceSub}\nBuy now: ${buy}\nSet up a meeting: ${meet}\n${whyText}${noteText}\nNothing has been changed on your live website. The photos are illustrative, and the contact forms on the preview do not send anything.\n\nReply to this email with any questions or changes you would like.\n`;
   const button=(href,label,solid)=>`<a href="${esc(href)}" style="display:inline-block;${solid?'background:#6D36C4;color:#ffffff;border:2px solid #6D36C4':'background:#ffffff;color:#6D36C4;border:2px solid #6D36C4'};font-weight:600;padding:11px 20px;border-radius:8px;text-decoration:none;margin:0 8px 8px 0">${label}</a>`;
-  const html=`<div style="background:#F5F3FB;padding:24px 12px;font-family:'Segoe UI',Calibri,Arial,sans-serif"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #D9D2EF;border-radius:12px;overflow:hidden"><tr><td style="background:#0B0A33;padding:22px 28px"><div style="font-family:'Segoe UI',Calibri,Arial,sans-serif;font-size:28px;line-height:1;font-weight:300;color:#ffffff">Win<span style="font-weight:600;color:#B79BF2">Tech</span></div><div style="font-family:'Segoe UI',Calibri,Arial,sans-serif;font-size:12px;font-weight:600;letter-spacing:4px;color:#B79BF2;margin-top:6px">PARTNERS</div></td></tr><tr><td style="padding:28px;font-family:'Segoe UI',Calibri,Arial,sans-serif;font-size:16px;line-height:1.6;color:#131623"><h1 style="font-size:26px;line-height:1.2;font-weight:300;color:#0B0A33;margin:0 0 14px">Your preview site is <span style="font-weight:600;color:#6D36C4">ready</span></h1><p style="margin:0 0 18px">We built a private preview for <strong>${esc(job.domain)}</strong> from what ${esc(name)} already publishes. It is an early look, and you still get to customize and tweak everything before it goes live.</p><p style="margin:0 0 6px">${button(link,'See your preview',true)}</p><p style="font-size:14px;color:#5B6478;margin:0 0 22px;word-break:break-all">Or open this link: <a href="${esc(link)}" style="color:#6D36C4">${esc(link)}</a></p><div style="border-top:1px solid #D9D2EF;padding-top:18px;margin:0 0 14px"><p style="font-size:18px;font-weight:600;color:#0B0A33;margin:0 0 4px">${esc(priceHead)}</p><p style="font-size:14px;color:#131623;margin:0 0 12px">${esc(priceSub)}Ready to go, or want to talk it through first? Either works.</p><p style="margin:0">${button(buy,'Buy now',true)}${button(meet,'Set up a meeting',false)}</p></div>${noteHtml}<p style="font-size:14px;color:#5B6478;margin:0 0 10px">Nothing has been changed on your live website. The photos are illustrative, and the contact forms on the preview do not send anything.</p><p style="font-size:14px;color:#5B6478;margin:0">Reply to this email with any questions or changes you would like.</p></td></tr><tr><td style="padding:16px 28px;border-top:1px solid #D9D2EF;font-family:'Segoe UI',Calibri,Arial,sans-serif;font-size:13px;color:#5B6478">WinTech Partners</td></tr></table></div>`;
+  const html=`<div style="background:#F5F3FB;padding:24px 12px;font-family:'Segoe UI',Calibri,Arial,sans-serif"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #D9D2EF;border-radius:12px;overflow:hidden"><tr><td style="background:#0B0A33;padding:22px 28px"><div style="font-family:'Segoe UI',Calibri,Arial,sans-serif;font-size:28px;line-height:1;font-weight:300;color:#ffffff">Win<span style="font-weight:600;color:#B79BF2">Tech</span></div><div style="font-family:'Segoe UI',Calibri,Arial,sans-serif;font-size:12px;font-weight:600;letter-spacing:4px;color:#B79BF2;margin-top:6px">PARTNERS</div></td></tr><tr><td style="padding:28px;font-family:'Segoe UI',Calibri,Arial,sans-serif;font-size:16px;line-height:1.6;color:#131623"><h1 style="font-size:26px;line-height:1.2;font-weight:300;color:#0B0A33;margin:0 0 14px">Your preview site is <span style="font-weight:600;color:#6D36C4">ready</span></h1><p style="margin:0 0 18px">We built a private preview for <strong>${esc(job.domain)}</strong> from what ${esc(name)} already publishes. It is an early look${choice}, and you still get to customize and tweak everything before it goes live.</p><p style="margin:0 0 6px">${button(link,'See your preview',true)}</p><p style="font-size:14px;color:#5B6478;margin:0 0 22px;word-break:break-all">Or open this link: <a href="${esc(link)}" style="color:#6D36C4">${esc(link)}</a></p><div style="border-top:1px solid #D9D2EF;padding-top:18px;margin:0 0 14px"><p style="font-size:18px;font-weight:600;color:#0B0A33;margin:0 0 4px">${esc(priceHead)}</p><p style="font-size:14px;color:#131623;margin:0 0 12px">${esc(priceSub)}Ready to go, or want to talk it through first? Either works.</p><p style="margin:0">${button(buy,'Buy now',true)}${button(meet,'Set up a meeting',false)}</p></div>${whyHtml}${noteHtml}<p style="font-size:14px;color:#5B6478;margin:0 0 10px">Nothing has been changed on your live website. The photos are illustrative, and the contact forms on the preview do not send anything.</p><p style="font-size:14px;color:#5B6478;margin:0">Reply to this email with any questions or changes you would like.</p></td></tr><tr><td style="padding:16px 28px;border-top:1px solid #D9D2EF;font-family:'Segoe UI',Calibri,Arial,sans-serif;font-size:13px;color:#5B6478">Channel Evolved</td></tr></table></div>`;
   return {to:[job.request.email],subject:`Your preview site for ${job.domain} is ready`,text,html};
 }
 // A requested site is emailed as soon as its build and QA automation is done. No person is in the loop.
@@ -79,12 +119,12 @@ export async function deliverPending(store,transport=fetch,now=Date.now()){
     try{
       if(deliverable(job)&&due(job.delivery?.at)){
         job.delivery={at:new Date(now).toISOString(),error:null};store.fhSave(job);
-        job.delivered={id:await resend(previewEmail(job),transport),at:new Date().toISOString()};store.fhEvent(job,'Preview emailed to the prospect',job.request.email);
+        job.delivered={id:await resend(previewEmail(job),transport),at:new Date().toISOString()};store.fhEvent(job,'Preview emailed to the prospect',job.request.email);console.log(`[offer] ${job.domain}: preview emailed`);
       }else if(notify&&job.request&&job.state==='held'&&!job.heldNotice){
         job.heldNotice={at:new Date(now).toISOString()};store.fhSave(job);
         await resend({to:[notify],subject:`Site held for your review: ${job.domain}`,text:`The preview for ${job.domain} (requested by ${job.request.email}) could not be fixed automatically, so it was not emailed.\n\nOpen /farmhouse to rebuild it or approve it.\n`},transport);
       }
-    }catch(error){job.delivery={...(job.delivery||{}),error:String(error.message).slice(0,300)};store.fhSave(job);}
+    }catch(error){job.delivery={...(job.delivery||{}),error:String(error.message).slice(0,300)};store.fhSave(job);console.error(`[offer] ${job.domain}: email failed: ${job.delivery.error}`);}
   }
   await notifyLeads(store,transport,now);
 }
@@ -148,5 +188,7 @@ export function viewInfo(store,token,now=new Date()){
   const job=/^[a-f0-9]{48}$/.test(String(token||''))?store.fhList().find(j=>j.token===token):null;
   if(!job||!job.preview)return null;
   if(job.request&&!job.viewed){job.viewed={at:now.toISOString()};store.fhSave(job);try{recordLead(store,{kind:'opened',token},now);}catch{}}
-  return {domain:job.domain,name:job.name||job.domain,preview:`/fh/${job.token}/`,canRedesign:Boolean(job.request&&!job.request.redesignedAt),...pricing(),special:line(process.env.OFFER_SPECIAL,300),buyUrl:/^https:\/\//.test(process.env.OFFER_BUY_URL||'')?process.env.OFFER_BUY_URL:''};
+  const nums=job.options||[1],options=nums.map(n=>n===1?`/fh/${job.token}/`:`/fh/${job.token}/option-${n}/`);
+  const designs=nums.map(n=>({summary:job.designs?.[n-1]?.summary||'',reason:job.designs?.[n-1]?.reason||''}));
+  return {domain:job.domain,name:job.name||job.domain,preview:`/fh/${job.token}/`,options,designs,why:job.why||[],canRedesign:Boolean(job.request&&!job.request.redesignedAt&&options.length<2),...pricing(),special:line(process.env.OFFER_SPECIAL,300),buyUrl:/^https:\/\//.test(process.env.OFFER_BUY_URL||'')?process.env.OFFER_BUY_URL:''};
 }

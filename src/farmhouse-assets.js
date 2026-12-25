@@ -17,11 +17,16 @@ export async function generateImage(store,job,slot,imgDir,{transport=fetch,downl
   if(process.env.MODEL_CALLS_ENABLED==='false')throw new Error('MODEL_CALLS_DISABLED: New image calls are blocked');
   const api=async task=>{
     if(signal?.aborted)throw new Error('CANCELLED: Stopped by user');
-    const response=await transport('https://api.runware.ai/v1',{method:'POST',headers:{Authorization:`Bearer ${cfg.key}`,'Content-Type':'application/json'},body:JSON.stringify([task]),signal:signal?AbortSignal.any([AbortSignal.timeout(90000),signal]):AbortSignal.timeout(90000)});
+    const response=await transport(cfg.endpoint||'https://api.runware.ai/v1',{method:'POST',headers:{Authorization:`Bearer ${cfg.key}`,'Content-Type':'application/json'},body:JSON.stringify([task]),signal:signal?AbortSignal.any([AbortSignal.timeout(90000),signal]):AbortSignal.timeout(90000)});
     const value=await response.json();
     if(!response.ok||value.errors?.length)throw new Error('Runware request failed: '+String(value.errors?.[0]?.message||response.status).replaceAll(cfg.key,'[redacted]'));
     return value.data||[];
   };
+  if(record?.state==='uncertain'&&!record.response){
+    // An earlier attempt never finished (for example the key was rejected). Look once; if the provider has nothing, submit afresh instead of polling a dead UUID forever.
+    let found=null;try{found=(await api({taskType:'getResponse',taskUUID:record.taskUUID})).find(r=>r.taskUUID===record.taskUUID&&r.imageURL)||null;}catch{}
+    if(found)record.response=found;else record.state='failed';
+  }
   if(!record||record.state==='failed'){
     const taskUUID=crypto.randomUUID(),call=store.reserve(job.id,'runware/'+cfg.model,'Farmhouse photo: '+slot.key,Math.ceil(cfg.maximum*1e6));
     record=job.imageTasks[slot.key]={taskUUID,call,state:'submitted',prompt:slot.prompt};store.fhSave(job);
