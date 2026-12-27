@@ -2,6 +2,7 @@
 // site (hero, proof strip, whom we serve, services grid, calculator, steps
 // with photo, advantage ring, reviews, buyer questions, contact form). Models only supply words and
 // image prompts as JSON; this file places them, so no section, id, image or link can go missing.
+import {townHero} from './farmhouse-town.js';
 import {brandCss,FONT_PAIRS} from './farmhouse-theme.js';
 import {serviceArea,miles,direction,distanceWords} from './service-area.js';
 
@@ -149,7 +150,6 @@ export function completeCopy(plan,raw={}){
   const contact={title:title(ct.title,`Contact ${name}`),description:description(ct.description,`Contact ${name}${place?' in '+place:''}${plan.phoneDisplay?' at '+plan.phoneDisplay:''}. ${home.ctaLead}`),h1:clean(ct.h1,70)||home.ctaHeadline,lead:clean(ct.lead,260)||home.ctaLead,sideHeadline:clean(ct.sideHeadline,60)||'Reach a person',sideLead:clean(ct.sideLead,300)||'Call, email or send the form. Tell us what is going on and what you would like to see change.'};
   const scene=(value,fallback)=>({prompt:clean(value?.prompt,420).length>=40?clean(value.prompt,420):fallback,alt:clean(value?.alt,140)||clean(fallback.replace(/^Photorealistic (wide )?photograph of /i,'').replace(/,.*$/,''),140)});
   const images={
-    hero:scene(im.hero,`Photorealistic wide photograph of a calm modern small business office at dusk with glowing monitors and a tidy network cabinet${place?', the kind of workplace found in '+place:''}, cinematic natural light`),
     start:scene(im.start,'Photorealistic photograph of neatly organized color-coded network cables plugged into a switch in a server rack, shallow depth of field'),
     adv:scene(im.adv,'Photorealistic photograph of a small business team workspace with laptops on a shared table and a wall-mounted screen, warm daylight'),
     about:scene(im.about,'Photorealistic photograph of a bright small office with desks, monitors and a whiteboard, morning light through windows'),
@@ -166,7 +166,7 @@ const SERVICE_SCENES=[[/secur|cyber|firewall|protect|threat/i,'a rack-mounted fi
   [/network|wi-?fi|wireless|cabling|connectivity/i,'a ceiling-mounted wireless access point above tidy cable trays in an open office'],[/phone|voip|voice|communicat|collab|teams/i,'a meeting room with a wall screen, a conference speaker and a headset on the table'],[/help ?desk|support|managed|service desk|monitor/i,'an IT support workstation with dual monitors and a headset on a tidy desk'],
   [/\bai\b|automation|data|analytic|software|develop/i,'a workstation with two large monitors in a bright modern office'],[/consult|strategy|advis|vcio|complian|audit|assess/i,'a meeting room table with laptops, notebooks and a wall screen']];
 export function imageSlots(plan,copy,max=16){
-  const slots=[{key:'hero',file:'hero.webp',width:1344,height:768,...copy.images.hero},{key:'start',file:'start.webp',width:1344,height:768,...copy.images.start},
+  const slots=[{key:'start',file:'start.webp',width:1344,height:768,...copy.images.start},
     ...plan.services.filter(s=>!copy.services.items[s.id].thin).slice(0,6).map(s=>({key:'svc-'+s.id,file:`service-${s.id}.webp`,width:1024,height:768,...copy.images.services[s.id]})),
     ...(plan.industries.length>=2?plan.industries.slice(0,6):[]).map(x=>({key:'ind-'+x.id,file:`industry-${x.id}.webp`,width:1024,height:768,...copy.images.industries[x.id]})),
     {key:'about',file:'about.webp',width:1024,height:768,...copy.images.about},{key:'adv',file:'advantage.webp',width:1344,height:768,...copy.images.adv}];
@@ -449,31 +449,7 @@ function homePage(plan,copy,images,theme,pages,questions,design){
     </div>`,trustRow=`<div class="trust">
       ${trust}
     </div>`;
-  // Three versions of the hero: photo behind the text, photo beside it, or centered text over a wide photo.
-  const hero=[`
-<header class="hero alt" id="top">
-  ${img(images.hero,'hero-bg',false)}
-  <div class="wrap">
-    ${heroText}
-    ${trustRow}
-  </div>
-</header>`,`
-<header class="hero hero-split alt" id="top">
-  <div class="wrap hero-cols">
-    <div>
-    ${heroText}
-    ${trustRow}
-    </div>
-    ${images.hero?`<figure class="hero-photo">${img(images.hero,'hero-pic',false)}</figure>`:''}
-  </div>
-</header>`,`
-<header class="hero hero-center alt" id="top">
-  <div class="wrap">
-    ${heroText}
-    ${images.hero?`<figure class="hero-wide">${img(images.hero,'hero-pic',false)}</figure>`:''}
-    ${trustRow}
-  </div>
-</header>`][d.hero];
+  const hero=townHero(plan,theme,d.hero,heroText,trustRow);
   const services=`
 <section class="alt" id="services" aria-labelledby="services-h">
   <div class="wrap">

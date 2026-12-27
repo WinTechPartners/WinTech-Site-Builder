@@ -10,6 +10,7 @@ const QA_SYSTEM=`You are the quality reviewer for a preview website built for an
 Report a "block" issue for: a number, statistic, certification, award, review, rating, guarantee, response time, price, year or location in PAGES that SOURCES does not support; text that is about a different company; a sentence that is broken, cut off, repeated or does not make sense; template or placeholder wording; a headline that does not read as natural English; filler that says nothing (for example that a service "is listed").
 Report a "note" issue for small wording problems that would not embarrass the company.
 The downtime calculator figures (22 minutes, $46.89, Robert Half, Bureau of Labor Statistics) are cited third-party defaults and are allowed. The yes-or-no self-check questions and the "Build your shortlist" tool are standard tools and are allowed. "Photos are illustrative" is allowed. One-word tags such as Managed, Secured or Delivered stand above each service name as a label: never read a tag and the name after it as one phrase. A long page is cut off at the end of its text here, so a last sentence that stops short is not an issue.
+The line "Tap any building to take it offline." belongs to the animated town in the opening and is allowed.
 Return JSON only: {"pass":true,"issues":[{"severity":"block","page":"home","text":"what is wrong, quoting the words"}]}. pass is false when there is any block issue.`;
 const visible=html=>html.replace(/<(script|style|svg|noscript)\b[\s\S]*?<\/\1>/gi,' ').replace(/<[^>]+>/g,' ').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&#9733;/g,'').replace(/\s+/g,' ').trim();
 
@@ -19,7 +20,7 @@ export function codeChecks(dir){
   if(!home)return {issues:[{severity:'block',page:'build',text:'The home page was not built'}],pages:{}};
   for(const id of REQUIRED)if(!home.includes(`id="${id}"`))block(`Home page is missing the ${id} section`);
   const imgDir=path.join(out,'img'),photos=fs.existsSync(imgDir)?fs.readdirSync(imgDir).filter(f=>f.endsWith('.webp')):[];
-  if(!photos.includes('hero.webp'))block('The hero photo is missing');
+  if(home.includes('id="town"')&&!fs.existsSync(path.join(out,'town.js')))block('The moving town file is missing');
   if(photos.length<3)block(`Only ${photos.length} photo(s) were generated`);
   const pages={home:visible(home)};
   for(const name of ['services','industries','about','faq','contact']){const file=path.join(out,name,'index.html');if(fs.existsSync(file))pages[name]=visible(fs.readFileSync(file,'utf8'));}

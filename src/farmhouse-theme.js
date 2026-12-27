@@ -47,10 +47,12 @@ export function buildTheme(colors={}){
   const altAccent=reach(hslToHex(sh,Math.max(ss,45),66),[altBg,altSurface],7,'lighter');
   const altLink=reach(hslToHex(ph,Math.max(ps,40),70),[altBg,altSurface],7,'lighter');
   const altBtnInk=reach(altBg,[altAccent],6,'darker');
+  // On dark sections the button keeps the partner's own color when it stands out there; otherwise the light accent is used.
+  const ownBtn=contrast(btn,altBg)>=3;
   const cardAccent=reach(btn,['#ffffff'],4.8,'darker');
   const t={
     bg,surface,line,text,muted,accent,link,btn,'btn-ink':'#ffffff',ring:btn,
-    'alt-bg':altBg,'alt-surface':altSurface,'alt-line':altLine,'alt-text':altText,'alt-muted':altMuted,'alt-accent':altAccent,'alt-link':altLink,'alt-btn':altAccent,'alt-btn-ink':altBtnInk,'alt-ring':altAccent,
+    'alt-bg':altBg,'alt-surface':altSurface,'alt-line':altLine,'alt-text':altText,'alt-muted':altMuted,'alt-accent':altAccent,'alt-link':altLink,'alt-btn':ownBtn?btn:altAccent,'alt-btn-ink':ownBtn?'#ffffff':altBtnInk,'alt-ring':altAccent,
     'card-bg':'#ffffff','card-text':text,'card-muted':reach(muted,['#ffffff'],5.5),'card-accent':cardAccent,'card-link':reach(link,['#ffffff'],5.2,'darker'),'card-line':hslToHex(ph,Math.min(sat,20),87),
     'yes-bg':'#7ddc97','yes-ink':'#0c2414','no-bg':'#ff9b8a','no-ink':'#2a0d07',ok:'#1f7a3e',warn:'#8a5a00',bad:'#9b2c22',
     'map-land':hslToHex(ph,Math.min(sat,34),13),'map-edge':altLine,'map-served':hslToHex(ph,Math.min(sat,40),20),'map-served-edge':hslToHex(ph,Math.min(sat,36),42)

@@ -67,7 +67,7 @@ def emit(dirname, hosted):
     os.makedirs(d)
     for sub in ['img', 'fonts', 'products']:
         if os.path.isdir(os.path.join(SRC, sub)): shutil.copytree(os.path.join(SRC, sub), os.path.join(d, sub))
-    for f in ['favicon.svg', 'llms.txt', 'llms-full.txt', 'data.json', 'robots.txt', 'sitemap.xml']:
+    for f in ['town.js', 'favicon.svg', 'llms.txt', 'llms-full.txt', 'data.json', 'robots.txt', 'sitemap.xml']:
         if os.path.exists(os.path.join(SRC, f)): shutil.copy(os.path.join(SRC, f), os.path.join(d, f))
     built = {}
     for name in PAGES:

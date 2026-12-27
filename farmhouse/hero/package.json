@@ -1,0 +1,12 @@
+{
+  "name": "farmhouse-hero",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild town.js --bundle --minify --format=iife --legal-comments=none --outfile=../template/src/town.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "three": "0.188.0"
+  }
+}
