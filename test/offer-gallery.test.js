@@ -18,24 +18,24 @@ const site=(store,n,extra={})=>{
 test('finished visitor previews land in the examples as pictures only; earlier, own and demo-generator sites do not',async()=>{
   const store=new Store(':memory:');
   const first=site(store,1);site(store,2);
-  site(store,3,{request:{email:'a@b.co'}});site(store,4,{hub:true});site(store,5,{domain:'www.wintechpartners.com'});site(store,6,{state:'reviewing'});
+  site(store,3,{request:{email:'a@b.co'}});site(store,4,{hub:true});site(store,5,{domain:'www.wintechpartners.com'});site(store,6,{state:'reviewing'});site(store,8,{request:{email:'steve.winfield@wintechpartners.com'}});
   const seen=[],take=async(url,o)=>{seen.push(url);if(o?.guarded&&url.includes('partner2'))throw new Error('blocked');return Buffer.from('jpg');};
   while(await pictureNext(store,take));
-  assert.equal(seen.length,6,'two designs and the current site, for two sites');
+  assert.equal(seen.length,9,'two designs and the current site, for three sites');
   const {runs}=galleryFeed(store);
-  assert.deepEqual(runs.map(r=>[r.previews.length,Boolean(r.original)]),[[2,false],[2,true]],'newest first, and shown without a current picture when the site does not open');
+  assert.deepEqual(runs.map(r=>[r.previews.length,Boolean(r.original)]),[[2,true],[2,false],[2,true]],'newest first, staff sites included, and shown without a current picture when the site does not open');
   assert.doesNotMatch(JSON.stringify(runs),/partner|owner@|Partner|\/fh\/|1{48}/);
   const app=createServers({store,router:{getKey:()=>''},worker:{async tick(){}},farmhouse:{busy:true,tick(){}}});
   await new Promise(r=>app.admin.listen(0,'127.0.0.1',r));
   try{
     const base=`http://127.0.0.1:${app.admin.address().port}`;
-    assert.equal((await(await fetch(base+'/offer/gallery.json')).json()).runs.length,2);
-    const pic=await fetch(base+new URL(runs[1].original).pathname);assert.equal(pic.status,200);assert.equal(pic.headers.get('content-type'),'image/jpeg');
-    assert.equal((await fetch(base+new URL(runs[0].previews[0].thumb).pathname.replace('/1.jpg','/today.jpg'))).status,404);
+    assert.equal((await(await fetch(base+'/offer/gallery.json')).json()).runs.length,3);
+    const pic=await fetch(base+new URL(runs[2].original).pathname);assert.equal(pic.status,200);assert.equal(pic.headers.get('content-type'),'image/jpeg');
+    assert.equal((await fetch(base+new URL(runs[1].previews[0].thumb).pathname.replace('/1.jpg','/today.jpg'))).status,404);
     assert.equal((await fetch(base+new URL(runs[0].previews[0].thumb).pathname.replace('/1.jpg','/3.jpg'))).status,404);
     // A redesign gets new pictures; the row stays up meanwhile.
     const again=store.fhGet(first.id);again.request.redesignedAt='2026-12-28T00:00:00Z';store.fhSave(again);
-    assert.equal(galleryFeed(store).runs.length,2);assert.ok(await pictureNext(store,take));assert.equal(await pictureNext(store,take),null);
+    assert.equal(galleryFeed(store).runs.length,3);assert.ok(await pictureNext(store,take));assert.equal(await pictureNext(store,take),null);
   }finally{app.admin.closeAllConnections();await app.close();}
 });
 test('a new request is marked for the examples and the email says so',()=>{

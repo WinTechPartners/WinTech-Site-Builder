@@ -1,6 +1,7 @@
 // Previews that visitors asked for, as before and after rows in the public examples on channelevolved.com/100.
 // Steve's decision, December 27, 2026: every visitor preview is shown. Only requests made after the pages said so
 // carry request.gallery; earlier visitors were told their preview was not public, so theirs stay out.
+// Sites staff made from the public form were never promised to anyone, so those show whenever they were made.
 // The feed holds pictures only: no company name, address, email or preview link.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,6 +11,7 @@ import {DATA} from './config.js';
 import {WORK} from './farmhouse.js';
 import {getBrowser} from './checks.js';
 import {safeFetch} from './network.js';
+import {staffEmail} from './offer.js';
 
 const DIR=path.join(DATA,'offer-gallery'),MAX_TRIES=3;
 const OWN='channelevolved.com,wintechpartners.com,leadhydration.com,clearsignalsai.com,bibleforlifestages.com,getthedrix.com,harborit.com,zagtech.com';
@@ -19,7 +21,7 @@ export function excluded(domain,env=process.env){
   return (OWN+','+(env.OFFER_GALLERY_EXCLUDE||'')).split(',').map(d=>d.trim().toLowerCase().replace(/^www\./,'')).filter(Boolean).some(d=>host===d||host.endsWith('.'+d));
 }
 // Sites the demo generator asked for are already in its own feed.
-const wanted=job=>Boolean(job.request?.gallery&&!job.hub&&!excluded(job.domain));
+const wanted=job=>Boolean((job.request?.gallery||staffEmail(job.request?.email))&&!job.hub&&!excluded(job.domain));
 export const galleryCode=job=>crypto.createHash('sha256').update('offer-gallery|'+job.id).digest('hex').slice(0,10);
 // The pictures are taken again after the visitor's redesign or new answers.
 const edition=job=>[job.request?.redesignedAt||'',job.request?.lensAt||''].join('|');
