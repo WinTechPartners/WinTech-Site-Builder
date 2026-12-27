@@ -10,7 +10,8 @@ import {upperBound} from './openrouter.js';
 import {GALLERY,HEROES,savedHeroes,sceneShapes,shortName,townPlaces} from './farmhouse-scene.js';
 
 const EXAMPLE=path.join(path.dirname(fileURLToPath(import.meta.url)),'../farmhouse/hero/shield.js');
-export const HERO_TOKENS=24000;
+// A finished scene is about 10 KB of code (the shield is 10,137 bytes), so 14,000 tokens leaves room to think. The cost bound reserves all of it.
+export const HERO_TOKENS=14000;
 // Kept back from the site's budget for the QA review, repairs and visual check that come after the hero.
 const RESERVE=.12;
 const PASS=8;
