@@ -6,7 +6,7 @@ import {DESIGN_KEYS,dealDesign,pagesFor,questionList,checkQuestions} from './far
 
 const MAIN=['hero','tool','layout','advantage','services'];
 const OPTIONS={
-  hero:['your headline over a full-width photo','a photo beside your headline','a centered headline above a wide photo'],
+  hero:['a moving 3D scene with your headline on the left','a moving 3D scene with your headline on the right','a centered headline above a moving 3D scene'],
   tool:['a calculator that shows what slow IT costs','a quick IT self-check quiz','a tool to shortlist the services a visitor needs'],
   layout:['opens with the industries you serve','opens with your services','opens with the interactive tool'],
   advantage:['your strengths on a rotating ring','your strengths as three open cards','your strengths beside one large figure'],

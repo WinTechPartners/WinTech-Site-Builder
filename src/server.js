@@ -16,6 +16,7 @@ import {draftFingerprint} from './public-site.js';
 import {importMigration} from './migration.js';
 import {verifyFontAssets} from './font-assets.js';
 import {stagePublicCatalog,PREVIEW_CONTROLS,publicOrigin,PublicPublisher} from './public-site.js';
+import {heroExists,heroGallery,heroThumb} from './farmhouse-scene.js';
 import {FarmhouseBuilder,loadQueue,builderModels,WORK} from './farmhouse.js';
 import {answersText} from './offer-answers.js';
 import {publishSite,registry} from './site-publish.js';
@@ -198,6 +199,15 @@ export function createServers(options={}){
           if(!pick.length)return send(res,400,{error:'Send {"all":true} or {"domains":[...]} naming partners from farmhouse/queue.json'});
           const created=farmhouse.enqueue(pick);farmhouse.tick();return send(res,202,{created:created.length,jobs:created.map(j=>farmhouseJob(j,store))});
         }
+        if(req.method==='GET'&&u.pathname==='/api/farmhouse/heroes')return send(res,200,heroGallery());
+        // Opens a finished site on another hero from the gallery, at the same link. Laid out again from the saved words, so no model is called.
+        const hero=u.pathname.match(/^\/api\/farmhouse\/([a-f0-9-]{36})\/hero$/);
+        if(hero&&req.method==='POST'){
+          const job=store.fhGet(hero[1]);if(!job)return send(res,404,{error:'Farmhouse site not found'});
+          const body=await readBody(req);if(typeof body.hero!=='string'||!heroExists(body.hero))return send(res,400,{error:'Pick a hero from the gallery'});
+          if(!(job.state==='ready'&&job.qa&&job.design))return send(res,409,{error:'Only a finished site can change its hero'});
+          job.hero=body.hero;job.refresh=true;job.state='queued';job.cancelRequested=false;job.error=null;store.fhEvent(job,'Changing the hero',body.hero);farmhouse.tick();return send(res,202,farmhouseJob(job,store));
+        }
         if(req.method==='GET'&&u.pathname==='/api/sites/registry')return send(res,200,registry(store));
         const feat=u.pathname.match(/^\/api\/farmhouse\/([a-f0-9-]{36})\/features$/);
         if(feat&&req.method==='POST'){
@@ -269,6 +279,8 @@ export function createServers(options={}){
         const html=fs.readFileSync(path.join(ROOT,'public/farmhouse.html'),'utf8').replace('__LOCAL_TOKEN__',HOST==='127.0.0.1'?JSON.stringify(localAdminToken):'null');
         return send(res,200,html,MIME['.html']);
       }
+      const thumb=u.pathname.match(/^\/hero-thumb\/([a-z0-9-]{1,30})\.jpg$/);
+      if(thumb){const data=heroThumb(thumb[1]);return data?send(res,200,data,'image/jpeg'):send(res,404,'Not found','text/plain');}
       if(['/app.js','/style.css','/farmhouse.js','/offer.js','/lead.js','/view.js','/lens.js'].includes(u.pathname))return send(res,200,fs.readFileSync(path.join(ROOT,'public',u.pathname.slice(1))),MIME[path.extname(u.pathname)]);
       return send(res,404,'Not found','text/plain');
     }catch(e){return send(res,400,{error:e.message});}
