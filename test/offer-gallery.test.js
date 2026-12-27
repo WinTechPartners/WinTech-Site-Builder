@@ -15,10 +15,11 @@ const site=(store,n,extra={})=>{
   for(const d of ['out/desktop','options/2']){const dir=path.join(WORK,job.slug,d);fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,'index.html'),'<!doctype html><title>x</title><h1>New site</h1>');}
   return job;
 };
-test('finished visitor previews land in the examples as pictures only; earlier, own and demo-generator sites do not',async()=>{
+test('finished visitor previews land in the examples as pictures only; earlier, own, staff-requested, vendor and demo-generator sites do not',async()=>{
   const store=new Store(':memory:');
   const first=site(store,1);site(store,2);
   site(store,3,{request:{email:'a@b.co'}});site(store,4,{hub:true});site(store,5,{domain:'www.wintechpartners.com'});site(store,6,{state:'reviewing'});
+  site(store,8,{request:{email:'Steve.Winfield@wintechpartners.com',gallery:true}});site(store,9,{domain:'www.ninjaone.com'});
   const seen=[],take=async(url,o)=>{seen.push(url);if(o?.guarded&&url.includes('partner2'))throw new Error('blocked');return Buffer.from('jpg');};
   while(await pictureNext(store,take));
   assert.equal(seen.length,6,'two designs and the current site, for two sites');
