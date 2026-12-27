@@ -116,6 +116,8 @@ export function imageSize(bytes,ext){
 }
 // Turns the model's plan into the exact shape the renderer needs. Anything the partner's own sources do not
 // back up (phone, email, address, year, hours, reviews, FAQs, proof figures, cities, colors) is dropped here.
+// Ten digits in a row are hard to read, so they are shown as (888) 682-3113. A number published with its own spacing stays as it is.
+export const readablePhone=s=>String(s||'').replace(/^\+?1?(\d{3})(\d{3})(\d{4})$/,'($1) $2-$3');
 export function validatePlan(raw,research,colors,profile={},topoFile=path.join(TEMPLATE,'geo','states-10m.json')){
   if(!raw||typeof raw!=='object')throw new Error('Site plan is not a JSON object');
   const all=[...research.sources,...research.profiles],rawText=all.map(s=>s.text).join(' ');
@@ -138,7 +140,7 @@ export function validatePlan(raw,research,colors,profile={},topoFile=path.join(T
   if(!services.length)throw new Error('Site plan names no services from the partner sources');
   const palette=new Set(colors.map(c=>c.hex));
   const pickColors=Object.fromEntries(Object.entries(raw.colors||{}).filter(([,v])=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)&&(!palette.size||palette.has(v.toLowerCase()))).map(([k,v])=>[k,v.toLowerCase()]));
-  const digits=String(raw.phoneDisplay||'').replace(/\D/g,''),phoneDisplay=digits.length>=10&&sourceDigits.includes(digits.slice(-10))?str(raw.phoneDisplay,24):str(profile.phone,24);
+  const digits=String(raw.phoneDisplay||'').replace(/\D/g,''),shownPhone=digits.length>=10&&sourceDigits.includes(digits.slice(-10))?str(raw.phoneDisplay,24):str(profile.phone,24),phoneDisplay=readablePhone(shownPhone);
   const ten=phoneDisplay.replace(/\D/g,'').replace(/^1(?=\d{10}$)/,''),phoneTel=ten.length===10?`+1-${ten.slice(0,3)}-${ten.slice(3,6)}-${ten.slice(6)}`:'';
   const email=str(profile.email,120)||(/^[\w.+-]+@[\w-]+\.[a-z.]{2,}$/i.test(raw.email||'')&&has(raw.email)?raw.email.trim():'');
   const a=raw.address||{},stateCode=v=>{v=String(v||'').trim();return STATES[v.toUpperCase()]?v.toUpperCase():Object.keys(STATES).find(k=>STATES[k].toLowerCase()===v.toLowerCase())||'';};
@@ -349,7 +351,7 @@ export class FarmhouseBuilder{
     }
     for(let round=0;round<2;round++){
       this.checkpoint(job);job.state=round?'repairing':'building';this.event(job,round?'Rebuilding with plain copy':'Running build.py gates');
-      const make=async(design=job.design)=>{const site=renderSite({plan:{...plan,logo,...(job.features?.leads?{channel:{endpoint:leadEndpoint()}}:{})},copy:completeCopy(plan,round?{images:copy.images}:copy),images,theme,hasMap,design});for(const [name,text] of Object.entries(site.files))fs.writeFileSync(path.join(src,name),text);return {site,result:await this.build(dir,job.slug)};};
+      const make=async(design=job.design)=>{const site=renderSite({plan:{...plan,phoneDisplay:readablePhone(plan.phoneDisplay),logo,...(job.features?.leads?{channel:{endpoint:leadEndpoint()}}:{})},copy:completeCopy(plan,round?{images:copy.images}:copy),images,theme,hasMap,design});for(const [name,text] of Object.entries(site.files))fs.writeFileSync(path.join(src,name),text);return {site,result:await this.build(dir,job.slug)};};
       const {site,result}=await make();
       job.gate={passed:result.passed,fails:result.fails.slice(0,40),warns:result.warns.slice(0,20),summary:result.summary,round,at:new Date().toISOString()};
       job.pages=site.pages;job.photos=Object.keys(images).length;

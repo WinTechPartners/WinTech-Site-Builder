@@ -323,3 +323,12 @@ test('a build the demo generator asked for resumes after a restart',()=>{
   for(let i=0;i<3;i++){const j=store.fhGet('88888888-8888-4888-8888-888888888888');j.state='writing';store.fhSave(j);make();}
   assert.equal(store.fhGet('88888888-8888-4888-8888-888888888888').state,'failed','three times at most');
 });
+test('a headline never says "for" twice before the rotating word, and a phone number is easy to read',async()=>{
+  const {renderSite,completeCopy}=await import('../src/farmhouse-render.js');const {buildTheme}=await import('../src/farmhouse-theme.js');const {readablePhone}=await import('../src/farmhouse.js');
+  assert.equal(readablePhone('8886823113'),'(888) 682-3113');assert.equal(readablePhone('+18886823113'),'(888) 682-3113');assert.equal(readablePhone('859.219.2006'),'859.219.2006');assert.equal(readablePhone(''),'');
+  const plan=validatePlan({services:[{name:'Managed IT'}],industries:[{name:'Manufacturing'},{name:'Healthcare'}],faqs:[],steps:[],colors:{}},researchFixture,[],{name:'Fixture IT',facts,services:[],industries:[],vendors:[]});
+  const copy=completeCopy(plan,{home:{headline:'Connected data capture for',accent:'Connected data',rotatorWords:['manufacturing','healthcare']}});
+  const html=renderSite({plan,copy,images:{},theme:buildTheme(plan.colors),hasMap:false,design:{}}).files['index.html'];
+  const h1=html.match(/<h1[\s\S]*?<\/h1>/)[0].replace(/<[^>]+>/g,'').replace(/\s+/g,' ');
+  assert.ok(!/for for/.test(h1),h1);assert.match(h1,/Connected data capture/);
+});
