@@ -329,7 +329,8 @@ export class FarmhouseBuilder{
   // Any trouble here leaves the site on a gallery hero. Only a person stopping the build passes through.
   async makeHero(job,plan,page){
     try{
-      const model=await this.heroModel();if(!model)return;
+      const model=await this.heroModel();
+      if(!model){this.event(job,'Fresh hero off','FARMHOUSE_HERO_MODEL is empty in this process');return;}
       job.heroTried=true;job.state='illustrating';
       const judges=[...this.router.extraModels].filter(([id,m])=>m.vision&&id!==model.id).map(([id])=>id);if(!judges.length&&model.vision)judges.push(model.id);
       this.router.heroModel=model;
@@ -396,6 +397,7 @@ export class FarmhouseBuilder{
     const pageFiles=(design,scene,used)=>renderSite({plan:{...plan,phoneDisplay:readablePhone(plan.phoneDisplay),logo,...(scene?{scene}:{}),...(job.features?.leads?{channel:{endpoint:leadEndpoint()}}:{})},copy:completeCopy(plan,used),images,theme,hasMap,design});
     const write=site=>{for(const [name,text] of Object.entries(site.files))fs.writeFileSync(path.join(src,name),text);};
     // Every site gets a hero written for it, once. job.hero names the one it opens on, which can be changed later from the gallery.
+    console.log(`[farmhouse ${job.domain}] hero check: hero=${job.hero||'none'} refresh=${refresh} tried=${Boolean(job.heroTried)} model=${heroModelId()||'unset'}`);
     if(!job.hero&&!refresh&&!job.heroTried)await this.makeHero(job,plan,async scene=>{write(pageFiles(job.design,scene,copy));const r=await this.build(dir,job.slug);if(!r.passed)throw new Error('The page did not pass the build gates: '+r.fails.slice(0,2).join(' | '));return file('out/desktop/index.html');});
     for(let round=0;round<2;round++){
       this.checkpoint(job);job.state=round?'repairing':'building';this.event(job,round?'Rebuilding with plain copy':'Running build.py gates');
