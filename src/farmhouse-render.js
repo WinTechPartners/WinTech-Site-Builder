@@ -17,11 +17,15 @@ export function clean(value,max=600){
   if(s.length>max){s=s.slice(0,max+1);s=s.slice(0,Math.max(s.lastIndexOf(' '),max*.6)).replace(/[,;:\s]+$/,'');}
   return s;
 }
+// A short label is used whole or not at all, never cut mid-phrase.
+const whole=(value,max)=>{const s=clean(value);return s.length<=max?s:'';};
 const list=(value,max,len=200)=>(Array.isArray(value)?value:[]).map(v=>clean(v,len)).filter(Boolean).slice(0,max);
 const kebab=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);
 const first=(...values)=>values.find(v=>typeof v==='string'&&v.trim())||'';
 const sentence=s=>{s=clean(s,400);return s&&!/[.!?]$/.test(s)?s+'.':s;};
-const lower=s=>s?s[0].toLowerCase()+s.slice(1):s;
+// Lower-cases the first letter for use mid-sentence, but leaves acronyms and brand names alone: IT, SaaS, VoIP, FinOps, Microsoft 365.
+const BRAND=/^(?:Microsoft|Azure|Google|Amazon|Apple|Cisco|Dell|Lenovo|Oracle|Salesforce|Atlassian|Jira|Windows|Office|Teams|Linux|Adobe|Zoom|Fortinet|Veeam|Datto|Copilot|Power|Dynamics|Epicor|Sage|Odoo)\b/;
+export const lower=s=>!s||/^\S*[^\s-][A-Z]/.test(s)||BRAND.test(s)?s:s.replace(/^\S+/,w=>w.toLowerCase());
 
 // Numbers a model writes must already exist in the partner's sources. Sentences with any other figure are removed.
 export function numbersOk(text,corpus){
@@ -90,17 +94,17 @@ export function completeCopy(plan,raw={}){
     calcHeadline:clean(h.calcHeadline,70)||'What is slow IT really costing you?',calcLead:clean(h.calcLead,260)||'Slow logins, dropped Wi-Fi, frozen apps and waiting on help add up. Adjust the sliders to match your team.',
     stepsHeadline:clean(h.stepsHeadline,70)||'Three steps to get started',stepsLead:clean(h.stepsLead,240)||`Getting started with ${name} is a short conversation, not a sales process.`,
     advEyebrow:clean(h.advEyebrow,36)||`Why ${name}`.slice(0,36),advHeadline:clean(h.advHeadline,70)||'What you can expect from us',
-    advItems:(Array.isArray(h.advItems)?h.advItems:[]).map(a=>({tag:clean(a?.tag,8),title:clean(a?.title,48),text:clean(a?.text,300),big:clean(a?.big,5),cap:clean(a?.cap,26)})).filter(a=>a.title&&a.text.length>=40).slice(0,3),
+    advItems:(Array.isArray(h.advItems)?h.advItems:[]).map(a=>({tag:clean(a?.tag,8),title:clean(a?.title,48),text:clean(a?.text,300),big:whole(a?.big,5),cap:clean(a?.cap,26)})).filter(a=>a.title&&a.text.length>=40).slice(0,3),
     reviewsEyebrow:clean(h.reviewsEyebrow,30)||'In their words',reviewsHeadline:clean(h.reviewsHeadline,70)||'What clients say',
     questionsEyebrow:clean(h.questionsEyebrow,30)||'Straight answers',questionsHeadline:clean(h.questionsHeadline,70)||'What buyers ask first',questionsLead:clean(h.questionsLead,220)||`Plain answers about working with ${name}.`,
     ctaHeadline:clean(h.ctaHeadline,70)||`Talk with ${name}`,ctaLead:clean(h.ctaLead,240)||'Tell us a little about your business and what is getting in the way. We will take it from there.',
     formLabel:clean(h.formLabel,50)||'What is going on with your IT?',formSubmit:clean(h.formSubmit,30)||'Send my message',
-    rotator:list(h.rotatorWords,5,24)
+    rotator:list(h.rotatorWords,5).map(w=>whole(w,30)).filter(Boolean)
   };
   if(!/Every default comes from a cited source/i.test(home.calcLead))home.calcLead+=' Every default comes from a cited source below.';
   if(home.advItems.length<3)home.advItems=plan.steps.map((st,i)=>({tag:'0'+(i+1),title:st.title,text:st.text,big:'0'+(i+1),cap:clean(st.title,26)}));
   home.advItems.forEach((a,i)=>{a.tag||='0'+(i+1);a.big||='0'+(i+1);a.cap||=clean(a.title,26);});
-  if(home.rotator.length<2)home.rotator=plan.industries.slice(0,5).map(x=>clean(lower(x.name),24));
+  if(home.rotator.length<2)home.rotator=plan.industries.slice(0,5).map(x=>whole(lower(x.name),30)).filter(Boolean);
   const services={
     title:title(s.title,`IT Services | ${name}`),description:description(s.description,`${name} services: ${lower(serviceNames.slice(0,6).join(', '))}. What each one covers and how to get started.`),
     h1:clean(s.h1,70)||home.servicesHeadline,lead:clean(s.lead,300)||home.servicesLead,items:{}
@@ -122,7 +126,7 @@ export function completeCopy(plan,raw={}){
   if(industries.everyTicks.length<3)industries.everyTicks=plan.services.slice(0,5).map(x=>clean(`${x.name}: ${lower(x.summary||x.detail)}`,180));
   for(const item of plan.industries){
     const c=(ind.items||{})[item.id]||{};const ticks=list(c.ticks,4,140);
-    industries.items[item.id]={headline:clean(c.headline,80)||`IT for ${lower(item.name)}`,text:clean(c.text,420).length>=60?clean(c.text,420):first(clean(item.detail,420),sentence(item.summary)),ticks:ticks.length>=2?ticks:list(item.points,4,140),big:clean(c.big,7)||clean(item.name,7),cap:clean(c.cap,70)||clean(item.summary,70),summary:clean(c.summary,170)||clean(item.summary,170)||clean(item.detail,170)};
+    industries.items[item.id]={headline:clean(c.headline,80)||`IT for ${lower(item.name)}`,text:clean(c.text,420).length>=60?clean(c.text,420):first(clean(item.detail,420),sentence(item.summary)),ticks:ticks.length>=2?ticks:list(item.points,4,140),big:whole(c.big,7)||whole(item.name,7)||whole(item.name.split(/\s+/)[0],7)||'IT',cap:clean(c.cap,70)||clean(item.summary,70),summary:clean(c.summary,170)||clean(item.summary,170)||clean(item.detail,170)};
   }
   const story=list(ab.story,3,700);
   const aboutPage={
@@ -316,6 +320,8 @@ function trustItems(plan){
 }
 function headline(home,rotator){
   // The rotating word follows " for ", so a headline that already ends in "for" would say it twice.
+  // A headline that already says who it is for keeps its own ending: "IT support built for Kansas businesses" takes no second "for".
+  if(/\bfor\s+\S/i.test(home.headline))rotator=[];
   const line=rotator.length>=2?home.headline.replace(/[\s,]+for[\s:.]*$/i,''):home.headline;let text=esc(line);
   if(home.accent&&line.includes(home.accent))text=text.replace(esc(home.accent),`<span class="grow">${esc(home.accent)}</span>`);
   if(rotator.length>=2)text+=` for <span class="rotator" id="rot" data-words="${esc(rotator.join('|'))}">${esc(rotator[0])}</span>`;

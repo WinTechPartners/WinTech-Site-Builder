@@ -92,6 +92,11 @@ test('a site runs research to gates on its rotated builder, falls back on a prov
   }
   assert.equal(fs.existsSync(path.join(WORK,slug,'src','pages','industries.html')),false);
   await fh.tick();assert.equal(store.fhGet(second.id).builder,'b/2','the next site takes the next slot');
+  {
+    const done=store.fhList().find(j=>j.slug===slug);assert.ok(done.qa&&done.design);
+    const spent=calls.length;done.refresh=true;done.state='queued';store.fhSave(done);await fh.tick();
+    const after=store.fhGet(done.id);assert.equal(after.state,'ready',after.error);assert.equal(after.refresh,undefined);assert.equal(calls.length,spent,'a refresh asks no model');assert.deepEqual(after.qa,done.qa);
+  }
   for(const s of [slug,other])fs.rmSync(path.join(WORK,s),{recursive:true,force:true});
 });
 test('a budget stop is not retried on another builder',async()=>{
@@ -327,10 +332,14 @@ test('a headline never says "for" twice before the rotating word, and a phone nu
   const {renderSite,completeCopy}=await import('../src/farmhouse-render.js');const {buildTheme}=await import('../src/farmhouse-theme.js');const {readablePhone}=await import('../src/farmhouse.js');
   assert.equal(readablePhone('8886823113'),'(888) 682-3113');assert.equal(readablePhone('+18886823113'),'(888) 682-3113');assert.equal(readablePhone('859.219.2006'),'859.219.2006');assert.equal(readablePhone(''),'');
   const plan=validatePlan({services:[{name:'Managed IT'}],industries:[{name:'Manufacturing'},{name:'Healthcare'}],faqs:[],steps:[],colors:{}},researchFixture,[],{name:'Fixture IT',facts,services:[],industries:[],vendors:[]});
-  const copy=completeCopy(plan,{home:{headline:'Connected data capture for',accent:'Connected data',rotatorWords:['manufacturing','healthcare']}});
+  const copy=completeCopy(plan,{home:{headline:'Connected data capture for',accent:'Connected data',rotatorWords:['manufacturing','federal civilian agencies','healthcare']}});
+  assert.deepEqual(copy.home.rotator,['manufacturing','federal civilian agencies','healthcare'],'a rotating phrase is never cut short');
   const html=renderSite({plan,copy,images:{},theme:buildTheme(plan.colors),hasMap:false,design:{}}).files['index.html'];
   const h1=html.match(/<h1[\s\S]*?<\/h1>/)[0].replace(/<[^>]+>/g,'').replace(/\s+/g,' ');
   assert.ok(!/for for/.test(h1),h1);assert.match(h1,/Connected data capture/);
+  const own=completeCopy(plan,{home:{headline:'IT support built for Kansas businesses',accent:'IT support',rotatorWords:['manufacturing','healthcare']}});
+  const h1b=renderSite({plan,copy:own,images:{},theme:buildTheme(plan.colors),hasMap:false,design:{}}).files['index.html'].match(/<h1[\s\S]*?<\/h1>/)[0].replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
+  assert.equal(h1b,'IT support built for Kansas businesses');
 });
 test('several builds run side by side, never more than the limit, and one can be stopped alone',async()=>{
   delete process.env.FARMHOUSE_PARALLEL;const store=new Store(':memory:'),cancelled=[];let running=0,most=0;const gates=[];
