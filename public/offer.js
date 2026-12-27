@@ -125,7 +125,7 @@
     if(!p)return;var el=document.getElementById('pricing'),st=document.getElementById('sticker');
     if(p.founding){document.getElementById('stTotal').textContent=p.founding.total;document.getElementById('stPrice').textContent=p.founding.price;document.getElementById('stPrice2').textContent=p.founding.price;st.hidden=false;}
     else if(p.special){document.getElementById('stBody').textContent=p.special;document.getElementById('stHead').textContent='Current special';document.getElementById('stBig').hidden=true;st.hidden=false;}
-    el.textContent=p.founding?'Like what you see? Our first '+p.founding.total+' customers get their site for '+p.founding.price+' a month, locked in. Regular price '+p.priceFrom+' a month.':'Like what you see? Sites are '+p.priceFrom+' a month, less when paid quarterly or annually.';el.hidden=false;
+    el.textContent=p.founding?'Like what you see? Our first '+p.founding.total+' customers get their site for '+p.founding.price+' a month, locked in. Regular price '+p.priceFrom+' a month.':'Like what you see? Sites are '+p.priceFrom+' a month.';el.hidden=false;
   }).catch(function(){});
   document.getElementById('talk').addEventListener('click',function(){
     window.openLead({kind:'talk',title:"Let's talk",intro:'Tell us how to reach you and what you have in mind. We reply by email.',button:'Send',messageLabel:'What do you need?'});
