@@ -18,6 +18,7 @@ import {generateImage,validCities,buildMap,STATES} from './farmhouse-assets.js';
 import {reviewSite,codeChecks} from './farmhouse-qa.js';
 import {ownerAnswers,answersText} from './offer-answers.js';
 import {fitPrompt} from './openrouter.js';
+import {freshHero,heroModelId} from './farmhouse-hero.js';
 import {captureViews,visionMessages,visionIssues} from './farmhouse-vision.js';
 export {stripDashes};
 
@@ -57,6 +58,14 @@ export async function builderModels(fetcher=fetch,env=process.env){
     catalog=(await response.json()).data||[];catalogAt=Date.now();
   }
   return ids.map((id,i)=>modelEntry(id,i+1,catalog.find(m=>m.id===id)));
+}
+// The stronger model that writes fresh heroes. Without FARMHOUSE_HERO_MODEL every site opens on a gallery hero and nothing extra is spent.
+export async function heroModel(fetcher=fetch,env=process.env){
+  const id=heroModelId(env);if(!id)return null;
+  if(!ID_PATTERN.test(id))throw new Error(`FARMHOUSE_HERO_MODEL value "${id}" is not a provider/model ID`);
+  await builderModels(fetcher,env);const entry=modelEntry(id,'hero',(catalog||[]).find(m=>m.id===id));
+  if(!entry.usable)throw new Error(`FARMHOUSE_HERO_MODEL ${id}: ${entry.reason}`);
+  return {...entry,...(entry.reasoning?{reasoning:{effort:'medium'}}:{})};
 }
 // Round robin over the configured slots, kept in the settings table so it survives restarts.
 export function assignBuilder(store,models){
@@ -199,7 +208,7 @@ One industries.items entry for every id in PLAN.industries. faq.items: 8 questio
 export class FarmhouseBuilder{
   constructor(store,router,deps={}){
     this.store=store;this.router=router;this.active=new Map();
-    this.research=deps.research||defaultResearch;this.models=deps.models||(()=>builderModels());this.build=deps.build||runBuild;this.fetcher=deps.fetcher||safeFetch;this.transport=deps.transport||fetch;this.map=deps.map||buildMap;this.capture=deps.capture||captureViews;
+    this.research=deps.research||defaultResearch;this.models=deps.models||(()=>builderModels());this.build=deps.build||runBuild;this.fetcher=deps.fetcher||safeFetch;this.transport=deps.transport||fetch;this.map=deps.map||buildMap;this.capture=deps.capture||captureViews;this.heroModel=deps.heroModel||(()=>heroModel());this.tryHero=deps.tryHero;
     for(const job of store.fhList()){
       if(RUNNING.includes(job.state)){job.state='failed';job.error='Interrupted by a restart. Retry continues from the saved research and files on the same budget.';store.fhSave(job);}
       // A build a customer or the demo generator asked for resumes by itself after a restart (up to three times) instead of waiting for a person.
@@ -305,6 +314,17 @@ export class FarmhouseBuilder{
     }
     return copy;
   }
+  // Any trouble here leaves the site on a gallery hero. Only a person stopping the build passes through.
+  async makeHero(job,plan,page){
+    try{
+      const model=await this.heroModel();if(!model)return;
+      job.heroTried=true;job.state='illustrating';
+      const judges=[...this.router.extraModels].filter(([id,m])=>m.vision&&id!==model.id).map(([id])=>id);if(!judges.length&&model.vision)judges.push(model.id);
+      this.router.heroModel=model;
+      const id=await freshHero(job,plan,{router:this.router,store:this.store,model,judges,page,attempt:this.tryHero,event:(phase,detail)=>{this.checkpoint(job);this.event(job,phase,detail);}});
+      if(id)job.hero=id;
+    }catch(e){if(/CANCELLED/.test(e.message))throw e;this.event(job,'Fresh hero not used',e.message);}
+  }
   async run(job){
     job.cancelRequested=false;job.error=null;this.router.resume?.(job.id);
     const dir=path.join(WORK,job.slug),file=name=>path.join(dir,name);fs.mkdirSync(dir,{recursive:true});
@@ -360,9 +380,13 @@ export class FarmhouseBuilder{
         job.designs=designs;job.design=designs[0].design;this.event(job,chosen?'Designs chosen for this partner':'Designs dealt from the rotation',designs.map(d=>d.summary).join(' | '));
       }else job.design=dealDesign(n);
     }
+    const pageFiles=(design,scene,used)=>renderSite({plan:{...plan,phoneDisplay:readablePhone(plan.phoneDisplay),logo,...(scene?{scene}:{}),...(job.features?.leads?{channel:{endpoint:leadEndpoint()}}:{})},copy:completeCopy(plan,used),images,theme,hasMap,design});
+    const write=site=>{for(const [name,text] of Object.entries(site.files))fs.writeFileSync(path.join(src,name),text);};
+    // Every site gets a hero written for it, once. job.hero names the one it opens on, which can be changed later from the gallery.
+    if(!job.hero&&!refresh&&!job.heroTried)await this.makeHero(job,plan,async scene=>{write(pageFiles(job.design,scene,copy));const r=await this.build(dir,job.slug);if(!r.passed)throw new Error('The page did not pass the build gates: '+r.fails.slice(0,2).join(' | '));return file('out/desktop/index.html');});
     for(let round=0;round<2;round++){
       this.checkpoint(job);job.state=round?'repairing':'building';this.event(job,round?'Rebuilding with plain copy':'Running build.py gates');
-      const make=async(design=job.design)=>{const site=renderSite({plan:{...plan,phoneDisplay:readablePhone(plan.phoneDisplay),logo,...(job.features?.leads?{channel:{endpoint:leadEndpoint()}}:{})},copy:completeCopy(plan,round?{images:copy.images}:copy),images,theme,hasMap,design});for(const [name,text] of Object.entries(site.files))fs.writeFileSync(path.join(src,name),text);return {site,result:await this.build(dir,job.slug)};};
+      const make=async(design=job.design)=>{const site=pageFiles(design,design===job.design?job.hero:'',round?{images:copy.images}:copy);write(site);return {site,result:await this.build(dir,job.slug)};};
       const {site,result}=await make();
       job.gate={passed:result.passed,fails:result.fails.slice(0,40),warns:result.warns.slice(0,20),summary:result.summary,round,at:new Date().toISOString()};
       job.pages=site.pages;job.photos=Object.keys(images).length;

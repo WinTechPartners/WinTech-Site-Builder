@@ -25,6 +25,7 @@ export function run(build,{glow=[.5,.5,.5]}={}){
  let W=hero.clientWidth,H=hero.clientHeight,phone=W<800,keep=[],T=0;
  const s=build({scene,cam,phone,reduce,renderer});
  const labels=(s.labels||[]).map(l=>{const e=document.createElement('span');e.textContent=l.text||'';labelBox.append(e);l.el=e;return l});
+ if(test)renderer.info.autoReset=false;
  const comp=new EffectComposer(renderer),bloom=new UnrealBloomPass(new THREE.Vector2(256,256),...glow);comp.addPass(new RenderPass(scene,cam));comp.addPass(bloom);comp.addPass(new OutputPass());
  function size(){W=hero.clientWidth;H=hero.clientHeight;phone=W<800;const d=Math.min(devicePixelRatio||1,phone?1.5:1.6);renderer.setPixelRatio(d);renderer.setSize(W,H,false);comp.setPixelRatio(d);comp.setSize(W,H);cam.aspect=W/H;
   if(phone)cam.setViewOffset(W,H,0,-H*.23,W,H);else if(LAYOUT==='center')cam.setViewOffset(W,H,0,-H*.2,W,H);else cam.setViewOffset(W,H,W*(LAYOUT==='right'?.21:-.21),0,W,H);
@@ -42,7 +43,7 @@ export function run(build,{glow=[.5,.5,.5]}={}){
  hero.addEventListener('pointermove',e=>{if(e.pointerType!=='touch')s.move?.(aim(e),pt)});
  canvas.addEventListener('click',e=>{s.tap(aim(e),pt);if(paused)pauseBtn.click();if(reduce){for(let i=0;i<(s.after||300);i++)step(.03);draw()}});
  hero.classList.add('scene-on');
- if(test){window.__scene={step,draw,tap:(x,y)=>{pt.set(x,y);ray.setFromCamera(pt,cam);s.tap(ray.ray,pt)}};return}
+ if(test){window.__scene={step,draw:measure=>{renderer.info.reset();draw();return measure?{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles}:undefined},tap:(x,y)=>{pt.set(x,y);ray.setFromCamera(pt,cam);s.tap(ray.ray,pt)}};return}
  if(reduce){for(let i=0;i<(s.warm||300);i++)step(.03);draw();pauseBtn.hidden=true;return}
  const wake=()=>{if(on&&!paused&&!looping){looping=true;last=performance.now();requestAnimationFrame(loop)}};
  new IntersectionObserver(([e])=>{on=e.isIntersecting;wake()}).observe(hero);

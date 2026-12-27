@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild town.js swarm.js shield.js lighthouse.js --bundle --minify --format=iife --legal-comments=none --outdir=../template/scenes"
+    "build": "esbuild engine.js town.js swarm.js shield.js lighthouse.js --bundle --minify --format=iife --legal-comments=none --outdir=../template/scenes"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

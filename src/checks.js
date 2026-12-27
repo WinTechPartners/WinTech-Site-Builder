@@ -43,7 +43,7 @@ export async function getBrowser(){
     const {default:puppeteer}=await import('puppeteer');
     const candidates=[process.env.CHROME_EXECUTABLE_PATH,'C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','/usr/bin/google-chrome-stable'];
     const executablePath=candidates.find(p=>p&&fs.existsSync(p));
-    return puppeteer.launch({...(executablePath?{executablePath}:{}),headless:true,timeout:20000,protocolTimeout:20000,args:['--no-sandbox','--disable-setuid-sandbox','--disable-dev-shm-usage']});
+    return puppeteer.launch({...(executablePath?{executablePath}:{}),headless:true,timeout:20000,protocolTimeout:20000,args:['--no-sandbox','--disable-setuid-sandbox','--disable-dev-shm-usage','--enable-unsafe-swiftshader']});
   })();
   try{return await browserPromise;}catch(e){browserPromise=null;throw e;}
 }
