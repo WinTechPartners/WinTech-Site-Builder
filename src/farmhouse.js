@@ -28,6 +28,7 @@ export const WORK=path.join(DATA,'farmhouse');
 export const RUNNING=['researching','planning','writing','illustrating','building','repairing','reviewing'];
 const MAX_IMAGES=16;
 const ID_PATTERN=/^[-a-zA-Z0-9_.]+\/[-a-zA-Z0-9_.:]+$/;
+const HERO_ALLOWANCE_MICRO=250000;
 const STOP_RETRY=/BUDGET_CAP|BILLING_ANOMALY|CANCELLED|MODEL_CALLS_DISABLED|Prompt too large|EXISTING_PROSPECT_PROTECTED/;
 const normalize=s=>String(s||'').replace(/\s+/g,' ').trim().toLowerCase();
 const readJSON=file=>{try{return JSON.parse(fs.readFileSync(file,'utf8'));}catch{return null;}};
@@ -230,7 +231,8 @@ export class FarmhouseBuilder{
   }
   get busy(){return this.active.size>0;}
   enqueue(entries){
-    const cap=Math.min(900000,Math.max(1000,Math.round(Number(process.env.FARMHOUSE_BUDGET_USD||BUDGET_MICRO/1e6)*1e6)));
+    // A site that gets a fresh hero is given room for it on top of the usual budget, still under the store's $0.90 ceiling.
+    const cap=Math.min(900000,Math.max(1000,Math.round(Number(process.env.FARMHOUSE_BUDGET_USD||BUDGET_MICRO/1e6)*1e6))+(heroModelId()?HERO_ALLOWANCE_MICRO:0));
     const created=[];
     for(const entry of entries){
       const url=normalizeTarget(entry.domain),domain=new URL(url).hostname.replace(/^www\./,'');
