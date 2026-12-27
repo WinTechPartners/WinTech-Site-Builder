@@ -2,7 +2,7 @@
 // site (hero, proof strip, whom we serve, services grid, calculator, steps
 // with photo, advantage ring, reviews, buyer questions, contact form). Models only supply words and
 // image prompts as JSON; this file places them, so no section, id, image or link can go missing.
-import {townHero} from './farmhouse-town.js';
+import {sceneHero,sceneFile} from './farmhouse-scene.js';
 import {brandCss,FONT_PAIRS} from './farmhouse-theme.js';
 import {serviceArea,miles,direction,distanceWords} from './service-area.js';
 
@@ -450,7 +450,7 @@ function homePage(plan,copy,images,theme,pages,questions,design){
     </div>`,trustRow=`<div class="trust">
       ${trust}
     </div>`;
-  const hero=townHero(plan,theme,d.hero,heroText,trustRow);
+  const hero=sceneHero(plan,theme,d.hero,heroText,trustRow);
   const services=`
 <section class="alt" id="services" aria-labelledby="services-h">
   <div class="wrap">
@@ -1021,6 +1021,7 @@ function sitemap(plan){
 export function renderSite({plan,copy,images={},theme,hasMap=false,design}){
   const questions=questionList(plan,copy),area=serviceArea(plan),pages=[...pagesFor(plan,questions),...(area.cities.length?['service-area',...area.cities.map(c=>c.slug)]:[])];
   const files={
+    'scene.js':sceneFile(plan,pick(design).hero),
     'brand.css':brandCss(theme,plan.partnerName,FONT_PAIRS[0]),
     'partials/nav.html':nav(plan,pages),'partials/footer.html':footer(plan,pages,hasMap||Boolean(plan.address.city),area),
     'index.html':homePage(plan,copy,images,theme,pages,questions,design),

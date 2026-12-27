@@ -333,7 +333,7 @@ export class FarmhouseBuilder{
     // The page sources are rebuilt from the plan every run, so a retry never inherits a half-written page. Finished photos are kept beside them.
     const src=file('src'),imgDir=path.join(src,'img'),keep=file('photos');
     fs.rmSync(src,{recursive:true,force:true});for(const sub of ['pages','partials','img'])fs.mkdirSync(path.join(src,sub),{recursive:true});fs.mkdirSync(keep,{recursive:true});
-    for(const name of ['base.css','site.js','town.js','fonts','img/check.svg'])fs.cpSync(path.join(TEMPLATE,'src',name),path.join(src,name),{recursive:true});
+    for(const name of ['base.css','site.js','fonts','img/check.svg'])fs.cpSync(path.join(TEMPLATE,'src',name),path.join(src,name),{recursive:true});
     fs.mkdirSync(file('tools'),{recursive:true});fs.copyFileSync(path.join(TEMPLATE,'tools','build.py'),file('tools/build.py'));
     const theme=buildTheme(plan.colors),images={};
     job.state='illustrating';

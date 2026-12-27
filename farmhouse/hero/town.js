@@ -6,9 +6,9 @@ import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 // The moving opening of a Farmhouse site: a small town the partner keeps online. Light runs from the partner's
 // building to the kinds of places it serves; one goes dark now and then and is brought back step by step.
-// Everything partner-specific comes from data attributes on the canvas (see townHero in src/farmhouse-render.js).
-// After a change here: cd farmhouse/hero && npm install && npm run build, then commit the rebuilt template/src/town.js.
-const canvas=document.getElementById('town'),hero=canvas.closest('.hero'),say=document.getElementById('town-say'),labels=document.getElementById('town-labels'),pauseBtn=document.getElementById('town-pause');
+// Everything partner-specific comes from data attributes on the canvas (see sceneHero in src/farmhouse-scene.js).
+// After a change here: cd farmhouse/hero && npm install && npm run build, then commit the rebuilt template/scenes.
+const canvas=document.getElementById('scene'),hero=canvas.closest('.hero'),say=document.getElementById('scene-say'),labels=document.getElementById('scene-labels'),pauseBtn=document.getElementById('scene-pause');
 const D=canvas.dataset,PLACES=JSON.parse(D.places||'[]'),LAYOUT=D.layout||'left';
 // Three evenings: ember dusk, blue hour, violet night. [horizon, middle, top, fog, far to near hills, last sun]
 const SKIES={ember:[[.62,.20,.075],[.20,.065,.06],[.028,.030,.045],'#2a1613',['#2c110d','#190b0a','#0d0707'],[.075,.020,.010]],
@@ -18,13 +18,13 @@ let reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let seed=Number(D.seed)||7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
 const P=12,N=7; // block pitch, blocks each way
 let renderer;
-try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})}catch(e){hero.classList.add('town-off')}
+try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})}catch(e){hero.classList.add('scene-off')}
 if(renderer){
  // Without a graphics chip the loop would only stutter, so those visitors get one finished frame.
  const gl=renderer.getContext(),info=gl.getExtension('WEBGL_debug_renderer_info');
  if(/swiftshader|llvmpipe|software|basic render/i.test(info?gl.getParameter(info.UNMASKED_RENDERER_WEBGL):''))reduce=true;
- if(location.hash==='#town-test')reduce=false;
- start();hero.classList.add('town-on');
+ if(location.hash==='#scene-test')reduce=false;
+ start();hero.classList.add('scene-on');
 }
 
 function start(){
@@ -131,7 +131,7 @@ function ring(b,color){const m=new THREE.Mesh(new THREE.RingGeometry(.93,1,64).r
 // Labels for the partner and the places it serves
 B.filter(b=>b.name).forEach(b=>{const e=document.createElement('span');e.textContent=b.name;if(b.hub)e.className='hub';labels.append(e);b.el=e});
 const named=B.filter(b=>b.el);
-const bars=[...document.querySelectorAll('#town-bars i')];
+const bars=[...document.querySelectorAll('#scene-bars i')];
 const tell=(txt,cls,k)=>{say.className=cls||'';say.textContent=txt;bars.forEach((e,i)=>e.className=i<k?'on':i===k?'now':'')};
 const nm=b=>b.says||'That building';
 
@@ -185,7 +185,7 @@ const hubId=B.findIndex(b=>b.hub);
 // Camera
 let keep=[],W,H,phone,mx=0,my=0,cx=0,cy=0,zoom=0;const foc=new THREE.Vector3(),look=new THREE.Vector3();const comp=new EffectComposer(renderer);comp.addPass(new RenderPass(scene,cam));const bloom=new UnrealBloomPass(new THREE.Vector2(256,256),.42,.45,.6);comp.addPass(bloom);comp.addPass(new OutputPass());
 function size_(){W=hero.clientWidth;H=hero.clientHeight;phone=W<800;const d=Math.min(devicePixelRatio||1,phone?1.5:1.6);renderer.setPixelRatio(d);renderer.setSize(W,H,false);comp.setPixelRatio(d);comp.setSize(W,H);cam.aspect=W/H;cam.fov=phone?46:30;
- if(phone)cam.setViewOffset(W,H,0,-H*.25,W,H);else if(LAYOUT==='center')cam.setViewOffset(W,H,0,-H*.24,W,H);else cam.setViewOffset(W,H,W*(LAYOUT==='right'?.17:-.17),-H*.05,W,H);cam.updateProjectionMatrix();const h=hero.getBoundingClientRect();keep=[...hero.querySelectorAll('.town-copy>*')].map(e=>{const q=e.getBoundingClientRect();return [q.left-h.left-10,q.right-h.left+10,q.top-h.top-6,q.bottom-h.top+30]})}
+ if(phone)cam.setViewOffset(W,H,0,-H*.25,W,H);else if(LAYOUT==='center')cam.setViewOffset(W,H,0,-H*.24,W,H);else cam.setViewOffset(W,H,W*(LAYOUT==='right'?.17:-.17),-H*.05,W,H);cam.updateProjectionMatrix();const h=hero.getBoundingClientRect();keep=[...hero.querySelectorAll('.scene-copy>*')].map(e=>{const q=e.getBoundingClientRect();return [q.left-h.left-10,q.right-h.left+10,q.top-h.top-6,q.bottom-h.top+30]})}
 size_();document.fonts?.ready.then(size_);addEventListener('resize',()=>{size_();if(reduce)draw()});
 const v=new THREE.Vector3(),ease=x=>1-Math.pow(1-Math.min(1,Math.max(0,x)),4);
 function draw(){const F=lead&&!reduce?lead.b:null;zoom+=((F?1:0)-zoom)*.022;if(F)foc.lerp(v.set(F.x,0,F.z),.03);const k=reduce?1:ease(T/5.2);cx+=(mx-cx)*.05;cy+=(my-cy)*.05;const a=(LAYOUT==='right'?-.62:LAYOUT==='center'?.36:.62)+(1-k)*.75+(reduce?0:Math.sin(T*.07)*.10)+cx*.12,R=((phone?96:84)-(1-k)*44)*(1-zoom*(phone?.16:.24)),y=6+k*(phone?30:16)-cy*4;
@@ -206,7 +206,7 @@ let lastPick=0,paused=false;
 hero.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;mx=e.clientX/W*2-1;my=e.clientY/H*2-1;const now=performance.now();if(now-lastPick<50)return;lastPick=now;const id=e.target===canvas?pick(e):-1;U.hover.value=id>=0&&!B[id].hub?id:-1;canvas.style.cursor=U.hover.value>=0?'pointer':''});
 canvas.addEventListener('click',e=>{const id=pick(e);if(id<0)return;if(B[id].hub){B.filter(b=>b.name&&!b.hub).forEach(b=>ring(b,brand));ring(B[id],brand)}else fail(B[id],true);if(paused)pauseBtn.click();if(reduce){for(let i=0;i<420;i++)step(.03);draw()}});
 
-if(location.hash==='#town-test'){window.__town={step,draw,fail,B,lean:n=>{for(let i=0;i<n;i++){const F=lead?lead.b:null;zoom+=((F?1:0)-zoom)*.022;if(F)foc.lerp(v.set(F.x,0,F.z),.03)}}};return}
+if(location.hash==='#scene-test'){window.__scene={step,draw,tap:()=>fail(B.find(b=>b.name&&!b.hub),true),fail,B,lean:n=>{for(let i=0;i<n;i++){const F=lead?lead.b:null;zoom+=((F?1:0)-zoom)*.022;if(F)foc.lerp(v.set(F.x,0,F.z),.03)}}};return}
 if(reduce){for(let i=0;i<300;i++)step(.03);draw();document.fonts?.ready.then(draw);if(pauseBtn)pauseBtn.hidden=true;return}
 let on=true,last=performance.now(),slow=0,frames=0;
 new IntersectionObserver(([e])=>{on=e.isIntersecting;wake()}).observe(hero);

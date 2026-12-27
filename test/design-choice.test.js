@@ -37,7 +37,7 @@ test('the model picks three designs for this partner, and a failed answer falls 
   await assert.rejects(chooseDesigns(async()=>{throw new Error('BUDGET_CAP: out');},{},plan,copy,7),/BUDGET_CAP/,'a budget stop is not swallowed');
 });
 test('the summary describes what is actually rendered, including tool fallbacks',()=>{
-  assert.match(designSummary({hero:1,tool:1,layout:1},{checks:0,shown:4,industries:2}),/^The moving 3D town at blue hour with your headline on the right, a tool to shortlist the services/,'no self-check without its questions');
+  assert.match(designSummary({hero:1,tool:1,layout:1},{checks:0,shown:4,industries:2}),/^A moving 3D scene with your headline on the right, a tool to shortlist the services/,'no self-check without its questions');
   assert.match(designSummary({hero:0,tool:0,layout:0},{checks:4,shown:4,industries:0}),/opens with your services/,'no industries opening without industries');
 });
 test('site reasons only say what the plan shows',()=>{
