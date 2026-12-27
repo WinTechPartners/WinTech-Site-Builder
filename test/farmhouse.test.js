@@ -7,7 +7,7 @@ import {FarmhouseBuilder,builderIds,modelEntry,assignBuilder,stripDashes,parseBu
 import {facts,researchFixture} from './fixtures.js';
 
 // tick() runs only when a builder slot is set and the worker is enabled (.env.example ships it disabled).
-process.env.OPENROUTER_BUILDER_ID_1||='fixture/builder';process.env.WORKER_ENABLED='true';
+process.env.OPENROUTER_BUILDER_ID_1||='fixture/builder';process.env.WORKER_ENABLED='true';process.env.FARMHOUSE_PARALLEL='1';
 const EM=String.fromCharCode(0x2014),EN=String.fromCharCode(0x2013);
 const listing=(id,extra={})=>({id,name:id,pricing:{prompt:'0.0000002',completion:'0.0000008'},supported_parameters:['response_format','max_tokens'],...extra});
 
@@ -322,4 +322,16 @@ test('a build the demo generator asked for resumes after a restart',()=>{
   make();assert.equal(store.fhGet('88888888-8888-4888-8888-888888888888').state,'queued');
   for(let i=0;i<3;i++){const j=store.fhGet('88888888-8888-4888-8888-888888888888');j.state='writing';store.fhSave(j);make();}
   assert.equal(store.fhGet('88888888-8888-4888-8888-888888888888').state,'failed','three times at most');
+});
+test('several builds run side by side, never more than the limit, and one can be stopped alone',async()=>{
+  delete process.env.FARMHOUSE_PARALLEL;const store=new Store(':memory:'),cancelled=[];let running=0,most=0;const gates=[];
+  const fh=new FarmhouseBuilder(store,{extraModels:null,resume(){},cancel(id){cancelled.push(id);},async call(){return {};}},{});
+  fh.run=async job=>{job.state='researching';store.fhSave(job);running++;most=Math.max(most,running);await new Promise(r=>gates.push(r));running--;job.state='ready';store.fhSave(job);};
+  const jobs=fh.enqueue(Array.from({length:6},(_,i)=>({domain:`side${i}.example.com`})));
+  const first=fh.tick();assert.equal(running,4);assert.equal(fh.busy,true);
+  const again=fh.tick();assert.equal(running,4,'a second tick starts nothing over the limit');
+  const active=jobs.find(j=>fh.active.has(j.id));fh.cancel(active.id);assert.deepEqual(cancelled,[active.id]);
+  gates.splice(0).forEach(r=>r());await first;await again;
+  const rest=fh.tick();assert.equal(running,2);gates.splice(0).forEach(r=>r());await rest;
+  process.env.FARMHOUSE_PARALLEL='1';assert.equal(most,4);assert.equal(fh.busy,false);assert.ok(store.fhList().every(j=>j.state==='ready'));
 });
