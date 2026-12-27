@@ -157,7 +157,8 @@ export function createServers(options={}){
           const job=store.fhList().find(j=>j.domain===host);
           if(!job)return send(res,404,{error:`${host||'That site'} has no build to run again.`});
           if(!['failed','cancelled','ready','held'].includes(job.state))return send(res,409,{error:'Only a stopped, failed or finished build can be run again'});
-          job.state='queued';job.hub=true;job.restartResumes=0;job.cancelRequested=false;job.error=null;store.fhSave(job);store.fhEvent(job,'Built again at the demo generator\'s request');farmhouse.tick();return send(res,202,{id:job.id,domain:job.domain});
+          if(body.refresh===true&&!(job.state==='ready'&&job.qa&&job.design))return send(res,409,{error:'Only a finished build can be refreshed'});
+          job.refresh=body.refresh===true;job.state='queued';job.hub=true;job.restartResumes=0;job.cancelRequested=false;job.error=null;store.fhSave(job);store.fhEvent(job,job.refresh?'Refreshed at the demo generator\'s request':'Built again at the demo generator\'s request');farmhouse.tick();return send(res,202,{id:job.id,domain:job.domain});
         }
         return send(res,404,{error:'Not found'});
       }

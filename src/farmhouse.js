@@ -13,7 +13,7 @@ import {safeFetch,normalizeTarget} from './network.js';
 import {buildTheme} from './farmhouse-theme.js';
 import {leadEndpoint} from './channel.js';
 import {chooseDesigns,siteReasons} from './design-choice.js';
-import {renderSite,dealDesign,nextDesign,completeCopy,imageSlots,guardNumbers,corpusOf,clean,stripDashes,kebab} from './farmhouse-render.js';
+import {renderSite,serviceName,dealDesign,nextDesign,completeCopy,imageSlots,guardNumbers,corpusOf,clean,stripDashes,kebab} from './farmhouse-render.js';
 import {generateImage,validCities,buildMap,STATES} from './farmhouse-assets.js';
 import {reviewSite,codeChecks} from './farmhouse-qa.js';
 import {ownerAnswers,answersText} from './offer-answers.js';
@@ -326,6 +326,7 @@ export class FarmhouseBuilder{
       if(plan.privacyUrl)try{await this.fetcher(plan.privacyUrl);}catch{plan.privacyUrl='';}
       writeJSON(file('plan-v2.json'),plan);
     }
+    plan.services=plan.services.map(x=>({...x,name:serviceName(x.name)}));
     const numbers=corpusOf([...research.sources,...research.profiles].map(s=>s.text).join(' ')+' '+answersText(job),plan);
     let copy=readJSON(file('copy-v2.json'));
     if(!copy){job.state='writing';copy=await this.writeCopy(job,plan,profile,numbers);writeJSON(file('copy-v2.json'),copy);}
@@ -343,6 +344,9 @@ export class FarmhouseBuilder{
     }
     for(const made of Object.values(images))fs.copyFileSync(path.join(keep,made.file),path.join(imgDir,made.file));
     let logo=await this.fetchLogo(job,research,imgDir);
+    // A refresh lays the checked words and photos out again with the current templates. It asks no model anything.
+    const refresh=Boolean(job.refresh&&job.qa&&job.design);
+    if(refresh&&job.vision?.fixed?.includes('logo'))logo=null;
     const python=process.env.PYTHON||(process.platform==='win32'?'py':'python3');
     const hasMap=plan.cities.length?await this.map(TEMPLATE,path.join(src,'partials'),plan,python):false;
     if(plan.cities.length&&!hasMap)this.event(job,'Service-area map skipped','mapgen.py did not produce the map');
@@ -366,6 +370,7 @@ export class FarmhouseBuilder{
       this.store.fhSave(job);
       if(result.passed){
         this.event(job,'Gates passed',`${result.summary.join('; ')}. ${job.photos} photo(s). ${result.warns.length} warning(s).`);
+        if(refresh){delete job.refresh;job.state='ready';this.event(job,'Refreshed with the current templates');return;}
         job.state='reviewing';this.event(job,'QA review');
         job.qa=await reviewSite(job,dir,research,messages=>this.review(job,messages));
         // A prospect's site, or one the demo generator will link to, is not left for a person to fix: blocked wording is replaced with a cautious best guess, rebuilt and read again. Each guess is listed in the prospect's email.

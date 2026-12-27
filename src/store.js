@@ -59,6 +59,9 @@ export class Store {
     this.db.prepare('UPDATE calls SET charged=?,state=?,detail=? WHERE id=?').run(charged, typeof cost === 'number' ? 'settled' : 'conservative', JSON.stringify(detail), id);
     if (charged > call.reserved) throw new Error('BILLING_ANOMALY: provider exceeded its reserved maximum; further generation stopped');
   }
+  // For a request the provider refused outright: nothing was made, so nothing is charged.
+  release(id, reason) { this.db.prepare("UPDATE calls SET charged=0,state='settled',detail=? WHERE id=?").run(JSON.stringify({ reason }), id); }
+  callDetail(id) { return String(this.db.prepare('SELECT detail FROM calls WHERE id=?').get(id)?.detail || ''); }
   uncertain(id, reason) { this.db.prepare('UPDATE calls SET state=?,detail=? WHERE id=?').run('uncertain', JSON.stringify({ reason }), id); }
   recover() {
     for(const job of this.list())if(job.imageUpgrade?.state==='running'){job.imageUpgrade.state='interrupted';this.save(job);}
