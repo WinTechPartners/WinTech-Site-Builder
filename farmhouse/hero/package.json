@@ -1,0 +1,12 @@
+{
+  "name": "farmhouse-hero",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild engine.js town.js swarm.js shield.js lighthouse.js --bundle --minify --format=iife --legal-comments=none --outdir=../template/scenes"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "three": "0.188.0"
+  }
+}
