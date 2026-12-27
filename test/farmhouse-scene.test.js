@@ -25,14 +25,15 @@ test('each hero version has its own layout, evening and scene, and escapes the p
   const plan=partner('A "B" & Sons, LLC'),theme=buildTheme({primary:'#c8102e'});
   const pages=[0,1,2].map(v=>sceneHero(plan,theme,v,'<h1>Hi</h1>',''));
   assert.deepEqual(pages.map(p=>p.match(/data-layout="(\w+)" /)[1]+' '+p.match(/data-sky="(\w+)"/)[1]),['left ember','right blue','center violet']);
-  assert.equal(new Set([0,1,2].map(v=>sceneFor(plan,v))).size,3);
+  assert.equal(new Set([0,1,2].map(v=>sceneFor(plan,v))).size,3);assert.ok(![0,1,2].some(v=>sceneFor(plan,v)==='lighthouse'));
   for(const p of pages){assert.ok(p.includes('data-name="A &quot;B&quot; &amp; Sons"'));assert.ok(p.includes('id="scene-pause"'));assert.ok(p.includes('{{P}}scene.js'));}
 });
 test('partners do not all open on the same scene, and only a partner that sells security gets the shield',()=>{
   const names=['Acme IT','Bluegrass Networks','Harbor Tech','ProMAS','Summit Systems','Lakeside IT','Pioneer Tech','Redwood IT','Keystone IT','Delta Tech'];
-  assert.ok(new Set(names.map(n=>sceneFor(partner(n),0))).size>=3);
+  assert.ok(new Set(names.map(n=>sceneFor(partner(n),0))).size>=2);
   for(const n of names)for(const v of [0,1,2])assert.notEqual(sceneFor(partner(n,['Managed IT','Cabling']),v),'shield');
-  assert.equal(new Set([0,1,2].map(v=>sceneFor(partner('Acme IT',['Cabling']),v))).size,3);
+  assert.deepEqual([0,1,2].map(v=>sceneFor(partner('Acme IT',['Cabling']),v)),['swarm','town','town'],'no security, so swarm leads and the cooled town only backs it up');
+  assert.ok(names.every(n=>sceneFor(partner(n),0)!=='town'));
 });
 test('the swarm pictures come from the partner services',()=>{
   assert.deepEqual(sceneShapes(named('Cyber Security','Email Security','Cloud Hosting','Payroll')).map(s=>s.k+':'+s.n),['shield:Cyber Security','cloud:Cloud Hosting']);

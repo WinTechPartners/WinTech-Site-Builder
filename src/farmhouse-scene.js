@@ -70,14 +70,17 @@ export function sceneShapes(services=[]){
 }
 // The gallery: what the visitor is asked to do, and when the scene suits the partner.
 export const GALLERY={
-  town:{title:'Town at dusk',hint:'Tap any building to take it offline.',about:(n,p)=>`An animated town at dusk. Light travels from ${n} along the streets to ${p}.`},
+  town:{last:true,title:'Town at dusk',hint:'Tap any building to take it offline.',about:(n,p)=>`An animated town at dusk. Light travels from ${n} along the streets to ${p}.`},
   swarm:{title:'Swarm of light',hint:'Move through the lights. Tap to scatter them.',about:n=>`Thousands of lights gather to spell ${n}, then form a picture of each main service.`},
   shield:{title:'Shield',hint:'Tap the shield to attack it.',about:n=>`Offices float inside a shield of light. Attacks fly in and are stopped, as ${n} does for its customers.`,fits:plan=>plan.services.some(s=>/secur|cyber|threat|firewall|\bmdr\b|\bedr\b/i.test(s.name))},
-  lighthouse:{title:'Lighthouse',hint:'Tap a boat to put it in the dark.',about:(n,p)=>`A lighthouse named ${n} in a storm. When lightning puts a boat in the dark, its beam finds it. The boats stand for ${p}.`}};
-// Each hero version of one partner gets a different scene, starting from a different place in the gallery for every partner.
+  lighthouse:{never:true,title:'Lighthouse',hint:'Tap a boat to put it in the dark.',about:(n,p)=>`A lighthouse named ${n} in a storm. When lightning puts a boat in the dark, its beam finds it. The boats stand for ${p}.`}};
+// Each hero version of one partner gets a different scene, starting from a different place for every partner.
+// Steve's verdict (Dec 2026): swarm and shield lead, the town has cooled so it only fills in after them, and the lighthouse is never dealt.
+// All of them stay in the gallery to pick from. A fresh hero (src/farmhouse-hero.js) takes the place of these when one passes.
 export function sceneFor(plan,version){
-  const names=Object.keys(GALLERY).filter(k=>!GALLERY[k].fits||GALLERY[k].fits(plan));
-  return names[(hash(plan.partnerName)+(Number(version)||0))%names.length];
+  const ok=k=>!GALLERY[k].never&&(!GALLERY[k].fits||GALLERY[k].fits(plan)),lead=Object.keys(GALLERY).filter(k=>ok(k)&&!GALLERY[k].last),
+    names=[...lead,...Object.keys(GALLERY).filter(k=>ok(k)&&GALLERY[k].last)],v=Number(version)||0;
+  return v<lead.length?lead[(hash(plan.partnerName)+v)%lead.length]:names[Math.min(v,names.length-1)];
 }
 // The gallery people pick from: the four built-in scenes, then every fresh hero that passed, newest first.
 export const heroGallery=()=>[...Object.entries(GALLERY).map(([id,g])=>({id,title:g.title,idea:g.about('The partner','its customers'),madeFor:''})),...savedHeroes().reverse().map(({id,title,idea,madeFor,score,at})=>({id,title,idea,madeFor,score,at}))];
