@@ -19,11 +19,11 @@ export function visitorHash(ip,salt){return crypto.createHash('sha256').update(S
 // A preview is built only for an email at the website's own domain (subdomains count), so nobody can order
 // a preview of someone else's business. OFFER_ANY_DOMAIN_EMAILS (comma-separated) lists staff addresses that
 // may request any site; the public page never mentions it.
-export const staffEmail=(email,env=process.env)=>String(env.OFFER_ANY_DOMAIN_EMAILS??'steve.winfield@wintechpartners.com').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean).includes(String(email||'').toLowerCase());
 export function emailMatchesSite(email,host,env=process.env){
+  const allow=String(env.OFFER_ANY_DOMAIN_EMAILS??'steve.winfield@wintechpartners.com').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean);
   const e=String(email||'').toLowerCase(),d=e.split('@')[1]||'',h=String(host||'').toLowerCase().replace(/^www\./,'');
   if(!d||!h)return false;
-  return staffEmail(e,env)||d===h||d.endsWith('.'+h)||h.endsWith('.'+d);
+  return allow.includes(e)||d===h||d.endsWith('.'+h)||h.endsWith('.'+d);
 }
 export function requestSite(farmhouse,store,{email,domain,company,visitor,answers},now=new Date()){
   email=cleanEmail(email);if(!email)throw new Error('Enter a valid email address.');
