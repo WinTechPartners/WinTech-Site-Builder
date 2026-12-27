@@ -16,6 +16,7 @@ import {draftFingerprint} from './public-site.js';
 import {importMigration} from './migration.js';
 import {verifyFontAssets} from './font-assets.js';
 import {stagePublicCatalog,PREVIEW_CONTROLS,publicOrigin,PublicPublisher} from './public-site.js';
+import {pictureNext,galleryFeed,galleryPicture} from './offer-gallery.js';
 import {heroExists,heroGallery,heroThumb} from './farmhouse-scene.js';
 import {FarmhouseBuilder,loadQueue,builderModels,WORK} from './farmhouse.js';
 import {answersText} from './offer-answers.js';
@@ -120,6 +121,10 @@ export function createServers(options={}){
         try{recordLead(store,{kind:'answers',token:job.token,message:answersText(job)});notifyLeads(store,options.mail||fetch).catch(()=>{});}catch{}
         farmhouse.tick();return send(res,202,{status:'rebuilding'});
       }
+      // Visitor previews in the public examples: pictures only, read by channelevolved.com/100.
+      if(req.method==='GET'&&u.pathname==='/offer/gallery.json')return send(res,200,galleryFeed(store));
+      const shot=req.method==='GET'&&u.pathname.match(/^\/offer\/gallery\/([a-f0-9]{10})\/(today|[123])\.jpg$/);
+      if(shot){const data=galleryPicture(store,shot[1],shot[2]);if(!data)return send(res,404,'Not found','text/plain');res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'public, max-age=3600','X-Content-Type-Options':'nosniff'});return res.end(data);}
       if(req.method==='GET'&&u.pathname==='/offer/pricing')return send(res,200,{...pricing(),special:String(process.env.OFFER_SPECIAL||'').replace(/[\r\n\t]+/g,' ').trim().slice(0,300)});
       if(req.method==='GET'&&u.pathname==='/offer/view'){const info=viewInfo(store,u.searchParams.get('token'));return info?send(res,200,info):send(res,404,{error:'Preview not found'});}
       if(req.method==='GET'&&/^\/v\/[a-f0-9]{48}$/.test(u.pathname))return store.fhList().some(j=>j.token===u.pathname.slice(3)&&j.preview)?send(res,200,fs.readFileSync(path.join(ROOT,'public/view.html')),MIME['.html']):send(res,404,'Preview not found','text/plain');
@@ -333,7 +338,7 @@ export function createServers(options={}){
     }catch{return send(res,400,'Invalid preview request','text/plain');}
   });
   const timer=setInterval(()=>{if(!migrationActive){worker.tick();farmhouse.tick();}},1500);
-  const offerTimer=setInterval(()=>{if(migrationActive)return;try{promoteWaiting(store);}catch{}deliverPending(store,options.mail||fetch).catch(()=>{});},20000);offerTimer.unref();timer.unref();
+  const offerTimer=setInterval(()=>{if(migrationActive)return;try{promoteWaiting(store);}catch{}deliverPending(store,options.mail||fetch).catch(()=>{});if(!farmhouse.busy)pictureNext(store).catch(()=>{});},20000);offerTimer.unref();timer.unref();
   const publishTimer=setInterval(()=>{if(!migrationActive)publisher.tick();},30000);publishTimer.unref();publisher.tick();
   return {admin,preview,store,worker,farmhouse,token:localAdminToken,close:async()=>{clearInterval(timer);clearInterval(offerTimer);clearInterval(publishTimer);await closeBrowser();await Promise.all([new Promise(r=>admin.close(r)),new Promise(r=>preview.close(r))]);store.db.close();}};
 }

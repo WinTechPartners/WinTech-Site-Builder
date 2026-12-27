@@ -4,11 +4,11 @@
   var formPanel=document.getElementById('formPanel'),resultPanel=document.getElementById('resultPanel');
   var title=document.getElementById('resultTitle'),text=document.getElementById('resultText'),status=document.getElementById('resultStatus');
   var COPY={
-    building:['We are building your preview','It takes 15 to 20 minutes. We check it, then email the private link to EMAIL. You can close this page.','Status: building'],
+    building:['We are building your preview','It takes 15 to 20 minutes. We check it, then email the link to EMAIL. You can close this page.','Status: building'],
     waitlist:['You are on the list','Today\'s builds are full. We saved your website and email, and your preview will be ready within 24 hours. We will email the link to EMAIL.','Status: waiting to start'],
     exists:['This website is already in progress','A preview for this website has already been requested. The link goes to the email address that asked for it.',''],
     review:['Your preview is in final review','The site is built and being checked. The link is emailed as soon as it is approved.','Status: in review'],
-    sent:['Your preview has been emailed','Check your inbox for the private link. If it is not there, look in your spam folder.','Status: sent']
+    sent:['Your preview has been emailed','Check your inbox for the link. If it is not there, look in your spam folder.','Status: sent']
   };
   function show(state,email){
     var c=COPY[state]||COPY.building;
