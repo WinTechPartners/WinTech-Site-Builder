@@ -139,7 +139,7 @@ export function createServers(options={}){
         if(!allowed.some(k=>crypto.timingSafeEqual(hash(given),hash(k))))return send(res,401,{error:'Hub access required'});
         if(req.method==='GET'&&u.pathname==='/api/hub/sites'){
           const live=new Map(registry(store).map(r=>[r.domain,r]));
-          const jobs=store.fhList().map(j=>({id:j.id,name:j.name,domain:j.domain,state:j.state,created:j.created,updated:j.updated,preview:j.preview?`/v/${j.token}`:null,live:j.site?.liveAt&&j.site?.domain?j.site.domain:null,cost:Number((store.budget(j.id).accounted||0).toFixed(4)),recent:(j.events||[]).slice(-4).map(e=>`${e.phase}${e.detail?': '+String(e.detail).slice(0,160):''}`),photoNotes:(j.events||[]).filter(e=>/^Photo/.test(e.phase||'')&&e.detail).slice(-6).map(e=>`${e.phase}: ${String(e.detail).slice(0,200)}`),error:j.error?String(j.error).slice(0,200):null}));
+          const jobs=store.fhList().map(j=>({id:j.id,name:j.name,domain:j.domain,state:j.state,created:j.created,updated:j.updated,preview:j.preview?`/v/${j.token}`:null,qa:j.qa?{passed:j.qa.passed,blocks:(j.qa.issues||[]).filter(i=>i.severity==='block').map(i=>String(i.text).slice(0,200)).slice(0,6)}:null,live:j.site?.liveAt&&j.site?.domain?j.site.domain:null,cost:Number((store.budget(j.id).accounted||0).toFixed(4)),recent:(j.events||[]).slice(-4).map(e=>`${e.phase}${e.detail?': '+String(e.detail).slice(0,160):''}`),photoNotes:(j.events||[]).filter(e=>/^Photo/.test(e.phase||'')&&e.detail).slice(-6).map(e=>`${e.phase}: ${String(e.detail).slice(0,200)}`),error:j.error?String(j.error).slice(0,200):null}));
           return send(res,200,{jobs,registry:[...live.values()]});
         }
         if(req.method==='POST'&&u.pathname==='/api/hub/build'){
@@ -147,7 +147,7 @@ export function createServers(options={}){
           try{host=new URL(normalizeTarget(String(body.url||'').trim().slice(0,200))).hostname.replace(/^www\./,'').toLowerCase();}catch{host='';}
           if(!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host))return send(res,400,{error:'Enter a website address, for example example.com.'});
           if(store.fhList().some(j=>j.domain===host))return send(res,409,{error:`${host} already has a build. Find it in the list.`});
-          const [job]=farmhouse.enqueue([{domain:host,name:String(body.name||host).slice(0,120)}]);
+          const [job]=farmhouse.enqueue([{domain:host,name:String(body.name||host).slice(0,120),hub:true}]);
           if(!job)return send(res,400,{error:'That website could not be queued.'});
           farmhouse.tick();return send(res,202,{id:job.id,domain:job.domain});
         }
@@ -157,7 +157,7 @@ export function createServers(options={}){
           const job=store.fhList().find(j=>j.domain===host);
           if(!job)return send(res,404,{error:`${host||'That site'} has no build to run again.`});
           if(!['failed','cancelled','ready','held'].includes(job.state))return send(res,409,{error:'Only a stopped, failed or finished build can be run again'});
-          job.state='queued';job.cancelRequested=false;job.error=null;store.fhSave(job);store.fhEvent(job,'Built again at the demo generator\'s request');farmhouse.tick();return send(res,202,{id:job.id,domain:job.domain});
+          job.state='queued';job.hub=true;job.restartResumes=0;job.cancelRequested=false;job.error=null;store.fhSave(job);store.fhEvent(job,'Built again at the demo generator\'s request');farmhouse.tick();return send(res,202,{id:job.id,domain:job.domain});
         }
         return send(res,404,{error:'Not found'});
       }

@@ -16,7 +16,7 @@ test('either hub key lists sites and starts one build, a wrong key does nothing,
     assert.equal((await call('','/api/hub/sites')).status,401);
     assert.equal((await call(hub,'/api/hub/sites')).status,200);
     const list=await call(demo,'/api/hub/sites');assert.equal(list.status,200);assert.ok(Array.isArray((await list.json()).jobs));
-    const built=await call(demo,'/api/hub/build',{url:'12feet.com',name:'12 Feet'});assert.equal(built.status,202);assert.equal(queued[0].domain,'12feet.com');
+    const built=await call(demo,'/api/hub/build',{url:'12feet.com',name:'12 Feet'});assert.equal(built.status,202);assert.equal(queued[0].domain,'12feet.com');assert.equal(queued[0].hub,true);
     assert.equal((await call('x'.repeat(40),'/api/hub/build',{url:'other.com'})).status,401);assert.equal(queued.length,1);
   }finally{delete process.env.HUB_KEY;delete process.env.DEMO_BUILD_KEY;app.admin.closeAllConnections();await app.close();}
 });

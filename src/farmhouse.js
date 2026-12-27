@@ -17,6 +17,7 @@ import {renderSite,dealDesign,nextDesign,completeCopy,imageSlots,guardNumbers,co
 import {generateImage,validCities,buildMap,STATES} from './farmhouse-assets.js';
 import {reviewSite,codeChecks} from './farmhouse-qa.js';
 import {ownerAnswers,answersText} from './offer-answers.js';
+import {fitPrompt} from './openrouter.js';
 import {captureViews,visionMessages,visionIssues} from './farmhouse-vision.js';
 export {stripDashes};
 
@@ -199,10 +200,10 @@ export class FarmhouseBuilder{
     this.research=deps.research||defaultResearch;this.models=deps.models||(()=>builderModels());this.build=deps.build||runBuild;this.fetcher=deps.fetcher||safeFetch;this.transport=deps.transport||fetch;this.map=deps.map||buildMap;this.capture=deps.capture||captureViews;
     for(const job of store.fhList()){
       if(RUNNING.includes(job.state)){job.state='failed';job.error='Interrupted by a restart. Retry continues from the saved research and files on the same budget.';store.fhSave(job);}
-      // A build a customer asked for resumes by itself after a restart (up to three times) instead of waiting for a person.
-      if(job.request&&!job.delivered&&job.state==='failed'&&/Interrupted by a restart/.test(job.error||'')&&(job.restartResumes||0)<3){
+      // A build a customer or the demo generator asked for resumes by itself after a restart (up to three times) instead of waiting for a person.
+      if((job.request||job.hub)&&!job.delivered&&job.state==='failed'&&/Interrupted by a restart/.test(job.error||'')&&(job.restartResumes||0)<3){
         job.restartResumes=(job.restartResumes||0)+1;job.state='queued';job.cancelRequested=false;job.error=null;store.fhEvent(job,'Resumed after a restart');
-        console.log(`[offer] ${job.domain}: resumed after a restart`);
+        console.log(`[${job.hub?'hub':'offer'}] ${job.domain}: resumed after a restart`);
       }
     }
   }
@@ -214,7 +215,7 @@ export class FarmhouseBuilder{
       if(this.store.fhList().some(j=>j.domain===domain))continue;
       let slug=slugFor(domain);while(this.store.fhList().some(j=>j.slug===slug))slug+='-2';
       const now=new Date().toISOString();
-      const job={id:crypto.randomUUID(),token:crypto.randomBytes(24).toString('hex'),slug,name:String(entry.name||domain).slice(0,120),domain,url,state:entry.waiting?'waiting':'queued',request:entry.request||null,created:now,updated:now,events:[],builder:null,budgetCapMicro:cap,gate:null,preview:null,error:null,approved:null};
+      const job={id:crypto.randomUUID(),token:crypto.randomBytes(24).toString('hex'),slug,name:String(entry.name||domain).slice(0,120),domain,url,state:entry.waiting?'waiting':'queued',request:entry.request||null,...(entry.hub?{hub:true}:{}),created:now,updated:now,events:[],builder:null,budgetCapMicro:cap,gate:null,preview:null,error:null,approved:null};
       this.store.fhCreate(job);created.push(job);
     }
     return created;
@@ -237,6 +238,7 @@ export class FarmhouseBuilder{
     finally{this.busy=false;this.current=null;}
   }
   async ask(job,purpose,messages,maxTokens){
+    messages=fitPrompt(messages,maxTokens);
     const usable=[...this.router.extraModels.keys()];
     const order=[job.builder,...usable.filter(id=>id!==job.builder)];let last;
     for(const id of order){
@@ -248,6 +250,7 @@ export class FarmhouseBuilder{
   }
   // The QA read goes to a different builder slot than the one that wrote the copy, when there is one.
   async review(job,messages){
+    messages=fitPrompt(messages,6000);
     const ids=[...this.router.extraModels.keys()],order=[...ids.filter(id=>id!==job.builder),job.builder];let last;
     for(const id of order.slice(0,3)){
       this.checkpoint(job);
@@ -356,9 +359,9 @@ export class FarmhouseBuilder{
         this.event(job,'Gates passed',`${result.summary.join('; ')}. ${job.photos} photo(s). ${result.warns.length} warning(s).`);
         job.state='reviewing';this.event(job,'QA review');
         job.qa=await reviewSite(job,dir,research,messages=>this.review(job,messages));
-        // A prospect's site is not left for a person to fix: blocked wording is replaced with a cautious best guess, rebuilt and read again. Each guess is listed in the prospect's email.
+        // A prospect's site, or one the demo generator will link to, is not left for a person to fix: blocked wording is replaced with a cautious best guess, rebuilt and read again. Each guess is listed in the prospect's email.
         const guesses=readJSON(file('notes-v2.json'))||[];
-        for(let fix=0;fix<2&&job.request&&!job.qa.passed;fix++){
+        for(let fix=0;fix<2&&(job.request||job.hub)&&!job.qa.passed;fix++){
           const blocks=job.qa.issues.filter(i=>i.severity==='block');
           job.state='repairing';this.event(job,'Fixing QA findings with best guesses',`${blocks.length} finding(s)`);
           let out;
