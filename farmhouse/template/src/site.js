@@ -146,26 +146,27 @@ if (nav) addEventListener('scroll', () => nav.classList.toggle('scrolled', scrol
   show(fromHash > 0 ? fromHash : 0);
 })();
 
-/* Cost calculator. EDIT the formula and the copy for this partner; every default needs a cited source. */
+/* Savings calculator (Steve's four questions): minutes a day x 5 days x 4 weeks x employees, at the average
+   salary's hourly rate, times the share of friction removed. Always a monthly figure. */
 (() => {
-  const staff = $('#staff'), mins = $('#mins'), rate = $('#rate'); if (!staff || !mins || !rate) return;
+  const mins = $('#mins'), staff = $('#staff'), salary = $('#salary'), share = $('#share'); if (!mins || !staff || !salary || !share) return;
   const money = $('#money'), hours = $('#hours'), formula = $('#formula');
-  const DAYS = 250; // 5 days x 50 weeks, matching the Robert Half survey's own annualization
+  const DAYS = 5 * 4, WORK_HOURS = 2080; // 40 hours x 52 weeks turns a salary into an hourly rate
   let shown = 0, anim;
-  const ranges = [staff, mins, rate];
+  const ranges = [mins, staff, salary, share], usd = n => '$' + Math.round(n).toLocaleString('en-US');
   function calc(){
     ranges.forEach(r => {
       r.style.setProperty('--p', ((r.value - r.min) / (r.max - r.min) * 100) + '%');
-      if (r.dataset.out) document.getElementById(r.dataset.out).textContent = (r.dataset.prefix || '') + r.value;
+      if (r.dataset.out) document.getElementById(r.dataset.out).textContent = (r.dataset.prefix || '') + Number(r.value).toLocaleString('en-US') + (r.dataset.suffix || '');
     });
-    const h = Math.round(staff.value * mins.value / 60 * DAYS), target = h * rate.value;
-    hours.textContent = `${h.toLocaleString()} hours a year, about ${Math.round(mins.value / 60 * DAYS)} hours per person`;
-    formula.textContent = `${staff.value} staff × ${mins.value} min/day × ${DAYS} workdays × $${rate.value}/hr`;
+    const h = mins.value * DAYS * staff.value / 60, rate = salary.value / WORK_HOURS, target = Math.round(h * rate * share.value / 100);
+    hours.textContent = `${Math.round(h).toLocaleString('en-US')} hours lost a month, worth about ${usd(h * rate)}`;
+    formula.textContent = `${mins.value} min × 5 days × 4 weeks × ${staff.value} employees × $${rate.toFixed(2)}/hr × ${share.value}% removed`;
     cancelAnimationFrame(anim);
-    if (reduce) { shown = target; money.textContent = '$' + target.toLocaleString(); return; }
+    if (reduce) { shown = target; money.textContent = usd(target); return; }
     const from = shown, t0 = performance.now();
     (function step(t){ const k = Math.min(1, (t - t0) / 600), e = 1 - Math.pow(1 - k, 3);
-      shown = Math.round(from + (target - from) * e); money.textContent = '$' + shown.toLocaleString();
+      shown = Math.round(from + (target - from) * e); money.textContent = usd(shown);
       if (k < 1) anim = requestAnimationFrame(step); })(t0);
   }
   ranges.forEach(r => r.addEventListener('input', calc)); calc();
