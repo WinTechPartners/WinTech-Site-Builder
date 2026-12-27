@@ -196,6 +196,16 @@ const PAGES_SYSTEM=`${COPY_RULES}
 "faq":{"title":"","description":"","h1":"under 60","lead":"under 240","items":[{"question":"","answer":""}]}}
 One industries.items entry for every id in PLAN.industries. faq.items: 8 questions a buyer would ask this partner (services, industries, location, getting started, what a service covers), each answered in 2 to 4 sentences using only PLAN and FACTS. Never answer with a price, response time, guarantee or contract term unless FACTS states it; if a question cannot be answered from FACTS, leave it out.`;
 
+// A site whose budget went on an earlier build can be given more by name, without changing the limit for the rest:
+// FARMHOUSE_BUDGET_OVERRIDES="example.com:0.90,other.com:0.75". The store's $0.90 ceiling still applies.
+export function budgetOverride(domain,env=process.env){
+  for(const pair of String(env.FARMHOUSE_BUDGET_OVERRIDES||'').split(',')){
+    const [host,usd]=pair.split(':').map(x=>x.trim());
+    if(host&&host.toLowerCase()===domain&&Number(usd)>0)return Math.min(900000,Math.round(Number(usd)*1e6));
+  }
+  return 0;
+}
+
 export class FarmhouseBuilder{
   constructor(store,router,deps={}){
     this.store=store;this.router=router;this.active=new Map();
@@ -307,6 +317,7 @@ export class FarmhouseBuilder{
   }
   async run(job){
     job.cancelRequested=false;job.error=null;this.router.resume?.(job.id);
+    const raised=budgetOverride(job.domain);if(raised>(job.budgetCapMicro||0)){job.budgetCapMicro=raised;this.event(job,'Budget raised for this site',`$${(raised/1e6).toFixed(2)}`);}
     const dir=path.join(WORK,job.slug),file=name=>path.join(dir,name);fs.mkdirSync(dir,{recursive:true});
     const models=await this.models();
     this.router.extraModels=new Map(models.filter(m=>m.usable).map(m=>[m.id,m]));

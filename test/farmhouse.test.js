@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {Store} from '../src/store.js';
-import {FarmhouseBuilder,builderIds,modelEntry,assignBuilder,stripDashes,parseBuild,validatePlan,brandColors,WORK} from '../src/farmhouse.js';
+import {FarmhouseBuilder,builderIds,modelEntry,assignBuilder,stripDashes,parseBuild,validatePlan,brandColors,budgetOverride,WORK} from '../src/farmhouse.js';
 import {facts,researchFixture} from './fixtures.js';
 
 // tick() runs only when a builder slot is set and the worker is enabled (.env.example ships it disabled).
@@ -107,6 +107,18 @@ test('a budget stop is not retried on another builder',async()=>{
   await fh.tick();
   assert.equal(store.fhGet(job.id).state,'failed');assert.deepEqual(models,['a/1']);
   fs.rmSync(path.join(WORK,'budget-fixture'),{recursive:true,force:true});
+});
+test('one named site can be given a higher budget, up to the ninety-cent ceiling, and the rest keep the default',async()=>{
+  const env={FARMHOUSE_BUDGET_OVERRIDES:' raise-fixture.example.com:0.90, greedy.example.com:5 ,bad.example.com:x'};
+  assert.equal(budgetOverride('raise-fixture.example.com',env),900000);assert.equal(budgetOverride('greedy.example.com',env),900000);
+  assert.equal(budgetOverride('bad.example.com',env),0);assert.equal(budgetOverride('other.example.com',env),0);assert.equal(budgetOverride('other.example.com',{}),0);
+  const store=new Store(':memory:'),router={resume(){},cancel(){},async call(){throw new Error('BUDGET_CAP: stop here');}};
+  const fh=new FarmhouseBuilder(store,router,{research:async()=>researchFixture,models:async()=>[{id:'a/1',slot:1,usable:true}],fetcher:async()=>({url:'https://example.org/',text:''})});
+  const [raised,plain]=fh.enqueue([{domain:'raise-fixture.example.com'},{domain:'plain-fixture.example.com'}]);
+  process.env.FARMHOUSE_BUDGET_OVERRIDES=env.FARMHOUSE_BUDGET_OVERRIDES;
+  try{await fh.tick();}finally{delete process.env.FARMHOUSE_BUDGET_OVERRIDES;}
+  assert.equal(store.cap(raised.id),900000);assert.equal(store.cap(plain.id),500000);
+  for(const j of [raised,plain])fs.rmSync(path.join(WORK,j.slug),{recursive:true,force:true});
 });
 
 // Public offer page: limits, waiting list, QA hold and the email guard.
