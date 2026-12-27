@@ -8,7 +8,11 @@ import {spawn} from 'node:child_process';
 import {runwareConfig} from './runware.js';
 import {safeFetch} from './network.js';
 
-export async function generateImage(store,job,slot,imgDir,{transport=fetch,download=safeFetch,signal,config=runwareConfig}={}){
+// Several sites build side by side, but the photo service turns away requests that arrive together. They go one at a time, and a 429 waits and tries again.
+let line=Promise.resolve();
+const inLine=work=>{const turn=line.then(work,work);line=turn.catch(()=>{});return turn;};
+const LIMITED=/request failed: 429\b|rate.?limit/i;
+export async function generateImage(store,job,slot,imgDir,{transport=fetch,download=safeFetch,signal,config=runwareConfig,wait=2000}={}){
   const cfg=config();if(!cfg.enabled)return null;
   if(!cfg.key||!cfg.model)throw new Error('RUNWARE_SETUP_REQUIRED: Add RUNWARE_API_KEY and RUNWARE_MODEL_ID');
   job.imageTasks||={};
@@ -25,15 +29,25 @@ export async function generateImage(store,job,slot,imgDir,{transport=fetch,downl
   if(record?.state==='uncertain'&&!record.response){
     // An earlier attempt never finished (for example the key was rejected). Look once; if the provider has nothing, submit afresh instead of polling a dead UUID forever.
     let found=null;try{found=(await api({taskType:'getResponse',taskUUID:record.taskUUID})).find(r=>r.taskUUID===record.taskUUID&&r.imageURL)||null;}catch{}
-    if(found)record.response=found;else record.state='failed';
+    if(found)record.response=found;else{record.state='failed';if(LIMITED.test(store.callDetail(record.call)))store.release(record.call,'The photo service was busy and made nothing');}
   }
   if(!record||record.state==='failed'){
     const taskUUID=crypto.randomUUID(),call=store.reserve(job.id,'runware/'+cfg.model,'Farmhouse photo: '+slot.key,Math.ceil(cfg.maximum*1e6));
     record=job.imageTasks[slot.key]={taskUUID,call,state:'submitted',prompt:slot.prompt};store.fhSave(job);
     try{
-      const data=await api({taskType:'imageInference',taskUUID,model:cfg.model,positivePrompt:slot.prompt,width:slot.width,height:slot.height,...(cfg.params.steps?{steps:cfg.params.steps}:{}),numberResults:1,outputType:'URL',outputFormat:'WEBP',outputQuality:80,includeCost:true,deliveryMethod:'async'});
+      const submit=()=>api({taskType:'imageInference',taskUUID,model:cfg.model,positivePrompt:slot.prompt,width:slot.width,height:slot.height,...(cfg.params.steps?{steps:cfg.params.steps}:{}),numberResults:1,outputType:'URL',outputFormat:'WEBP',outputQuality:80,includeCost:true,deliveryMethod:'async'});
+      const data=await inLine(async()=>{
+        for(let attempt=0;;attempt++){
+          try{return await submit();}
+          catch(e){if(!LIMITED.test(e.message)||attempt>=5||signal?.aborted)throw e;await new Promise(r=>setTimeout(r,wait*2**attempt));}
+        }
+      });
       record.response=data.find(r=>r.imageURL)||null;store.fhSave(job);
-    }catch(e){store.uncertain(call,e.message);record.state='uncertain';store.fhSave(job);throw e;}
+    }catch(e){
+      // A request that was turned away made no photo and costs nothing. Any other failure keeps its reservation.
+      if(LIMITED.test(e.message)){store.release(call,e.message);record.state='failed';}else{store.uncertain(call,e.message);record.state='uncertain';}
+      store.fhSave(job);throw e;
+    }
   }
   let result=record.response;
   for(let attempt=0;!result&&attempt<45;attempt++){

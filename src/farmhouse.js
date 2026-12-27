@@ -13,7 +13,7 @@ import {safeFetch,normalizeTarget} from './network.js';
 import {buildTheme} from './farmhouse-theme.js';
 import {leadEndpoint} from './channel.js';
 import {chooseDesigns,siteReasons} from './design-choice.js';
-import {renderSite,dealDesign,nextDesign,completeCopy,imageSlots,guardNumbers,corpusOf,clean,stripDashes,kebab} from './farmhouse-render.js';
+import {renderSite,serviceName,dealDesign,nextDesign,completeCopy,imageSlots,guardNumbers,corpusOf,clean,stripDashes,kebab} from './farmhouse-render.js';
 import {generateImage,validCities,buildMap,STATES} from './farmhouse-assets.js';
 import {reviewSite,codeChecks} from './farmhouse-qa.js';
 import {ownerAnswers,answersText} from './offer-answers.js';
@@ -326,6 +326,7 @@ export class FarmhouseBuilder{
       if(plan.privacyUrl)try{await this.fetcher(plan.privacyUrl);}catch{plan.privacyUrl='';}
       writeJSON(file('plan-v2.json'),plan);
     }
+    plan.services=plan.services.map(x=>({...x,name:serviceName(x.name)}));
     const numbers=corpusOf([...research.sources,...research.profiles].map(s=>s.text).join(' ')+' '+answersText(job),plan);
     let copy=readJSON(file('copy-v2.json'));
     if(!copy){job.state='writing';copy=await this.writeCopy(job,plan,profile,numbers);writeJSON(file('copy-v2.json'),copy);}

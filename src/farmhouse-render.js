@@ -27,6 +27,13 @@ const sentence=s=>{s=clean(s,400);return s&&!/[.!?]$/.test(s)?s+'.':s;};
 const BRAND=/^(?:Microsoft|Azure|Google|Amazon|Apple|Cisco|Dell|Lenovo|Oracle|Salesforce|Atlassian|Jira|Windows|Office|Teams|Linux|Adobe|Zoom|Fortinet|Veeam|Datto|Copilot|Power|Dynamics|Epicor|Sage|Odoo)\b/;
 export const lower=s=>!s||/^\S*[^\s-][A-Z]/.test(s)||BRAND.test(s)?s:s.replace(/^\S+/,w=>w.toLowerCase());
 
+// A service is shown the way a heading is written, however the company's own site typed it: "databases" and "SYSTEMS ARCHITECTURE" both get normal capitals.
+export function serviceName(s){
+  s=String(s||'');
+  if(/^[^a-z]+$/.test(s)&&/[A-Z]{5}/.test(s))s=s.replace(/[A-Z]{5,}|\b(?:AND|OF|FOR|THE|WITH|TO|IN|A)\b/g,(w,i)=>w.length>4||!i?w[0]+w.slice(1).toLowerCase():w.toLowerCase());
+  return /^[a-z]+(?=[\s-]|$)/.test(s)?s[0].toUpperCase()+s.slice(1):s;
+}
+
 // Numbers a model writes must already exist in the partner's sources. Sentences with any other figure are removed.
 export function numbersOk(text,corpus){
   for(const m of String(text).matchAll(/\$?\d[\d,]*(?:\.\d+)?%?/g)){
