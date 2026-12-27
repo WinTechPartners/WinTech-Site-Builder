@@ -244,7 +244,7 @@ export class FarmhouseBuilder{
     }
     return created;
   }
-  event(job,phase,detail=''){this.store.fhEvent(job,phase,String(detail).slice(0,600));}
+  event(job,phase,detail=''){this.store.fhEvent(job,phase,String(detail).slice(0,600));if(/hero/i.test(phase))console.log(`[farmhouse ${job.domain}] ${phase}: ${String(detail).slice(0,300)}`);}
   checkpoint(job){if(job.cancelRequested)throw new Error('CANCELLED: Stopped by user');}
   cancel(id){
     const current=this.active.get(id);
