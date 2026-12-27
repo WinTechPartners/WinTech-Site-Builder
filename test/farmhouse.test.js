@@ -87,6 +87,8 @@ test('a site runs research to gates on its rotated builder, falls back on a prov
       const page=render({plan,copy,images:{},theme:buildTheme(plan.colors),hasMap:false,design:Object.fromEntries(DESIGN_KEYS.map(k=>[k,v]))}).files['index.html'];
       assert.ok(!page.includes(EM)&&!page.includes(EN));for(const id of ['services','calc','start','advantage','contact-cta'])assert.ok(page.includes(`id="${id}"`),`version ${v}: ${id} section is rendered`);
       assert.equal(['id="staff"','id="hcForm"','id="pickForm"'].filter(x=>page.includes(x)).length,1,'exactly one tool is rendered');
+      if(page.includes('id="staff"'))for(const id of ['mins','salary','share','money'])assert.ok(page.includes(`id="${id}"`),`the savings calculator has its ${id} field`);
+      assert.ok(!/yearly cost|46\.89|Every default comes from a cited source/.test(page),'the calculator is monthly and has no old wording');
       if(plan.services.length<3)assert.ok(page.includes('id="staff"'),'too few services for the self-check or shortlist falls back to the calculator');
     }
   }
