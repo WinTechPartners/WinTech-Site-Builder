@@ -124,41 +124,46 @@
     <div class="reveal">
       <span class="eyebrow">[[CALC_EYEBROW]]</span>
       <h2 id="calc-h">[[CALC_HEADLINE]]</h2>
-      <p class="lead">[[CALC_LEAD: say every default comes from a cited source below]]</p>
+      <p class="lead">[[CALC_LEAD: say the starting figures are examples to change]]</p>
     </div>
     <div class="calc reveal">
       <div class="card">
         <div class="field">
-          <label class="lbl" for="staff">Staff members <output id="staffOut" for="staff">12</output></label>
-          <input type="range" id="staff" min="1" max="150" value="12" data-out="staffOut">
-        </div>
-        <div class="field">
-          <label class="lbl" for="mins">Minutes lost per person, per day <output id="minsOut" for="mins">22</output></label>
+          <label class="lbl" for="mins">Minutes a day each person loses to IT friction <output id="minsOut" for="mins">22</output></label>
           <input type="range" id="mins" min="5" max="60" value="22" data-out="minsOut">
           <small>Default: 22 minutes, the average US office workers reported losing to tech issues each day.<sup><a href="#src1">1</a></sup></small>
         </div>
+        <div class="field">
+          <label class="lbl" for="staff">How many employees do you have? <output id="staffOut" for="staff">12</output></label>
+          <input type="range" id="staff" min="1" max="150" value="12" data-out="staffOut">
+        </div>
+        <div class="field">
+          <label class="lbl" for="salary">Average salary at your company <output id="salaryOut" for="salary">$60,000</output></label>
+          <input type="range" id="salary" min="25000" max="200000" step="1000" value="60000" data-out="salaryOut" data-prefix="$">
+          <small>An example figure. Change it to yours.</small>
+        </div>
         <div class="field" style="margin-bottom:0">
-          <label class="lbl" for="rate">Hourly cost per employee <output id="rateOut" for="rate">$47</output></label>
-          <input type="range" id="rate" min="15" max="150" value="47" data-out="rateOut" data-prefix="$">
-          <small>Default: $46.89, the average employer cost per hour worked (wages plus benefits) in US private industry, rounded.<sup><a href="#src2">2</a></sup></small>
+          <label class="lbl" for="share">Friction removed with [[PARTNER_NAME]]'s help <output id="shareOut" for="share">50%</output></label>
+          <input type="range" id="share" min="0" max="100" step="5" value="50" data-out="shareOut" data-suffix="%">
+          <small>An example figure, not a promise. Change it to what you think is fair.</small>
         </div>
       </div>
       <div class="result" aria-live="polite">
         <div>
-          <span class="eyebrow">Estimated yearly cost of IT friction</span>
+          <span class="eyebrow">Estimated monthly savings</span>
           <div class="money" id="money">$0</div>
-          <p id="hours">0 hours a year</p>
+          <p id="hours">0 hours a month</p>
           <p class="formula" id="formula"></p>
         </div>
         <div>
+          <p>Savings like this could cover the cost of the service itself.</p>
           <a class="btn btn-primary" href="{{U:contact}}" style="margin-top:24px">[[CALC_CTA]]</a>
           <p class="fine" style="margin-top:16px">An illustrative estimate, not a quote. The 22-minute figure is self-reported survey data, and your team may lose more or less.</p>
         </div>
       </div>
     </div>
     <ol class="sources reveal">
-      <li id="src1">Robert Half Technology survey of 300+ US office workers, <a href="https://press.roberthalf.com/2016-03-22-Wasted-Workday-Employees-Lose-Over-Two-Weeks-Each-Year-Due-To-IT-Related-Issues" target="_blank" rel="noopener">"Wasted Workday"</a>, March 2016. Annualized the way the survey did: 5 days a week, 50 weeks a year.</li>
-      <li id="src2">US Bureau of Labor Statistics, <a href="https://www.bls.gov/opub/ted/2026/compensation-costs-for-private-industry-workers-averaged-46-89-per-hour-worked-in-june-2026.htm" target="_blank" rel="noopener">Employer Costs for Employee Compensation</a>, private industry, June 2026.</li>
+      <li id="src1">Robert Half Technology survey of 300+ US office workers, <a href="https://press.roberthalf.com/2016-03-22-Wasted-Workday-Employees-Lose-Over-Two-Weeks-Each-Year-Due-To-IT-Related-Issues" target="_blank" rel="noopener">"Wasted Workday"</a>, March 2016.</li>
     </ol>
   </div>
 </section>

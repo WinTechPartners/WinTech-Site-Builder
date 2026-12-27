@@ -109,7 +109,8 @@ export function completeCopy(plan,raw={}){
     formLabel:clean(h.formLabel,50)||'What is going on with your IT?',formSubmit:clean(h.formSubmit,30)||'Send my message',
     rotator:list(h.rotatorWords,5).map(w=>whole(w,30)).filter(Boolean)
   };
-  if(!/Every default comes from a cited source/i.test(home.calcLead))home.calcLead+=' Every default comes from a cited source below.';
+  home.calcLead=home.calcLead.replace(/\s*Every default comes from a cited source( below)?\.?/i,'').trim();
+  if(!/starting figures/i.test(home.calcLead))home.calcLead+=' The starting figures are examples, so change them to yours.';
   if(home.advItems.length<3)home.advItems=plan.steps.map((st,i)=>({tag:'0'+(i+1),title:st.title,text:st.text,big:'0'+(i+1),cap:clean(st.title,26)}));
   home.advItems.forEach((a,i)=>{a.tag||='0'+(i+1);a.big||='0'+(i+1);a.cap||=clean(a.title,26);});
   if(home.rotator.length<2)home.rotator=plan.industries.slice(0,5).map(x=>whole(lower(x.name),30)).filter(Boolean);
@@ -470,43 +471,48 @@ function homePage(plan,copy,images,theme,pages,questions,design){
 <section id="calc" aria-labelledby="calc-h">
   <div class="wrap">
     <div class="reveal">
-      <span class="eyebrow">IT downtime calculator</span>
+      <span class="eyebrow">IT savings calculator</span>
       <h2 id="calc-h">${esc(h.calcHeadline)}</h2>
       <p class="lead">${esc(h.calcLead)}</p>
     </div>
     <div class="calc reveal">
       <div class="card">
         <div class="field">
-          <label class="lbl" for="staff">Staff members <output id="staffOut" for="staff">12</output></label>
-          <input type="range" id="staff" min="1" max="150" value="12" data-out="staffOut">
-        </div>
-        <div class="field">
-          <label class="lbl" for="mins">Minutes lost per person, per day <output id="minsOut" for="mins">22</output></label>
+          <label class="lbl" for="mins">Minutes a day each person loses to IT friction <output id="minsOut" for="mins">22</output></label>
           <input type="range" id="mins" min="5" max="60" value="22" data-out="minsOut">
           <small>Default: 22 minutes, the average US office workers reported losing to tech issues each day.<sup><a href="#src1">1</a></sup></small>
         </div>
+        <div class="field">
+          <label class="lbl" for="staff">How many employees do you have? <output id="staffOut" for="staff">12</output></label>
+          <input type="range" id="staff" min="1" max="150" value="12" data-out="staffOut">
+        </div>
+        <div class="field">
+          <label class="lbl" for="salary">Average salary at your company <output id="salaryOut" for="salary">$60,000</output></label>
+          <input type="range" id="salary" min="25000" max="200000" step="1000" value="60000" data-out="salaryOut" data-prefix="$">
+          <small>An example figure. Change it to yours.</small>
+        </div>
         <div class="field" style="margin-bottom:0">
-          <label class="lbl" for="rate">Hourly cost per employee <output id="rateOut" for="rate">$47</output></label>
-          <input type="range" id="rate" min="15" max="150" value="47" data-out="rateOut" data-prefix="$">
-          <small>Default: $46.89, the average employer cost per hour worked (wages plus benefits) in US private industry, rounded.<sup><a href="#src2">2</a></sup></small>
+          <label class="lbl" for="share">Friction removed with ${esc(plan.partnerName)}'s help <output id="shareOut" for="share">50%</output></label>
+          <input type="range" id="share" min="0" max="100" step="5" value="50" data-out="shareOut" data-suffix="%">
+          <small>An example figure, not a promise. Change it to what you think is fair.</small>
         </div>
       </div>
       <div class="result" aria-live="polite">
         <div>
-          <span class="eyebrow">Estimated yearly cost of IT friction</span>
+          <span class="eyebrow">Estimated monthly savings</span>
           <div class="money" id="money">$0</div>
-          <p id="hours">0 hours a year</p>
+          <p id="hours">0 hours a month</p>
           <p class="formula" id="formula"></p>
         </div>
         <div>
+          <p>Savings like this could cover the cost of the service itself.</p>
           <a class="btn btn-primary" href="{{U:contact}}" style="margin-top:24px">${esc(plan.primaryCta)}</a>
           <p class="fine" style="margin-top:16px">An illustrative estimate, not a quote. The 22-minute figure is self-reported survey data, and your team may lose more or less.</p>
         </div>
       </div>
     </div>
     <ol class="sources reveal">
-      <li id="src1">Robert Half Technology survey of 300+ US office workers, <a href="https://press.roberthalf.com/2016-03-22-Wasted-Workday-Employees-Lose-Over-Two-Weeks-Each-Year-Due-To-IT-Related-Issues" target="_blank" rel="noopener">"Wasted Workday"</a>, March 2016. Annualized the way the survey did: 5 days a week, 50 weeks a year.</li>
-      <li id="src2">US Bureau of Labor Statistics, <a href="https://www.bls.gov/opub/ted/2026/compensation-costs-for-private-industry-workers-averaged-46-89-per-hour-worked-in-june-2026.htm" target="_blank" rel="noopener">Employer Costs for Employee Compensation</a>, private industry, June 2026.</li>
+      <li id="src1">Robert Half Technology survey of 300+ US office workers, <a href="https://press.roberthalf.com/2016-03-22-Wasted-Workday-Employees-Lose-Over-Two-Weeks-Each-Year-Due-To-IT-Related-Issues" target="_blank" rel="noopener">"Wasted Workday"</a>, March 2016.</li>
     </ol>
   </div>
 </section>
