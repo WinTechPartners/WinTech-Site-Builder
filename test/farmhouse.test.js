@@ -337,6 +337,10 @@ test('a headline never says "for" twice before the rotating word, and a phone nu
   const html=renderSite({plan,copy,images:{},theme:buildTheme(plan.colors),hasMap:false,design:{}}).files['index.html'];
   const h1=html.match(/<h1[\s\S]*?<\/h1>/)[0].replace(/<[^>]+>/g,'').replace(/\s+/g,' ');
   assert.ok(!/for for/.test(h1),h1);assert.match(h1,/Connected data capture/);
+  for(const [line,want] of [['Technology that runs quietly','Technology that runs quietly for manufacturing'],['IT you do not have to think about','IT you do not have to think about'],['Your IT answer, built in','Your IT answer, built in']]){
+    const c=completeCopy(plan,{home:{headline:line,accent:'IT',rotatorWords:['manufacturing','healthcare']}});
+    assert.equal(renderSite({plan,copy:c,images:{},theme:buildTheme(plan.colors),hasMap:false,design:{}}).files['index.html'].match(/<h1[\s\S]*?<\/h1>/)[0].replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim(),want);
+  }
   const own=completeCopy(plan,{home:{headline:'IT support built for Kansas businesses',accent:'IT support',rotatorWords:['manufacturing','healthcare']}});
   const h1b=renderSite({plan,copy:own,images:{},theme:buildTheme(plan.colors),hasMap:false,design:{}}).files['index.html'].match(/<h1[\s\S]*?<\/h1>/)[0].replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
   assert.equal(h1b,'IT support built for Kansas businesses');

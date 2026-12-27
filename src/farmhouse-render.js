@@ -321,8 +321,10 @@ function trustItems(plan){
 function headline(home,rotator){
   // The rotating word follows " for ", so a headline that already ends in "for" would say it twice.
   // A headline that already says who it is for keeps its own ending: "IT support built for Kansas businesses" takes no second "for".
-  if(/\bfor\s+\S/i.test(home.headline))rotator=[];
-  const line=rotator.length>=2?home.headline.replace(/[\s,]+for[\s:.]*$/i,''):home.headline;let text=esc(line);
+  // A long one, or one with a comma, reads as a finished sentence and gets no ending either.
+  const bare=home.headline.replace(/[\s,]+for[\s:.]*$/i,'');
+  if(/\bfor\s+\S/i.test(bare)||bare.length>30||bare.includes(','))rotator=[];
+  const line=bare;let text=esc(line);
   if(home.accent&&line.includes(home.accent))text=text.replace(esc(home.accent),`<span class="grow">${esc(home.accent)}</span>`);
   if(rotator.length>=2)text+=` for <span class="rotator" id="rot" data-words="${esc(rotator.join('|'))}">${esc(rotator[0])}</span>`;
   return text;
