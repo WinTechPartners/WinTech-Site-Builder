@@ -198,7 +198,7 @@ One industries.items entry for every id in PLAN.industries. faq.items: 8 questio
 
 export class FarmhouseBuilder{
   constructor(store,router,deps={}){
-    this.store=store;this.router=router;this.busy=false;this.current=null;
+    this.store=store;this.router=router;this.active=new Map();
     this.research=deps.research||defaultResearch;this.models=deps.models||(()=>builderModels());this.build=deps.build||runBuild;this.fetcher=deps.fetcher||safeFetch;this.transport=deps.transport||fetch;this.map=deps.map||buildMap;this.capture=deps.capture||captureViews;
     for(const job of store.fhList()){
       if(RUNNING.includes(job.state)){job.state='failed';job.error='Interrupted by a restart. Retry continues from the saved research and files on the same budget.';store.fhSave(job);}
@@ -209,6 +209,7 @@ export class FarmhouseBuilder{
       }
     }
   }
+  get busy(){return this.active.size>0;}
   enqueue(entries){
     const cap=Math.min(900000,Math.max(1000,Math.round(Number(process.env.FARMHOUSE_BUDGET_USD||BUDGET_MICRO/1e6)*1e6)));
     const created=[];
@@ -225,19 +226,25 @@ export class FarmhouseBuilder{
   event(job,phase,detail=''){this.store.fhEvent(job,phase,String(detail).slice(0,600));}
   checkpoint(job){if(job.cancelRequested)throw new Error('CANCELLED: Stopped by user');}
   cancel(id){
-    if(this.current?.id===id){this.current.cancelRequested=true;this.router.cancel?.(id);this.store.fhSave(this.current);return this.current;}
+    const current=this.active.get(id);
+    if(current){current.cancelRequested=true;this.router.cancel?.(id);this.store.fhSave(current);return current;}
     const job=this.store.fhGet(id);if(!job)return null;
     if(['queued',...RUNNING].includes(job.state))job.state='cancelled';
     this.store.fhSave(job);return job;
   }
   async tick(){
-    if(process.env.WORKER_ENABLED==='false'||this.busy)return;
-    const job=this.store.fhList().find(j=>j.state==='queued');if(!job)return;
-    if(!builderIds().length)return;
-    this.busy=true;this.current=job;
+    // Most of a build is waiting for models and photos, so several run side by side. Each has its own folder and budget.
+    if(process.env.WORKER_ENABLED==='false'||!builderIds().length)return;
+    const limit=Math.min(6,Math.max(1,Math.round(Number(process.env.FARMHOUSE_PARALLEL)||4)));
+    const next=()=>this.active.size<limit?this.store.fhList().find(j=>j.state==='queued'&&!this.active.has(j.id)):null;
+    const started=[];
+    for(let job=next();job;job=next()){this.active.set(job.id,job);started.push(this.work(job));}
+    await Promise.all(started);
+  }
+  async work(job){
     try{await this.run(job);}
     catch(e){job.state=job.cancelRequested||/CANCELLED/.test(e.message)?'cancelled':'failed';job.error=String(e.message).slice(0,800);this.event(job,job.state==='cancelled'?'Stopped by you':'Stopped',job.error);console.error(`[offer] ${job.domain}: build ${job.state}: ${job.error.slice(0,300)}`);}
-    finally{this.busy=false;this.current=null;}
+    finally{this.active.delete(job.id);}
   }
   async ask(job,purpose,messages,maxTokens){
     messages=fitPrompt(messages,maxTokens);
