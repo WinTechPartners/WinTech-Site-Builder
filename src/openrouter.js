@@ -12,6 +12,21 @@ export function parseModelJSON(content){
   throw new Error('Model returned invalid JSON; paid request recorded');
 }
 
+// Shortens a long prompt until it fits the context tier, instead of failing the build. Only the last message, when it is
+// JSON, is touched: long texts are cut first, then long lists. The instructions and every short value stay whole.
+const FREE={input:0,output:0};
+export function fitPrompt(messages,maxTokens){
+  const fits=list=>{try{upperBound(list,FREE,maxTokens);return true;}catch(e){if(/Prompt too large/.test(e.message))return false;throw e;}};
+  if(fits(messages))return messages;
+  const last=messages.at(-1);let data;
+  try{data=JSON.parse(last.content);}catch{return messages;}
+  const trim=(v,text,items)=>typeof v==='string'?(v.length>text?v.slice(0,text):v):Array.isArray(v)?v.slice(0,items).map(x=>trim(x,text,items)):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,trim(x,text,items)])):v;
+  for(const [text,items] of [[12000,Infinity],[8000,Infinity],[5000,Infinity],[3500,60],[2500,40],[1500,30],[800,24],[400,16]]){
+    const next=[...messages.slice(0,-1),{...last,content:JSON.stringify(trim(data,text,items))}];
+    if(fits(next))return next;
+  }
+  return messages;
+}
 export function upperBound(messages, model, maxTokens) {
   // UTF-8 bytes conservatively bound ordinary tokenizer input;
   // 8K extra tokens cover message framing. No tools, paid search, or plugins.

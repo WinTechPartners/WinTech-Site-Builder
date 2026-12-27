@@ -304,3 +304,22 @@ test('a lead is validated, stored, emailed once, and opening a preview is record
   assert.deepEqual(sent[0].to,['me@example.com']);assert.equal(sent[0].reply_to,'pat@b.co');assert.match(sent[0].subject,/add-on \(lead\.example\.com\)/);assert.match(sent[0].text,/AEO and SEO[\s\S]*Phone: 555[\s\S]*hello/);
   delete process.env.OFFER_NOTIFY_EMAIL;delete process.env.RESEND_API_KEY;delete process.env.RESEND_FROM;
 });
+
+test('a company with a lot of website text still builds: long prompts are shortened to fit, short values stay whole',async()=>{
+  const {fitPrompt,upperBound}=await import('../src/openrouter.js');
+  const big={PROFILE:{name:'Fixture IT',facts:Array.from({length:24},(_,i)=>({text:'fact '+i,sourceUrl:'https://example.org/about'}))},SOURCES:Array.from({length:10},(_,i)=>({url:'https://example.org/'+i,text:'\u00e9"'.repeat(4000)}))};
+  const messages=[{role:'system',content:'rules '.repeat(900)},{role:'user',content:JSON.stringify(big)}];
+  assert.throws(()=>upperBound(messages,{input:1,output:1},16000),/too large/);
+  const out=fitPrompt(messages,16000);upperBound(out,{input:1,output:1},16000);
+  const data=JSON.parse(out[1].content);
+  assert.equal(out[0].content,messages[0].content,'the instructions are untouched');assert.deepEqual(data.PROFILE,big.PROFILE);assert.equal(data.SOURCES.length,10);assert.ok(data.SOURCES[0].text.length>=1500);assert.ok(big.SOURCES[0].text.startsWith(data.SOURCES[0].text),'quotes can still be checked word for word');
+  const small=[{role:'user',content:'{"a":1}'}];assert.equal(fitPrompt(small,1000),small);
+});
+test('a build the demo generator asked for resumes after a restart',()=>{
+  const store=new Store(':memory:');
+  store.fhCreate({token:'ab'.repeat(24),name:'N',events:[],id:'88888888-8888-4888-8888-888888888888',slug:'c',domain:'c.example.com',state:'writing',hub:true});
+  const make=()=>new FarmhouseBuilder(store,{extraModels:null,resume(){},cancel(){},async call(){return {};}},{});
+  make();assert.equal(store.fhGet('88888888-8888-4888-8888-888888888888').state,'queued');
+  for(let i=0;i<3;i++){const j=store.fhGet('88888888-8888-4888-8888-888888888888');j.state='writing';store.fhSave(j);make();}
+  assert.equal(store.fhGet('88888888-8888-4888-8888-888888888888').state,'failed','three times at most');
+});
