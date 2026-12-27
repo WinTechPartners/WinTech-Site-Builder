@@ -312,11 +312,12 @@ function proofStrip(plan,v=0){
 }
 function trustItems(plan){
   const place=[plan.address.city,plan.address.state].filter(Boolean).join(', ');
-  return [plan.reviews.length>=2&&plan.ratingText?{stars:true,small:plan.ratingText}:null,plan.yearFounded?{big:plan.yearFounded,small:'Year founded'}:null,place?{big:place,small:'Headquarters'}:null,{big:`${plan.services.length} services`,small:'Handled by one team'},plan.industries.length>=2?{big:`${plan.industries.length} industries`,small:'Industries we serve'}:null].filter(Boolean).slice(0,3);
+  return [plan.reviews.length>=2&&plan.ratingText?{stars:true,small:plan.ratingText}:null,plan.yearFounded?{big:plan.yearFounded,small:'Year founded'}:null,place?{big:place,small:'Headquarters'}:null,{big:`${plan.services.length} services`,small:'Explained on this site'},plan.industries.length>=2?{big:`${plan.industries.length} industries`,small:'Industries we serve'}:null].filter(Boolean).slice(0,3);
 }
 function headline(home,rotator){
-  let text=esc(home.headline);
-  if(home.accent&&home.headline.includes(home.accent))text=text.replace(esc(home.accent),`<span class="grow">${esc(home.accent)}</span>`);
+  // The rotating word follows " for ", so a headline that already ends in "for" would say it twice.
+  const line=rotator.length>=2?home.headline.replace(/[\s,]+for[\s:.]*$/i,''):home.headline;let text=esc(line);
+  if(home.accent&&line.includes(home.accent))text=text.replace(esc(home.accent),`<span class="grow">${esc(home.accent)}</span>`);
   if(rotator.length>=2)text+=` for <span class="rotator" id="rot" data-words="${esc(rotator.join('|'))}">${esc(rotator[0])}</span>`;
   return text;
 }

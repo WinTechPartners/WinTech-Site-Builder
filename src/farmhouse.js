@@ -116,6 +116,8 @@ export function imageSize(bytes,ext){
 }
 // Turns the model's plan into the exact shape the renderer needs. Anything the partner's own sources do not
 // back up (phone, email, address, year, hours, reviews, FAQs, proof figures, cities, colors) is dropped here.
+// Ten digits in a row are hard to read, so they are shown as (888) 682-3113. A number published with its own spacing stays as it is.
+export const readablePhone=s=>String(s||'').replace(/^\+?1?(\d{3})(\d{3})(\d{4})$/,'($1) $2-$3');
 export function validatePlan(raw,research,colors,profile={},topoFile=path.join(TEMPLATE,'geo','states-10m.json')){
   if(!raw||typeof raw!=='object')throw new Error('Site plan is not a JSON object');
   const all=[...research.sources,...research.profiles],rawText=all.map(s=>s.text).join(' ');
@@ -138,7 +140,7 @@ export function validatePlan(raw,research,colors,profile={},topoFile=path.join(T
   if(!services.length)throw new Error('Site plan names no services from the partner sources');
   const palette=new Set(colors.map(c=>c.hex));
   const pickColors=Object.fromEntries(Object.entries(raw.colors||{}).filter(([,v])=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)&&(!palette.size||palette.has(v.toLowerCase()))).map(([k,v])=>[k,v.toLowerCase()]));
-  const digits=String(raw.phoneDisplay||'').replace(/\D/g,''),phoneDisplay=digits.length>=10&&sourceDigits.includes(digits.slice(-10))?str(raw.phoneDisplay,24):str(profile.phone,24);
+  const digits=String(raw.phoneDisplay||'').replace(/\D/g,''),shownPhone=digits.length>=10&&sourceDigits.includes(digits.slice(-10))?str(raw.phoneDisplay,24):str(profile.phone,24),phoneDisplay=readablePhone(shownPhone);
   const ten=phoneDisplay.replace(/\D/g,'').replace(/^1(?=\d{10}$)/,''),phoneTel=ten.length===10?`+1-${ten.slice(0,3)}-${ten.slice(3,6)}-${ten.slice(6)}`:'';
   const email=str(profile.email,120)||(/^[\w.+-]+@[\w-]+\.[a-z.]{2,}$/i.test(raw.email||'')&&has(raw.email)?raw.email.trim():'');
   const a=raw.address||{},stateCode=v=>{v=String(v||'').trim();return STATES[v.toUpperCase()]?v.toUpperCase():Object.keys(STATES).find(k=>STATES[k].toLowerCase()===v.toLowerCase())||'';};
@@ -196,7 +198,7 @@ One industries.items entry for every id in PLAN.industries. faq.items: 8 questio
 
 export class FarmhouseBuilder{
   constructor(store,router,deps={}){
-    this.store=store;this.router=router;this.busy=false;this.current=null;
+    this.store=store;this.router=router;this.active=new Map();
     this.research=deps.research||defaultResearch;this.models=deps.models||(()=>builderModels());this.build=deps.build||runBuild;this.fetcher=deps.fetcher||safeFetch;this.transport=deps.transport||fetch;this.map=deps.map||buildMap;this.capture=deps.capture||captureViews;
     for(const job of store.fhList()){
       if(RUNNING.includes(job.state)){job.state='failed';job.error='Interrupted by a restart. Retry continues from the saved research and files on the same budget.';store.fhSave(job);}
@@ -207,6 +209,7 @@ export class FarmhouseBuilder{
       }
     }
   }
+  get busy(){return this.active.size>0;}
   enqueue(entries){
     const cap=Math.min(900000,Math.max(1000,Math.round(Number(process.env.FARMHOUSE_BUDGET_USD||BUDGET_MICRO/1e6)*1e6)));
     const created=[];
@@ -223,19 +226,25 @@ export class FarmhouseBuilder{
   event(job,phase,detail=''){this.store.fhEvent(job,phase,String(detail).slice(0,600));}
   checkpoint(job){if(job.cancelRequested)throw new Error('CANCELLED: Stopped by user');}
   cancel(id){
-    if(this.current?.id===id){this.current.cancelRequested=true;this.router.cancel?.(id);this.store.fhSave(this.current);return this.current;}
+    const current=this.active.get(id);
+    if(current){current.cancelRequested=true;this.router.cancel?.(id);this.store.fhSave(current);return current;}
     const job=this.store.fhGet(id);if(!job)return null;
     if(['queued',...RUNNING].includes(job.state))job.state='cancelled';
     this.store.fhSave(job);return job;
   }
   async tick(){
-    if(process.env.WORKER_ENABLED==='false'||this.busy)return;
-    const job=this.store.fhList().find(j=>j.state==='queued');if(!job)return;
-    if(!builderIds().length)return;
-    this.busy=true;this.current=job;
+    // Most of a build is waiting for models and photos, so several run side by side. Each has its own folder and budget.
+    if(process.env.WORKER_ENABLED==='false'||!builderIds().length)return;
+    const limit=Math.min(6,Math.max(1,Math.round(Number(process.env.FARMHOUSE_PARALLEL)||4)));
+    const next=()=>this.active.size<limit?this.store.fhList().find(j=>j.state==='queued'&&!this.active.has(j.id)):null;
+    const started=[];
+    for(let job=next();job;job=next()){this.active.set(job.id,job);started.push(this.work(job));}
+    await Promise.all(started);
+  }
+  async work(job){
     try{await this.run(job);}
     catch(e){job.state=job.cancelRequested||/CANCELLED/.test(e.message)?'cancelled':'failed';job.error=String(e.message).slice(0,800);this.event(job,job.state==='cancelled'?'Stopped by you':'Stopped',job.error);console.error(`[offer] ${job.domain}: build ${job.state}: ${job.error.slice(0,300)}`);}
-    finally{this.busy=false;this.current=null;}
+    finally{this.active.delete(job.id);}
   }
   async ask(job,purpose,messages,maxTokens){
     messages=fitPrompt(messages,maxTokens);
@@ -349,7 +358,7 @@ export class FarmhouseBuilder{
     }
     for(let round=0;round<2;round++){
       this.checkpoint(job);job.state=round?'repairing':'building';this.event(job,round?'Rebuilding with plain copy':'Running build.py gates');
-      const make=async(design=job.design)=>{const site=renderSite({plan:{...plan,logo,...(job.features?.leads?{channel:{endpoint:leadEndpoint()}}:{})},copy:completeCopy(plan,round?{images:copy.images}:copy),images,theme,hasMap,design});for(const [name,text] of Object.entries(site.files))fs.writeFileSync(path.join(src,name),text);return {site,result:await this.build(dir,job.slug)};};
+      const make=async(design=job.design)=>{const site=renderSite({plan:{...plan,phoneDisplay:readablePhone(plan.phoneDisplay),logo,...(job.features?.leads?{channel:{endpoint:leadEndpoint()}}:{})},copy:completeCopy(plan,round?{images:copy.images}:copy),images,theme,hasMap,design});for(const [name,text] of Object.entries(site.files))fs.writeFileSync(path.join(src,name),text);return {site,result:await this.build(dir,job.slug)};};
       const {site,result}=await make();
       job.gate={passed:result.passed,fails:result.fails.slice(0,40),warns:result.warns.slice(0,20),summary:result.summary,round,at:new Date().toISOString()};
       job.pages=site.pages;job.photos=Object.keys(images).length;
