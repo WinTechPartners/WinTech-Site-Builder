@@ -331,6 +331,7 @@ test('a headline never says "for" twice before the rotating word, and a phone nu
   const html=renderSite({plan,copy,images:{},theme:buildTheme(plan.colors),hasMap:false,design:{}}).files['index.html'];
   const h1=html.match(/<h1[\s\S]*?<\/h1>/)[0].replace(/<[^>]+>/g,'').replace(/\s+/g,' ');
   assert.ok(!/for for/.test(h1),h1);assert.match(h1,/Connected data capture/);
+});
 test('several builds run side by side, never more than the limit, and one can be stopped alone',async()=>{
   delete process.env.FARMHOUSE_PARALLEL;const store=new Store(':memory:'),cancelled=[];let running=0,most=0;const gates=[];
   const fh=new FarmhouseBuilder(store,{extraModels:null,resume(){},cancel(id){cancelled.push(id);},async call(){return {};}},{});
