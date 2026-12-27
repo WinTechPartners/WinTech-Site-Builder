@@ -131,7 +131,7 @@ export async function deliverPending(store,transport=fetch,now=Date.now()){
 
 // Leads: a visitor asks to talk, buy, ask a question, hear about an add-on or request changes.
 // Each one is stored first, then emailed to OFFER_NOTIFY_EMAIL, so nothing is lost while email is not set up.
-export const PRICE_FROM=()=>String(process.env.OFFER_PRICE_FROM||'$199').slice(0,20);
+export const PRICE_FROM=()=>String(process.env.OFFER_PRICE_FROM||'$200').slice(0,20);
 // The founding offer: the first OFFER_FOUNDING_TOTAL customers (default 100) pay OFFER_FOUNDING_PRICE (default $100). It ends on its own once OFFER_FOUNDING_SOLD reaches the total.
 export function pricing(){const total=Math.max(0,Number(process.env.OFFER_FOUNDING_TOTAL??100)||0),sold=Math.max(0,Number(process.env.OFFER_FOUNDING_SOLD||0)||0);return {priceFrom:PRICE_FROM(),founding:sold<total?{price:String(process.env.OFFER_FOUNDING_PRICE||'$100').slice(0,20),total}:null};}
 export const LEAD_KINDS={talk:'Wants to talk (no preview)',buy:'Wants to buy',questions:'Has questions first',upsell:'Asked about an add-on',changes:'Asked for changes',opened:'Opened their preview',answers:'Answered the business questions'};
