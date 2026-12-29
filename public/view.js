@@ -1,10 +1,9 @@
 // Preview landing page: the Channel Evolved panel beside the prospect's preview site.
 (function(){
-  var $=function(id){return document.getElementById(id);},token=location.pathname.split('/')[2]||'',info={domain:'your site',buyUrl:'',priceFrom:'$200'},december=new Date().getMonth()===11;
-  $('waive').hidden=!december;
+  var $=function(id){return document.getElementById(id);},token=location.pathname.split('/')[2]||'',info={domain:'your site',buyUrl:'',priceFrom:'$200'};
   fetch('/offer/view?token='+encodeURIComponent(token)).then(function(r){if(!r.ok)throw new Error('gone');return r.json();}).then(function(v){
     info=v;$('domain').textContent=v.domain;$('price').textContent=v.priceFrom;
-    if(v.founding){$('deal').hidden=false;$('dealTotal').textContent=v.founding.total;$('lead').textContent='';$('price').textContent=v.founding.price;$('regular').hidden=false;$('lock').hidden=false;$('regularPrice').textContent=v.priceFrom;$('waive').textContent='Waived for our first '+v.founding.total+' customers.';$('waive').hidden=false;}document.title='Preview for '+v.domain+' | Channel Evolved';
+    if(v.founding){$('deal').hidden=false;$('dealTotal').textContent=v.founding.total;$('lead').textContent='';$('price').textContent=v.founding.price;$('regular').hidden=false;$('lock').hidden=false;$('regularPrice').textContent=v.priceFrom;}document.title='Preview for '+v.domain+' | Channel Evolved';
     $('site').src=v.preview;$('open').href=v.preview;
     // Three designs of the same site: one button each, and the frame and full-screen link follow the choice.
     var opts=v.options||[v.preview];
@@ -29,7 +28,7 @@
   });
   function lead(o){o.token=token;window.openLead(o);}
   document.querySelectorAll('[data-buy]').forEach(function(b){b.addEventListener('click',function(){
-    lead({kind:'buy',title:'Start my site',intro:(info.founding?info.founding.price+' a month as one of our first '+info.founding.total+' customers, locked in while you stay subscribed (regular price '+info.priceFrom+')':info.priceFrom+' a month')+', cancel any time, plus a $200 setup fee'+(info.founding?', waived for our first '+info.founding.total+' customers':december?', waived in December':'')+'. Nothing is charged here, and you still get to customize and tweak everything before it goes live.',button:'Yes, start my site',messageLabel:'Anything you want changed first?',
+    lead({kind:'buy',title:'Start my site',intro:(info.founding?info.founding.price+' a month as one of our first '+info.founding.total+' customers, locked in while you stay subscribed (regular price '+info.priceFrom+')':info.priceFrom+' a month')+', no setup fee, cancel any time. Nothing is charged here, and you still get to customize and tweak everything before it goes live.',button:'Yes, start my site',messageLabel:'Anything you want changed first?',
       done:info.buyUrl?'Thank you. Taking you to payment now.':'Thank you. We will email you to confirm the details and get started.',after:function(){if(info.buyUrl)setTimeout(function(){location.href=info.buyUrl;},1500);}});
   });});
   document.querySelectorAll('[data-ask]').forEach(function(b){b.addEventListener('click',function(){
