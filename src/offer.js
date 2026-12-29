@@ -96,7 +96,7 @@ export async function resend(message,transport){
 export function previewEmail(job){
   const count=(job.options||[1]).length,choice=count>1?`. You have ${count===3?'three':'two'} designs to choose from on the preview page`:'';
   const link=`${(process.env.OFFER_PREVIEW_ORIGIN||PREVIEW_ORIGIN)}/v/${job.token}`,buy=link+'#buy',meet=link+'#meet',name=job.name||job.domain,notes=(job.guesses||[]).filter(Boolean),{priceFrom,founding}=pricing();
-  const priceHead=founding?`Special for our first ${founding.total} customers: ${founding.price} a month`:`Make it yours, ${priceFrom} a month`,priceSub=founding?`Locked in for as long as you stay subscribed. Regular price ${priceFrom} a month. `:'';
+  const priceHead=founding?`Special for our first ${founding.total} channel partners: ${founding.price} a month`:`Make it yours, ${priceFrom} a month`,priceSub=founding?`Locked in for as long as you stay subscribed. Regular price ${priceFrom} a month. `:'';
   const noteHead='A few things we took care of',noteLead='While building your preview we made a few small judgment calls so everything reads consistently. If any of them are off, just reply and we will change it.';
   // Why the site is built this way, and why each design: only reasons the builder recorded from the partner's own facts.
   const why=(job.why||[]).slice(0,4),picks=(job.options||[1]).map((n,i)=>({i:i+1,reason:job.designs?.[n-1]?.reason||''})).filter(d=>d.reason&&(job.options||[]).length>1);

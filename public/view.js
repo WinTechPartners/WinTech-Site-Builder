@@ -28,7 +28,7 @@
   });
   function lead(o){o.token=token;window.openLead(o);}
   document.querySelectorAll('[data-buy]').forEach(function(b){b.addEventListener('click',function(){
-    lead({kind:'buy',title:'Start my site',intro:(info.founding?info.founding.price+' a month as one of our first '+info.founding.total+' customers, locked in while you stay subscribed (regular price '+info.priceFrom+')':info.priceFrom+' a month')+', no setup fee, cancel any time. Nothing is charged here, and you still get to customize and tweak everything before it goes live.',button:'Yes, start my site',messageLabel:'Anything you want changed first?',
+    lead({kind:'buy',title:'Start my site',intro:(info.founding?info.founding.price+' a month as one of our first '+info.founding.total+' channel partners, locked in while you stay subscribed (regular price '+info.priceFrom+')':info.priceFrom+' a month')+', no setup fee, cancel any time. Nothing is charged here, and you still get to customize and tweak everything before it goes live.',button:'Yes, start my site',messageLabel:'Anything you want changed first?',
       done:info.buyUrl?'Thank you. Taking you to payment now.':'Thank you. We will email you to confirm the details and get started.',after:function(){if(info.buyUrl)setTimeout(function(){location.href=info.buyUrl;},1500);}});
   });});
   document.querySelectorAll('[data-ask]').forEach(function(b){b.addEventListener('click',function(){
